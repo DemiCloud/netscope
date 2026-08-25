@@ -18,6 +18,9 @@ internal/scan/oui.bin.gz
 # GitHub Wiki (separate companion repo, cloned locally)
 .wiki/
 
+# Local scratch / working notes (audits, TODO drafts) — not part of the repo
+.scratch/
+
 # Claude Code local settings
 .claude/
 

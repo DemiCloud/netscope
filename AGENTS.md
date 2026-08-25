@@ -259,6 +259,44 @@ checked-in data files (e.g. `oui.json`) belong in the repository.
   - Do **not** bump `stateVersion` until after release 1.0. The loader silently
     falls back to `DefaultState()` on version mismatch, so bumping it discards
     every user's saved state.
+- **Adding a new snapshot-style dialog** (a modeless dialog that streams a
+  filterable, sortable table from the sensor service — ARP cache, DNS cache,
+  route table, connections, hosts file, interfaces, and event log all follow
+  this shape; see `.scratch/WIN32_GUI_AUDIT.md` (local, gitignored — ask the
+  operator if it's missing) for the generic abstraction that will eventually
+  replace this checklist). Until that abstraction lands, six files
+  need to change, in this order:
+  1. `internal/scan/service.go` — add the entry/snapshot/done fields to
+     `ServiceMsg` (e.g. `XEntry *netinfo.XResult`, `XSnapshot bool`,
+     `XSnapDone bool`), then add an `"x-snapshot"` case to the command switch
+     that loops the `netinfo.ReadX...()` result, `safeSend`s each entry, and
+     `safeSend`s the done message — follow the `"arp-snapshot"` case as the
+     template.
+  2. `cmd/gui-win/win32.go` — add two new `WM_APP + N` constants
+     (`WM_X_SNAP_ENTRY`, `WM_X_SNAP_DONE`; check the top-of-file message-ID
+     block for the next free `N`), an `IDM_TOOLS_X` constant for the Tools
+     menu entry, and a new base in the ID-namespace map comment (check for
+     collisions with existing bases — see that comment block's collision
+     notes before reusing a round number).
+  3. `cmd/gui-win/main.go` — add the `appendMenu(hCache, MF_STRING,
+     IDM_TOOLS_X, "...")` line for the new Tools submenu entry.
+  4. `cmd/gui-win/service.go` — add `requestXSnapshot() bool` (mirrors
+     `requestARPSnapshot`), and a dispatch branch in the service message loop
+     that appends to the pending mailbox and posts `WM_X_SNAP_ENTRY` /
+     `WM_X_SNAP_DONE` to the main window.
+  5. `cmd/gui-win/ui.go` — add the `pendingXSnap`/`pendingXSnapMu` package
+     globals, a `WM_X_SNAP_ENTRY`/`WM_X_SNAP_DONE` case in the main WndProc
+     switch (bounds-checked lookup, then call the dialog's add-row/loading-done
+     callbacks), and an `IDM_TOOLS_X` case that calls `showXDialog(hwnd)`.
+  6. `cmd/gui-win/dialog_x.go` (new file) — the dialog itself: filter edit,
+     ListView, loading overlay, Refresh/Clear footer, right-click context menu,
+     filter predicate, singleton show/focus/close lifecycle. Copy the smallest
+     existing snapshot dialog (`dialog_dns_cache.go`) as the starting template
+     rather than the most feature-heavy one, and rename every symbol —
+     `dialog_hosts_file.go` shipped with a typo (`houstsDialog*`) from exactly
+     this kind of rename pass, so double-check identifiers after a
+     find-and-replace rather than trusting that a clean compile means the
+     names are right.
 
 ### Linux GTK GUI (`cmd/gui-gtk/`) — optional Linux graphical target
 
