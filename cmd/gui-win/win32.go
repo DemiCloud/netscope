@@ -10,6 +10,56 @@ package guiwin
 import "unsafe"
 
 // ---------------------------------------------------------------------------
+// ID namespace map
+// ---------------------------------------------------------------------------
+//
+// Three independent numeric ID namespaces are in use, none enforced by the
+// compiler. Before adding a new dialog, control, or menu item, check the
+// relevant range below rather than grepping for "the highest number so far."
+//
+//  1. Per-dialog local control IDs (idXxx constants, one const block per
+//     dialog_*.go file, e.g. idARPFilter, idDNSRefresh). Win32 only requires
+//     a control ID to be unique within its own window, so two dialogs
+//     reusing the same ID is harmless at runtime — but it breaks the "next
+//     base is highest+100" shortcut, so treat any reuse below as something
+//     to avoid going forward, not a bug to fix.
+//
+//     Dialogs added before the snapshot-dialog convention settled share the
+//     500-900 range loosely (dialog.go: Settings/Config-Location/About/
+//     Databases/Protocol-handlers ~501-901; dialog_host.go: Host detail/All
+//     Hosts/Pick Host ~602-732; dialog_worker_queue.go: ~800-801;
+//     dialog_service_detail.go: ~740-752) with per-dialog bases overlapping
+//     (e.g. idCfgAppData=701 and idAllHostsClose=701 in different files).
+//
+//     From dialog_mac_lookup.go onward, each dialog claims a clean +100
+//     block (fields at base+0.., right-click context-menu entries at
+//     base+10..), but three blocks were assigned twice by mistake:
+//
+//       1300  dialog_mac_lookup.go
+//       1400  dialog_arp_cache.go   AND  dialog_wol.go       (collision)
+//       1500  dialog_dns_cache.go
+//       1600  dialog_route_table.go
+//       1700  dialog_connections.go AND  dialog_interfaces.go (collision)
+//       1800  dialog_hosts_file.go  AND  dialog_event_log.go  (collision)
+//       2000  dialog_probe.go
+//       2100  dialog_portscan.go
+//
+//     Next free base: 2200.
+//
+//  2. App-wide control IDs (IDC_*, const block below): 101-124 in use.
+//     Next free: 125.
+//
+//  3. Menu command IDs (IDM_*, const blocks below):
+//       201-228   main menu (IDM_FILE_/IDM_OPT_/IDM_HELP_/IDM_TOOLS_*)
+//                 next free: 229
+//       3001-3053 host-row / list-view right-click context menu (IDM_CTX_*)
+//                 next free: 3054
+//       3100-3115 detect-subnet popup (IDM_DETECT_BASE, up to 16 interfaces)
+//       3210-3212 "Copy as…" submenu, shared by every list-view tab
+//       3300-3301 tab-strip right-click (move left/right)
+//                 next free sub-range: 3400
+//
+// ---------------------------------------------------------------------------
 // Application message IDs  (WM_APP + N, unique to this process)
 // ---------------------------------------------------------------------------
 
