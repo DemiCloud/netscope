@@ -1530,7 +1530,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_HOSTS_SNAP_DONE:
-		houstsDialogLoadingDone()
+		hostsDialogLoadingDone()
 		return 0
 
 	case WM_IF_SNAP_ENTRY:
@@ -3503,7 +3503,7 @@ func handleCacheOpResult(hwnd HWND, op scan.CacheOpResult) {
 	case "route-delete":
 		routeTableDialogRefresh()
 	case "hosts-add", "hosts-delete":
-		houstsDialogRefresh()
+		hostsDialogRefresh()
 	}
 }
 

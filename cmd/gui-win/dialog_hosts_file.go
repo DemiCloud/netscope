@@ -106,7 +106,7 @@ var hostsWndProc = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr) u
 				hostsRepopulate()
 			}
 		case idHostsRefresh:
-			houstsDialogRefresh()
+			hostsDialogRefresh()
 		case idHostsAdd:
 			showAddHostEntryDialog(HWND(hwnd))
 		}
@@ -316,15 +316,15 @@ func hostsDialogAddRow(e netinfo.HostsEntry) {
 	hostsInsertRow(hwndHostsList, e)
 }
 
-// houstsDialogLoadingDone is called on WM_HOSTS_SNAP_DONE.
-func houstsDialogLoadingDone() {
+// hostsDialogLoadingDone is called on WM_HOSTS_SNAP_DONE.
+func hostsDialogLoadingDone() {
 	if hwndHostsLoadingHint != 0 {
 		showWindow(hwndHostsLoadingHint, SW_HIDE)
 	}
 }
 
-// houstsDialogRefresh clears the list and requests a new snapshot.
-func houstsDialogRefresh() {
+// hostsDialogRefresh clears the list and requests a new snapshot.
+func hostsDialogRefresh() {
 	if hwndHostsList != 0 {
 		sendMessage(hwndHostsList, LVM_DELETEALLITEMS, 0, 0)
 	}
