@@ -222,45 +222,38 @@ var (
 	pendingWorkerStatuses   []scan.WorkerStatus
 	pendingWorkerStatusesMu sync.Mutex
 
-	// pendingARPSnap carries ARP snapshot entries from the sensor service
+	// arpSnapMailbox carries ARP snapshot entries from the sensor service
 	// to the ARP Cache dialog via WM_ARP_SNAP_ENTRY.
-	pendingARPSnap   []netinfo.ARPResult
-	pendingARPSnapMu sync.Mutex
+	arpSnapMailbox mailbox[netinfo.ARPResult]
 
-	// pendingDNSSnap carries DNS cache snapshot entries from the sensor service
+	// dnsSnapMailbox carries DNS cache snapshot entries from the sensor service
 	// to the DNS Cache dialog via WM_DNS_SNAP_ENTRY.
-	pendingDNSSnap   []netinfo.DNSCacheEntry
-	pendingDNSSnapMu sync.Mutex
+	dnsSnapMailbox mailbox[netinfo.DNSCacheEntry]
 
 	// pendingCacheOps carries cache operation results (arp-delete/clear,
 	// dns-delete/clear, route-delete) from the service to the relevant dialog via WM_CACHE_OP.
 	pendingCacheOps   []scan.CacheOpResult
 	pendingCacheOpMu  sync.Mutex
 
-	// pendingRouteSnap carries routing-table entries from the sensor service
+	// routeSnapMailbox carries routing-table entries from the sensor service
 	// to the Route Table dialog via WM_ROUTE_SNAP_ENTRY.
-	pendingRouteSnap   []netinfo.RouteEntry
-	pendingRouteSnapMu sync.Mutex
+	routeSnapMailbox mailbox[netinfo.RouteEntry]
 
-	// pendingSocketSnap carries socket entries from the sensor service
+	// socketSnapMailbox carries socket entries from the sensor service
 	// to the Active Connections dialog via WM_SOCKET_SNAP_ENTRY.
-	pendingSocketSnap   []netinfo.SocketEntry
-	pendingSocketSnapMu sync.Mutex
+	socketSnapMailbox mailbox[netinfo.SocketEntry]
 
-	// pendingHostsSnap carries hosts-file entries from the sensor service
+	// hostsSnapMailbox carries hosts-file entries from the sensor service
 	// to the Hosts File dialog via WM_HOSTS_SNAP_ENTRY.
-	pendingHostsSnap   []netinfo.HostsEntry
-	pendingHostsSnapMu sync.Mutex
+	hostsSnapMailbox mailbox[netinfo.HostsEntry]
 
-	// pendingIfSnap carries local-interface entries from the sensor service
+	// ifSnapMailbox carries local-interface entries from the sensor service
 	// to the Interfaces dialog via WM_IF_SNAP_ENTRY.
-	pendingIfSnap   []netinfo.InterfaceEntry
-	pendingIfSnapMu sync.Mutex
+	ifSnapMailbox mailbox[netinfo.InterfaceEntry]
 
-	// pendingEvtLogSnap carries Windows Event Log entries from the sensor
+	// evtLogSnapMailbox carries Windows Event Log entries from the sensor
 	// service to the Network Event Log dialog via WM_EVT_SNAP_ENTRY.
-	pendingEvtLogSnap   []netinfo.EventLogEntry
-	pendingEvtLogSnapMu sync.Mutex
+	evtLogSnapMailbox mailbox[netinfo.EventLogEntry]
 
 	// pendingWolResults carries Wake-on-LAN send results from the sensor
 	// service to the WoL dialog via WM_WOL_RESULT.
@@ -1454,13 +1447,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_ARP_SNAP_ENTRY:
-		pendingARPSnapMu.Lock()
-		var entry netinfo.ARPResult
-		if int(wParam) < len(pendingARPSnap) {
-			entry = pendingARPSnap[int(wParam)]
-		}
-		pendingARPSnapMu.Unlock()
-		if entry.IP != "" {
+		if entry, ok := arpSnapMailbox.Take(wParam); ok {
 			arpCacheDialogAddRow(entry)
 		}
 		return 0
@@ -1470,13 +1457,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_DNS_SNAP_ENTRY:
-		pendingDNSSnapMu.Lock()
-		var entry netinfo.DNSCacheEntry
-		if int(wParam) < len(pendingDNSSnap) {
-			entry = pendingDNSSnap[int(wParam)]
-		}
-		pendingDNSSnapMu.Unlock()
-		if entry.Name != "" {
+		if entry, ok := dnsSnapMailbox.Take(wParam); ok {
 			dnsCacheDialogAddRow(entry)
 		}
 		return 0
@@ -1486,13 +1467,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_ROUTE_SNAP_ENTRY:
-		pendingRouteSnapMu.Lock()
-		var entry netinfo.RouteEntry
-		if int(wParam) < len(pendingRouteSnap) {
-			entry = pendingRouteSnap[int(wParam)]
-		}
-		pendingRouteSnapMu.Unlock()
-		if entry.Dest != "" {
+		if entry, ok := routeSnapMailbox.Take(wParam); ok {
 			routeTableDialogAddRow(entry)
 		}
 		return 0
@@ -1502,13 +1477,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_SOCKET_SNAP_ENTRY:
-		pendingSocketSnapMu.Lock()
-		var entry netinfo.SocketEntry
-		if int(wParam) < len(pendingSocketSnap) {
-			entry = pendingSocketSnap[int(wParam)]
-		}
-		pendingSocketSnapMu.Unlock()
-		if entry.Proto != "" {
+		if entry, ok := socketSnapMailbox.Take(wParam); ok {
 			connDialogAddRow(entry)
 		}
 		return 0
@@ -1518,13 +1487,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_HOSTS_SNAP_ENTRY:
-		pendingHostsSnapMu.Lock()
-		var entry netinfo.HostsEntry
-		if int(wParam) < len(pendingHostsSnap) {
-			entry = pendingHostsSnap[int(wParam)]
-		}
-		pendingHostsSnapMu.Unlock()
-		if entry.IP != "" {
+		if entry, ok := hostsSnapMailbox.Take(wParam); ok {
 			hostsDialogAddRow(entry)
 		}
 		return 0
@@ -1534,13 +1497,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_IF_SNAP_ENTRY:
-		pendingIfSnapMu.Lock()
-		var entry netinfo.InterfaceEntry
-		if int(wParam) < len(pendingIfSnap) {
-			entry = pendingIfSnap[int(wParam)]
-		}
-		pendingIfSnapMu.Unlock()
-		if entry.Name != "" {
+		if entry, ok := ifSnapMailbox.Take(wParam); ok {
 			interfacesDialogAddRow(entry)
 		}
 		return 0
@@ -1550,12 +1507,10 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		return 0
 
 	case WM_EVT_SNAP_ENTRY:
-		pendingEvtLogSnapMu.Lock()
-		var entry netinfo.EventLogEntry
-		if int(wParam) < len(pendingEvtLogSnap) {
-			entry = pendingEvtLogSnap[int(wParam)]
+		entry, ok := evtLogSnapMailbox.Take(wParam)
+		if !ok {
+			return 0
 		}
-		pendingEvtLogSnapMu.Unlock()
 		evtLogDialogAddRow(entry)
 		// Also surface actionable entries in the Issues tab.
 		switch entry.Level {

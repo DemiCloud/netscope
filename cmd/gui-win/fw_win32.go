@@ -18,6 +18,7 @@ package guiwin
 
 import (
 	"runtime"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -855,6 +856,37 @@ func sendMessage(hwnd HWND, msg uint32, wParam, lParam uintptr) uintptr {
 
 func postMessage(hwnd HWND, msg uint32, wParam, lParam uintptr) {
 	procPostMessageW.Call(uintptr(hwnd), uintptr(msg), wParam, lParam)
+}
+
+// mailbox[T] relays values of any type from a background goroutine to the
+// UI thread across a PostMessage call, whose wParam/lParam are plain
+// uintptrs and cannot safely carry a Go pointer. A background goroutine
+// calls Post to stash a value and get back an index-sized wParam; the
+// WndProc handling the posted message calls Take with that wParam to
+// retrieve it. ok is false for an out-of-range index, which should not
+// happen in normal operation but is cheap to guard against since wParam
+// crosses the same untyped Win32 boundary as everything else in a message.
+type mailbox[T any] struct {
+	mu    sync.Mutex
+	items []T
+}
+
+func (m *mailbox[T]) Post(v T) uintptr {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	idx := len(m.items)
+	m.items = append(m.items, v)
+	return uintptr(idx)
+}
+
+func (m *mailbox[T]) Take(wParam uintptr) (v T, ok bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	idx := int(wParam)
+	if idx < 0 || idx >= len(m.items) {
+		return v, false
+	}
+	return m.items[idx], true
 }
 
 func getWindowText(hwnd HWND) string {

@@ -322,11 +322,7 @@ func spawnService(hwnd HWND, elevated bool) {
 					// Snapshot entry: route to main window (handler in ui.go) only
 					// when the ARP Cache dialog is open.
 					if atomic.LoadUintptr(&hwndARPCacheDialogAtomic) != 0 {
-						pendingARPSnapMu.Lock()
-						idx := len(pendingARPSnap)
-						pendingARPSnap = append(pendingARPSnap, *m.ARPEntry)
-						pendingARPSnapMu.Unlock()
-						postMessage(hwnd, WM_ARP_SNAP_ENTRY, uintptr(idx), 0)
+						postMessage(hwnd, WM_ARP_SNAP_ENTRY, arpSnapMailbox.Post(*m.ARPEntry), 0)
 					}
 				} else {
 					// Poll entry: enrich the hosts list (existing behaviour).
@@ -345,11 +341,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.DNSEntry != nil {
 				if atomic.LoadUintptr(&hwndDNSCacheDialogAtomic) != 0 {
-					pendingDNSSnapMu.Lock()
-					idx := len(pendingDNSSnap)
-					pendingDNSSnap = append(pendingDNSSnap, *m.DNSEntry)
-					pendingDNSSnapMu.Unlock()
-					postMessage(hwnd, WM_DNS_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_DNS_SNAP_ENTRY, dnsSnapMailbox.Post(*m.DNSEntry), 0)
 				}
 			} else if m.DNSSnapDone {
 				if atomic.LoadUintptr(&hwndDNSCacheDialogAtomic) != 0 {
@@ -369,11 +361,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.RouteEntry != nil {
 				if atomic.LoadUintptr(&hwndRouteTableDialogAtomic) != 0 {
-					pendingRouteSnapMu.Lock()
-					idx := len(pendingRouteSnap)
-					pendingRouteSnap = append(pendingRouteSnap, *m.RouteEntry)
-					pendingRouteSnapMu.Unlock()
-					postMessage(hwnd, WM_ROUTE_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_ROUTE_SNAP_ENTRY, routeSnapMailbox.Post(*m.RouteEntry), 0)
 				}
 			} else if m.RouteSnapDone {
 				if atomic.LoadUintptr(&hwndRouteTableDialogAtomic) != 0 {
@@ -381,11 +369,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.SocketEntry != nil {
 				if atomic.LoadUintptr(&hwndConnectionsDialogAtomic) != 0 {
-					pendingSocketSnapMu.Lock()
-					idx := len(pendingSocketSnap)
-					pendingSocketSnap = append(pendingSocketSnap, *m.SocketEntry)
-					pendingSocketSnapMu.Unlock()
-					postMessage(hwnd, WM_SOCKET_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_SOCKET_SNAP_ENTRY, socketSnapMailbox.Post(*m.SocketEntry), 0)
 				}
 			} else if m.SocketSnapDone {
 				if atomic.LoadUintptr(&hwndConnectionsDialogAtomic) != 0 {
@@ -393,11 +377,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.HostsEntry != nil {
 				if atomic.LoadUintptr(&hwndHostsDialogAtomic) != 0 {
-					pendingHostsSnapMu.Lock()
-					idx := len(pendingHostsSnap)
-					pendingHostsSnap = append(pendingHostsSnap, *m.HostsEntry)
-					pendingHostsSnapMu.Unlock()
-					postMessage(hwnd, WM_HOSTS_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_HOSTS_SNAP_ENTRY, hostsSnapMailbox.Post(*m.HostsEntry), 0)
 				}
 			} else if m.HostsSnapDone {
 				if atomic.LoadUintptr(&hwndHostsDialogAtomic) != 0 {
@@ -405,11 +385,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.IfEntry != nil {
 				if atomic.LoadUintptr(&hwndInterfacesDialogAtomic) != 0 {
-					pendingIfSnapMu.Lock()
-					idx := len(pendingIfSnap)
-					pendingIfSnap = append(pendingIfSnap, *m.IfEntry)
-					pendingIfSnapMu.Unlock()
-					postMessage(hwnd, WM_IF_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_IF_SNAP_ENTRY, ifSnapMailbox.Post(*m.IfEntry), 0)
 				}
 			} else if m.IfSnapDone {
 				if atomic.LoadUintptr(&hwndInterfacesDialogAtomic) != 0 {
@@ -417,11 +393,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				}
 			} else if m.EventLogEntry != nil {
 				if atomic.LoadUintptr(&hwndEvtLogDialogAtomic) != 0 {
-					pendingEvtLogSnapMu.Lock()
-					idx := len(pendingEvtLogSnap)
-					pendingEvtLogSnap = append(pendingEvtLogSnap, *m.EventLogEntry)
-					pendingEvtLogSnapMu.Unlock()
-					postMessage(hwnd, WM_EVT_SNAP_ENTRY, uintptr(idx), 0)
+					postMessage(hwnd, WM_EVT_SNAP_ENTRY, evtLogSnapMailbox.Post(*m.EventLogEntry), 0)
 				}
 			} else if m.EventLogSnapDone {
 				if atomic.LoadUintptr(&hwndEvtLogDialogAtomic) != 0 {
