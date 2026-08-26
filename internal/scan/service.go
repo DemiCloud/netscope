@@ -349,6 +349,23 @@ func cloneService(s *Service) Service {
 	return clone
 }
 
+// streamSnapshot sends one ServiceMsg per item via send (as built by wrap),
+// then a final done message, matching the shape shared by every "*-snapshot"
+// wire command: read a full table once, stream it entry by entry, signal
+// completion. A failed entry send aborts the stream and returns the error
+// (the caller typically ends the connection on this); a failed done send is
+// reported to the caller as a nil error, since by that point every entry
+// already went out and there is nothing left to abort.
+func streamSnapshot[T any](send func(ServiceMsg) error, items []T, wrap func(T) ServiceMsg, done ServiceMsg) error {
+	for _, it := range items {
+		if err := send(wrap(it)); err != nil {
+			return err
+		}
+	}
+	_ = send(done)
+	return nil
+}
+
 // It handles commands over a single connection, staying alive until the GUI
 // sends "shutdown" or closes the connection.
 //
@@ -1042,13 +1059,11 @@ func RunServiceConn(conn net.Conn) error {
 
 		case "arp-snapshot":
 			// One-shot: stream the full ARP table and signal completion.
-			for _, e := range netinfo.ReadARPTableFull() {
-				entry := e
-				if werr := safeSend(ServiceMsg{ARPEntry: &entry, ARPSnapshot: true}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadARPTableFull(), func(e netinfo.ARPResult) ServiceMsg {
+				return ServiceMsg{ARPEntry: &e, ARPSnapshot: true}
+			}, ServiceMsg{ARPSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{ARPSnapDone: true})
 
 		case "arp-delete":
 			if cmd.Target == "" {
@@ -1080,13 +1095,11 @@ func RunServiceConn(conn net.Conn) error {
 
 		case "dns-snapshot":
 			// One-shot: stream the full DNS resolver cache and signal completion.
-			for _, e := range netinfo.ReadDNSCache() {
-				entry := e
-				if werr := safeSend(ServiceMsg{DNSEntry: &entry}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadDNSCache(), func(e netinfo.DNSCacheEntry) ServiceMsg {
+				return ServiceMsg{DNSEntry: &e}
+			}, ServiceMsg{DNSSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{DNSSnapDone: true})
 
 		case "dns-delete":
 			if cmd.Target == "" {
@@ -1100,13 +1113,11 @@ func RunServiceConn(conn net.Conn) error {
 
 		case "route-snapshot":
 			// One-shot: stream the full routing table and signal completion.
-			for _, e := range netinfo.ReadRouteTable() {
-				entry := e
-				if werr := safeSend(ServiceMsg{RouteEntry: &entry}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadRouteTable(), func(e netinfo.RouteEntry) ServiceMsg {
+				return ServiceMsg{RouteEntry: &e}
+			}, ServiceMsg{RouteSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{RouteSnapDone: true})
 
 		case "route-delete":
 			if cmd.Target == "" {
@@ -1117,45 +1128,35 @@ func RunServiceConn(conn net.Conn) error {
 
 		case "socket-snapshot":
 			// One-shot: stream all TCP/UDP sockets and signal completion.
-			for _, e := range netinfo.ReadSockets() {
-				entry := e
-				if werr := safeSend(ServiceMsg{SocketEntry: &entry}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadSockets(), func(e netinfo.SocketEntry) ServiceMsg {
+				return ServiceMsg{SocketEntry: &e}
+			}, ServiceMsg{SocketSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{SocketSnapDone: true})
 
 		case "hosts-snapshot":
 			// One-shot: stream all hosts-file entries and signal completion.
-			for _, e := range netinfo.ReadHostsFile() {
-				entry := e
-				if werr := safeSend(ServiceMsg{HostsEntry: &entry}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadHostsFile(), func(e netinfo.HostsEntry) ServiceMsg {
+				return ServiceMsg{HostsEntry: &e}
+			}, ServiceMsg{HostsSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{HostsSnapDone: true})
 
 		case "if-snapshot":
 			// One-shot: stream all local network interfaces and signal completion.
-			for _, e := range netinfo.ReadInterfaces() {
-				entry := e
-				if werr := safeSend(ServiceMsg{IfEntry: &entry}); werr != nil {
-					return werr
-				}
+			if werr := streamSnapshot(safeSend, netinfo.ReadInterfaces(), func(e netinfo.InterfaceEntry) ServiceMsg {
+				return ServiceMsg{IfEntry: &e}
+			}, ServiceMsg{IfSnapDone: true}); werr != nil {
+				return werr
 			}
-			_ = safeSend(ServiceMsg{IfSnapDone: true})
 
 		case "eventlog-snapshot":
 			// One-shot: stream Windows Event Log network entries (last 24 h) and signal completion.
 			// Runs in a goroutine because the Security log query can be slow.
 			go func() {
-				for _, e := range netinfo.ReadNetworkEventLog(24) {
-					entry := e
-					if werr := safeSend(ServiceMsg{EventLogEntry: &entry}); werr != nil {
-						return
-					}
-				}
-				_ = safeSend(ServiceMsg{EventLogSnapDone: true})
+				_ = streamSnapshot(safeSend, netinfo.ReadNetworkEventLog(24), func(e netinfo.EventLogEntry) ServiceMsg {
+					return ServiceMsg{EventLogEntry: &e}
+				}, ServiceMsg{EventLogSnapDone: true})
 			}()
 
 		case "wake":
