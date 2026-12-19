@@ -255,6 +255,14 @@ var (
 	// service to the Network Event Log dialog via WM_EVT_SNAP_ENTRY.
 	evtLogSnapMailbox mailbox[netinfo.EventLogEntry]
 
+	// mdnsViewMailbox/ssdpViewMailbox/wsdViewMailbox carry resolved,
+	// display-ready broadcast-discovery views (see internal/scan/discovery.go)
+	// from the sensor service to the mDNS/SSDP/WSD tabs via
+	// WM_MDNS_VIEW/WM_SSDP_VIEW/WM_WSD_VIEW.
+	mdnsViewMailbox mailbox[scan.MDNSView]
+	ssdpViewMailbox mailbox[scan.SSDPView]
+	wsdViewMailbox  mailbox[scan.WSDView]
+
 	// pendingWolResults carries Wake-on-LAN send results from the sensor
 	// service to the WoL dialog via WM_WOL_RESULT.
 	pendingWolResults []scan.WolResult
@@ -809,7 +817,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 							ip := listViewGetCellText(hwndSrc, r, 0)
 							if !seen[ip] {
 								seen[ip] = true
-								parts = append(parts, getWSDRawText(ip))
+								parts = append(parts, wsdBackup[ip].RawText())
 							}
 						}
 						copyToClipboard(HWND(hwnd), strings.Join(parts, "\n---\n"))
@@ -820,7 +828,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 							ip := listViewGetCellText(hwndSrc, r, 0)
 							if !seen[ip] {
 								seen[ip] = true
-								parts = append(parts, getSSDPRawText(ip))
+								parts = append(parts, ssdpBackup[ip].RawText())
 							}
 						}
 						copyToClipboard(HWND(hwnd), strings.Join(parts, "\n---\n"))
@@ -1102,23 +1110,26 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 		pendingBcastMu.Unlock()
 		if e.ip != "" {
 			now := time.Now()
+			// Row rendering for the mDNS/SSDP/WSD tabs happens in the
+			// WM_MDNS_VIEW/WM_SSDP_VIEW/WM_WSD_VIEW handlers below, from the
+			// resolved view the sensor service sends alongside this raw
+			// event. This handler only owns the raw-event bookkeeping that's
+			// independent of that resolution: placeholders, counters, and
+			// the Network tab's unfiltered event log.
 			switch e.svc.Source {
 			case "ssdp":
-				listViewAddSSDPRow(hwndListSSDP, e.ip, e.svc)
 				if bcastSSDP == 0 {
 					showWindow(hwndSSDPPlaceholder, SW_HIDE)
 				}
 				bcastSSDP++
 				bcastLastSeen["ssdp"] = now
 			case "wsd":
-				listViewAddWSDRow(hwndListWSD, e.ip, e.svc)
 				if bcastWSD == 0 {
 					showWindow(hwndWSDPlaceholder, SW_HIDE)
 				}
 				bcastWSD++
 				bcastLastSeen["wsd"] = now
 			default:
-				listViewAddMDNSRow(hwndListMDNS, e.ip, e.svc)
 				if bcastMDNS == 0 {
 					showWindow(hwndMDNSPlaceholder, SW_HIDE)
 				}
@@ -1153,6 +1164,24 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 			en.LastSeen = now
 			en.ExtraServices = append(en.ExtraServices, e.svc)
 			// Services tab is populated via WM_SVC_UPDATE from the sensor registry.
+		}
+		return 0
+
+	case WM_MDNS_VIEW:
+		if view, ok := mdnsViewMailbox.Take(wParam); ok {
+			listViewAddMDNSRow(hwndListMDNS, view)
+		}
+		return 0
+
+	case WM_SSDP_VIEW:
+		if view, ok := ssdpViewMailbox.Take(wParam); ok {
+			listViewAddSSDPRow(hwndListSSDP, view)
+		}
+		return 0
+
+	case WM_WSD_VIEW:
+		if view, ok := wsdViewMailbox.Take(wParam); ok {
+			listViewAddWSDRow(hwndListWSD, view)
 		}
 		return 0
 

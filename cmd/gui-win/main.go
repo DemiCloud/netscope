@@ -251,11 +251,11 @@ func isModelessDialogMsg(msg *MSG) bool {
 	hwnds := [...]HWND{
 		// Existing modeless dialogs.
 		hwndWorkerQueueDlg,
-		hwndConnDlg,
-		hwndARPCacheDlg,
-		hwndDNSCacheDlg,
-		hwndEvtLogDlg,
-		hwndRouteTableDlg,
+		connDlg.HWND(),
+		arpCacheDlg.HWND(),
+		dnsCacheDlg.HWND(),
+		evtLogDlg.HWND(),
+		routeTableDlg.HWND(),
 		hwndIfDlg,
 		// Newly converted modeless dialogs.
 		hwndPortScanDlg,

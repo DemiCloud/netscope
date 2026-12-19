@@ -143,12 +143,6 @@ func listViewUpdateRow(hwnd HWND, row int32, r scan.Result) {
 // mDNS / SSDP display-layer state
 // ---------------------------------------------------------------------------
 
-// mdnsBackupEntry is a single mDNS event as received from the network.
-type mdnsBackupEntry struct {
-	ip  string
-	svc scan.ServiceInfo
-}
-
 // bcastIPLastSeen records the last time any mDNS/SSDP/WSD packet was observed
 // for each IP address. Updated on real events only (not during filter repopulate).
 // Used for broadcast host decay colours and the "Last Seen" column.
@@ -220,27 +214,27 @@ var (
 	// right-click "Copy raw data" option can reproduce the full record.
 	mdnsRaw = map[int32][]string{}
 
-	// mdnsSeen maps a dedup key (ip+type+instance) to the current row index.
-	// When the same service is received again (re-announcement or scan mirror),
-	// the existing row is updated in-place instead of inserting a duplicate.
-	// Reset on repopulate since row indices are reassigned.
+	// mdnsSeen maps a dedup key (view.Key: ip+type+instance) to the current
+	// row index. When the same service is received again (re-announcement or
+	// scan mirror), the existing row is updated in-place instead of
+	// inserting a duplicate. Reset on repopulate since row indices are
+	// reassigned.
 	mdnsSeen = map[string]int32{}
 
-	// mdnsBackup holds the latest entry per dedup key, in first-seen order,
-	// so that repopulateMDNS can rebuild the listview after a filter change.
-	mdnsBackup []mdnsBackupEntry
+	// mdnsBackup holds the latest resolved view per dedup key, in
+	// first-seen order, so that repopulateMDNS can rebuild the listview
+	// after a filter change without re-resolving anything.
+	mdnsBackup []scan.MDNSView
 
 	// ssdpIPRow maps an IP address to the row index in the SSDP listview.
 	// Used to deduplicate: one row per physical device.
 	ssdpIPRow = map[string]int32{}
 
-	// ssdpBestST tracks the highest-scoring ST (service type) seen per IP so
-	// we only overwrite the Type column when we find something more descriptive.
-	ssdpBestST = map[string]string{}
-
-	// ssdpRawData accumulates every raw ServiceInfo received for each IP,
-	// used to build the Services column and for "Copy raw data".
-	ssdpRawData = map[string][]scan.ServiceInfo{}
+	// ssdpBackup holds the latest resolved view per IP — name cleanup,
+	// scoring, and per-IP aggregation across repeated announcements are all
+	// already applied server-side (internal/scan/discovery.go). Used to
+	// rebuild the listview after a filter change and for "Copy raw data".
+	ssdpBackup = map[string]scan.SSDPView{}
 
 	// ssdpOrderedIPs lists SSDP device IPs in first-seen order for
 	// deterministic repopulation when the search filter changes.
@@ -254,8 +248,8 @@ var (
 	// Used to deduplicate: one row per physical device.
 	wsdIPRow = map[string]int32{}
 
-	// wsdRawData accumulates every WSD ServiceInfo received for each IP.
-	wsdRawData = map[string][]scan.ServiceInfo{}
+	// wsdBackup holds the latest resolved view per IP (see ssdpBackup above).
+	wsdBackup = map[string]scan.WSDView{}
 
 	// wsdOrderedIPs lists WSD device IPs in first-seen order.
 	wsdOrderedIPs []string

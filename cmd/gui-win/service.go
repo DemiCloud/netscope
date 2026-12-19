@@ -58,33 +58,14 @@ var (
 	// messages back to the dialog that issued the "resolve" command.
 	hwndPickDialogAtomic uintptr
 
-	// hwndARPCacheDialogAtomic holds the HWND of the currently-open ARP
-	// Cache dialog, or 0. Used to route arp-snapshot and cache-op messages.
-	hwndARPCacheDialogAtomic uintptr
-
-	// hwndDNSCacheDialogAtomic holds the HWND of the currently-open DNS
-	// Cache dialog, or 0. Used to route dns-snapshot and cache-op messages.
-	hwndDNSCacheDialogAtomic uintptr
-
-	// hwndRouteTableDialogAtomic holds the HWND of the currently-open Route
-	// Table dialog, or 0. Used to route route-snapshot and cache-op messages.
-	hwndRouteTableDialogAtomic uintptr
-
-	// hwndConnectionsDialogAtomic holds the HWND of the currently-open Active
-	// Connections dialog, or 0.
-	hwndConnectionsDialogAtomic uintptr
-
-	// hwndHostsDialogAtomic holds the HWND of the currently-open Hosts File
-	// dialog, or 0.
-	hwndHostsDialogAtomic uintptr
+	// ARP/DNS/Route/Connections/Hosts/Event Log dialogs are built on
+	// fw_snapshot_dialog.go's SnapshotDialog[T], which owns its own
+	// open/closed HWND bookkeeping — check arpCacheDlg.IsOpen() etc.
+	// instead of a package-level atomic.
 
 	// hwndInterfacesDialogAtomic holds the HWND of the currently-open Local
 	// Interfaces dialog, or 0.
 	hwndInterfacesDialogAtomic uintptr
-
-	// hwndEvtLogDialogAtomic holds the HWND of the currently-open Network
-	// Event Log dialog, or 0.
-	hwndEvtLogDialogAtomic uintptr
 
 	// hwndProbeDlgAtomic holds the HWND of the currently-open deep Probe
 	// dialog, or 0 if none is open.
@@ -287,6 +268,12 @@ func spawnService(hwnd HWND, elevated bool) {
 				pendingBcast = append(pendingBcast, bcastEntry{m.BcastIP, *m.BcastSvc})
 				pendingBcastMu.Unlock()
 				postMessage(hwnd, WM_BCAST_SVC, uintptr(idx), 0)
+			} else if m.MDNSView != nil {
+				postMessage(hwnd, WM_MDNS_VIEW, mdnsViewMailbox.Post(*m.MDNSView), 0)
+			} else if m.SSDPView != nil {
+				postMessage(hwnd, WM_SSDP_VIEW, ssdpViewMailbox.Post(*m.SSDPView), 0)
+			} else if m.WSDView != nil {
+				postMessage(hwnd, WM_WSD_VIEW, wsdViewMailbox.Post(*m.WSDView), 0)
 			} else if m.SvcUpdate != nil {
 				pendingSvcUpdatesMu.Lock()
 				idx := len(pendingSvcUpdates)
@@ -321,7 +308,7 @@ func spawnService(hwnd HWND, elevated bool) {
 				if m.ARPSnapshot {
 					// Snapshot entry: route to main window (handler in ui.go) only
 					// when the ARP Cache dialog is open.
-					if atomic.LoadUintptr(&hwndARPCacheDialogAtomic) != 0 {
+					if arpCacheDlg.IsOpen() {
 						postMessage(hwnd, WM_ARP_SNAP_ENTRY, arpSnapMailbox.Post(*m.ARPEntry), 0)
 					}
 				} else {
@@ -336,15 +323,15 @@ func spawnService(hwnd HWND, elevated bool) {
 					}
 				}
 			} else if m.ARPSnapDone {
-				if atomic.LoadUintptr(&hwndARPCacheDialogAtomic) != 0 {
+				if arpCacheDlg.IsOpen() {
 					postMessage(hwnd, WM_ARP_SNAP_DONE, 0, 0)
 				}
 			} else if m.DNSEntry != nil {
-				if atomic.LoadUintptr(&hwndDNSCacheDialogAtomic) != 0 {
+				if dnsCacheDlg.IsOpen() {
 					postMessage(hwnd, WM_DNS_SNAP_ENTRY, dnsSnapMailbox.Post(*m.DNSEntry), 0)
 				}
 			} else if m.DNSSnapDone {
-				if atomic.LoadUintptr(&hwndDNSCacheDialogAtomic) != 0 {
+				if dnsCacheDlg.IsOpen() {
 					postMessage(hwnd, WM_DNS_SNAP_DONE, 0, 0)
 				}
 			} else if m.CacheOp != nil {
@@ -353,34 +340,34 @@ func spawnService(hwnd HWND, elevated bool) {
 				pendingCacheOps = append(pendingCacheOps, *m.CacheOp)
 				pendingCacheOpMu.Unlock()
 				// Route to main window if any write-op dialog is open.
-				if atomic.LoadUintptr(&hwndARPCacheDialogAtomic) != 0 ||
-					atomic.LoadUintptr(&hwndDNSCacheDialogAtomic) != 0 ||
-					atomic.LoadUintptr(&hwndRouteTableDialogAtomic) != 0 ||
-					atomic.LoadUintptr(&hwndHostsDialogAtomic) != 0 {
+				if arpCacheDlg.IsOpen() ||
+					dnsCacheDlg.IsOpen() ||
+					routeTableDlg.IsOpen() ||
+					hostsDlg.IsOpen() {
 					postMessage(hwnd, WM_CACHE_OP, uintptr(idx), 0)
 				}
 			} else if m.RouteEntry != nil {
-				if atomic.LoadUintptr(&hwndRouteTableDialogAtomic) != 0 {
+				if routeTableDlg.IsOpen() {
 					postMessage(hwnd, WM_ROUTE_SNAP_ENTRY, routeSnapMailbox.Post(*m.RouteEntry), 0)
 				}
 			} else if m.RouteSnapDone {
-				if atomic.LoadUintptr(&hwndRouteTableDialogAtomic) != 0 {
+				if routeTableDlg.IsOpen() {
 					postMessage(hwnd, WM_ROUTE_SNAP_DONE, 0, 0)
 				}
 			} else if m.SocketEntry != nil {
-				if atomic.LoadUintptr(&hwndConnectionsDialogAtomic) != 0 {
+				if connDlg.IsOpen() {
 					postMessage(hwnd, WM_SOCKET_SNAP_ENTRY, socketSnapMailbox.Post(*m.SocketEntry), 0)
 				}
 			} else if m.SocketSnapDone {
-				if atomic.LoadUintptr(&hwndConnectionsDialogAtomic) != 0 {
+				if connDlg.IsOpen() {
 					postMessage(hwnd, WM_SOCKET_SNAP_DONE, 0, 0)
 				}
 			} else if m.HostsEntry != nil {
-				if atomic.LoadUintptr(&hwndHostsDialogAtomic) != 0 {
+				if hostsDlg.IsOpen() {
 					postMessage(hwnd, WM_HOSTS_SNAP_ENTRY, hostsSnapMailbox.Post(*m.HostsEntry), 0)
 				}
 			} else if m.HostsSnapDone {
-				if atomic.LoadUintptr(&hwndHostsDialogAtomic) != 0 {
+				if hostsDlg.IsOpen() {
 					postMessage(hwnd, WM_HOSTS_SNAP_DONE, 0, 0)
 				}
 			} else if m.IfEntry != nil {
@@ -392,11 +379,11 @@ func spawnService(hwnd HWND, elevated bool) {
 					postMessage(hwnd, WM_IF_SNAP_DONE, 0, 0)
 				}
 			} else if m.EventLogEntry != nil {
-				if atomic.LoadUintptr(&hwndEvtLogDialogAtomic) != 0 {
+				if evtLogDlg.IsOpen() {
 					postMessage(hwnd, WM_EVT_SNAP_ENTRY, evtLogSnapMailbox.Post(*m.EventLogEntry), 0)
 				}
 			} else if m.EventLogSnapDone {
-				if atomic.LoadUintptr(&hwndEvtLogDialogAtomic) != 0 {
+				if evtLogDlg.IsOpen() {
 					postMessage(hwnd, WM_EVT_SNAP_DONE, 0, 0)
 				}
 			} else if m.ProbeEvent != nil {
@@ -657,14 +644,14 @@ func downloadOUIViaService(dataDir string) bool {
 }
 
 // requestARPSnapshot sends an "arp-snapshot" command; entries arrive as
-// WM_ARP_SNAP_ENTRY posted to hwndARPCacheDialogAtomic, followed by
+// WM_ARP_SNAP_ENTRY posted while the ARP Cache dialog is open, followed by
 // WM_ARP_SNAP_DONE. Returns false if the service is not running.
 func requestARPSnapshot() bool {
 	return serviceCmd(scan.ServiceCmd{Cmd: "arp-snapshot"})
 }
 
 // requestARPDelete asks the (elevated) service to remove the ARP entry for ip.
-// The result arrives as WM_CACHE_OP posted to hwndARPCacheDialogAtomic.
+// The result arrives as WM_CACHE_OP.
 func requestARPDelete(ip string) bool {
 	return serviceCmd(scan.ServiceCmd{Cmd: "arp-delete", Target: ip})
 }
@@ -676,7 +663,7 @@ func requestARPClear() bool {
 }
 
 // requestDNSSnapshot sends a "dns-snapshot" command; entries arrive as
-// WM_DNS_SNAP_ENTRY posted to hwndDNSCacheDialogAtomic, followed by
+// WM_DNS_SNAP_ENTRY posted while the DNS Cache dialog is open, followed by
 // WM_DNS_SNAP_DONE. Returns false if the service is not running.
 func requestDNSSnapshot() bool {
 	return serviceCmd(scan.ServiceCmd{Cmd: "dns-snapshot"})
@@ -689,7 +676,7 @@ func requestDNSDelete(name string) bool {
 }
 
 // requestDNSClear asks the service to flush the DNS resolver cache.
-// The result arrives as WM_CACHE_OP posted to hwndDNSCacheDialogAtomic.
+// The result arrives as WM_CACHE_OP.
 func requestDNSClear() bool {
 	return serviceCmd(scan.ServiceCmd{Cmd: "dns-clear"})
 }
@@ -746,7 +733,7 @@ func requestIfSnapshot() bool {
 }
 
 // requestEventLogSnapshot sends an "eventlog-snapshot" command; entries arrive
-// as WM_EVT_SNAP_ENTRY (posted to hwndEvtLogDialogAtomic) followed by
+// as WM_EVT_SNAP_ENTRY (posted while the Event Log dialog is open) followed by
 // WM_EVT_SNAP_DONE. Returns false if the service is not running.
 func requestEventLogSnapshot() bool {
 	return serviceCmd(scan.ServiceCmd{Cmd: "eventlog-snapshot"})

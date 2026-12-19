@@ -36,15 +36,22 @@ import "unsafe"
 //     base+10..), but three blocks were assigned twice by mistake:
 //
 //       1300  dialog_mac_lookup.go
-//       1400  dialog_arp_cache.go   AND  dialog_wol.go       (collision)
-//       1500  dialog_dns_cache.go
-//       1600  dialog_route_table.go
-//       1700  dialog_connections.go AND  dialog_interfaces.go (collision)
-//       1800  dialog_hosts_file.go  AND  dialog_event_log.go  (collision)
+//       1400  dialog_wol.go
+//       1700  dialog_interfaces.go
 //       2000  dialog_probe.go
 //       2100  dialog_portscan.go
 //
 //     Next free base: 2200.
+//
+//     ARP Cache, DNS Cache, Route Table, Connections, Hosts File, and Event
+//     Log used to each claim a base here (1400/1500/1600/1700/1800 — two of
+//     which collided) but are now built on fw_snapshot_dialog.go's generic
+//     SnapshotDialog[T], which uses one fixed, shared set of control IDs
+//     (idSnap*) across every instance — safe because a control ID only needs
+//     to be unique within its own window. A dialog built this way no longer
+//     consumes a base at all; only its right-click context-menu IDs
+//     (declared locally in its dialog_*.go file, e.g. idDNSCopyName) need to
+//     avoid colliding with anything else in that same file's own menus.
 //
 //  2. App-wide control IDs (IDC_*, const block below): 101-124 in use.
 //     Next free: 125.
@@ -108,6 +115,9 @@ const (
 	WM_PORT_SCAN_ENTRY    = WM_APP + 46 // port scan dialog: one open port found
 	WM_PORT_SCAN_DONE     = WM_APP + 47 // port scan dialog: scan complete
 	WM_PORT_SCAN_PROGRESS = WM_APP + 48 // port scan dialog: periodic progress snapshot
+	WM_MDNS_VIEW          = WM_APP + 49 // sensor service: resolved mDNS service view (one row)
+	WM_SSDP_VIEW          = WM_APP + 50 // sensor service: resolved SSDP per-IP aggregate view
+	WM_WSD_VIEW           = WM_APP + 51 // sensor service: resolved WSD per-IP aggregate view
 )
 
 // ---------------------------------------------------------------------------

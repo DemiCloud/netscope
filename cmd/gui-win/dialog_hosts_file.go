@@ -7,6 +7,11 @@
 // Linux: /etc/hosts). Entries are fetched via the sensor service (hosts-snapshot command).
 // Adding or removing entries requires an elevated sensor on most systems.
 //
+// Built on the generic snapshot-list dialog (fw_snapshot_dialog.go) — see
+// that file for the shared filter/list/loading/footer/lifecycle mechanics.
+// The Add-Entry sub-dialog below is unrelated plumbing (a small modal), kept
+// as-is.
+//
 // Layout:
 //   ┌──────────────────────────────────────────────────────────────┐
 //   │  Filter…                                                      │
@@ -21,27 +26,9 @@ package guiwin
 
 import (
 	"strings"
-	"sync/atomic"
 	"syscall"
-	"unsafe"
 
 	"github.com/demicloud/net-scope/internal/netinfo"
-)
-
-// ---------------------------------------------------------------------------
-// Control IDs — hosts dialog
-// ---------------------------------------------------------------------------
-
-const (
-	idHostsFilter  = 1800
-	idHostsList    = 1801
-	idHostsRefresh = 1802
-	idHostsAdd     = 1803
-
-	idHostsCopyIP       = 1810
-	idHostsCopyHostname = 1811
-	idHostsCopyRow      = 1812
-	idHostsDeleteEntry  = 1813
 )
 
 // ---------------------------------------------------------------------------
@@ -49,166 +36,15 @@ const (
 // ---------------------------------------------------------------------------
 
 const (
-	idAddHostIP       = 1820
-	idAddHostNames    = 1821
-	idAddHostOK       = 1822
-	idAddHostCancel   = 1823
-	idAddHostIPLabel  = 1824
-	idAddHostHNLabel  = 1825
-)
-
-// ---------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------
-
-var (
-	hwndHostsDlg         HWND
-	hwndHostsList        HWND
-	hwndHostsFilter      HWND
-	hwndHostsLoadingHint HWND
-
-	hostsAllRows    []netinfo.HostsEntry
-	hostsFilterText string
+	idAddHostIP = iota + 1
+	idAddHostNames
+	idAddHostOK
+	idAddHostCancel
+	idAddHostIPLabel
+	idAddHostHNLabel
 )
 
 var hostsFileColTitles = []string{"IP Address", "Hostnames", "Comment"}
-
-var (
-	hwndAddHostIP    HWND
-	hwndAddHostNames HWND
-)
-
-// hostsAddResult holds the result of the add-entry dialog.
-var hostsAddResult struct {
-	ip        string
-	hostnames []string
-	ok        bool
-}
-
-// ---------------------------------------------------------------------------
-// Hosts list window procedure
-// ---------------------------------------------------------------------------
-
-var hostsWndProc = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr) uintptr {
-	switch uint32(msg) {
-	case WM_CREATE:
-		createHostsControls(HWND(hwnd))
-		return 0
-
-	case WM_CTLCOLORSTATIC:
-		return ctlColorDialog(wParam)
-
-	case WM_COMMAND:
-		switch loword(wParam) {
-		case idHostsFilter:
-			if hiword(wParam) == EN_CHANGE {
-				hostsFilterText = strings.ToLower(getWindowText(hwndHostsFilter))
-				hostsRepopulate()
-			}
-		case idHostsRefresh:
-			hostsDialogRefresh()
-		case idHostsAdd:
-			showAddHostEntryDialog(HWND(hwnd))
-		}
-		return 0
-
-	case WM_SIZE:
-		resizeHostsControls(HWND(hwnd))
-		return 0
-
-	case WM_KEYDOWN:
-		if wParam == VK_ESCAPE {
-			closeHostsDialog()
-		}
-		return 0
-
-	case WM_CLOSE:
-		closeHostsDialog()
-		return 0
-	}
-	return defWindowProc(HWND(hwnd), uint32(msg), wParam, lParam)
-})
-
-// ---------------------------------------------------------------------------
-// Control creation / layout
-// ---------------------------------------------------------------------------
-
-const (
-	hostsPad      int32 = 8
-	hostsBtnH     int32 = 26
-	hostsFilterH  int32 = 24
-	hostsFilterGap int32 = 6
-)
-
-func createHostsControls(hwnd HWND) {
-	inst := getModuleHandle()
-	r := getClientRect(hwnd)
-	cW, cH := r.Right, r.Bottom
-
-	filt, _ := createWindowEx(WS_EX_CLIENTEDGE, "EDIT", "",
-		WS_CHILD|WS_VISIBLE|ES_AUTOHSCROLL,
-		hostsPad, hostsPad, cW-hostsPad*2, hostsFilterH, hwnd, HMENU(idHostsFilter), inst)
-	cueText := utf16("Filter\u2026")
-	sendMessage(filt, EM_SETCUEBANNER, 1, uintptr(unsafe.Pointer(cueText)))
-	hwndHostsFilter = filt
-
-	listY := hostsPad + hostsFilterH + hostsFilterGap
-	listH := hostsListHeight(cH)
-
-	lv, _ := createWindowEx(0, WC_LISTVIEW, "",
-		WS_CHILD|WS_VISIBLE|WS_VSCROLL|LVS_REPORT|LVS_SHOWSELALWAYS,
-		hostsPad, listY, cW-hostsPad*2, listH, hwnd, HMENU(idHostsList), inst)
-	sendMessage(lv, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
-		LVS_EX_FULLROWSELECT|LVS_EX_DOUBLEBUFFER|LVS_EX_HEADERDRAGDROP)
-
-	widths := hostsColWidths(cW - hostsPad*2)
-	subclassListViewManaged(lv, hostsFileColTitles, nil, nil, nil, func(hw HWND, row int32, pt POINT) {
-		showHostsContextMenu(getParent(hw), row, pt)
-	})
-	for i, title := range hostsFileColTitles {
-		listViewAddColumn(lv, int32(i), title, widths[i])
-	}
-	hwndHostsList = lv
-
-	hintY := listY + listH/2 - 9
-	hwndHostsLoadingHint, _ = createWindowEx(0, "STATIC", "Loading\u2026",
-		WS_CHILD|WS_VISIBLE|SS_CENTER,
-		hostsPad, hintY, cW-hostsPad*2, 18, hwnd, 0, inst)
-
-	btnY := cH - hostsPad - hostsBtnH
-	makePushButton(hwnd, "Add Entry\u2026", idHostsAdd, hostsPad, btnY, 90, hostsBtnH)
-	makePushButton(hwnd, "Refresh", idHostsRefresh, cW-hostsPad-80, btnY, 80, hostsBtnH)
-}
-
-func resizeHostsControls(hwnd HWND) {
-	if hwndHostsList == 0 {
-		return
-	}
-	r := getClientRect(hwnd)
-	cW, cH := r.Right, r.Bottom
-
-	listY := hostsPad + hostsFilterH + hostsFilterGap
-	listH := hostsListHeight(cH)
-
-	setWindowPos(hwndHostsFilter, 0, hostsPad, hostsPad, cW-hostsPad*2, hostsFilterH, SWP_NOZORDER|SWP_NOACTIVATE)
-	setWindowPos(hwndHostsList, 0, hostsPad, listY, cW-hostsPad*2, listH, SWP_NOZORDER|SWP_NOACTIVATE)
-
-	widths := hostsColWidths(cW - hostsPad*2)
-	for i, w := range widths {
-		sendMessage(hwndHostsList, LVM_SETCOLUMNWIDTH, uintptr(i), uintptr(uint32(w)))
-	}
-
-	hintY := listY + listH/2 - 9
-	setWindowPos(hwndHostsLoadingHint, 0, hostsPad, hintY, cW-hostsPad*2, 18, SWP_NOZORDER|SWP_NOACTIVATE)
-}
-
-func hostsListHeight(cH int32) int32 {
-	h := cH - (hostsPad + hostsFilterH + hostsFilterGap) - hostsFilterGap - hostsBtnH - hostsPad
-	if h < 40 {
-		h = 40
-	}
-	return h
-}
 
 func hostsColWidths(total int32) []int32 {
 	ipW := int32(130)
@@ -220,11 +56,28 @@ func hostsColWidths(total int32) []int32 {
 	return []int32{ipW, hnW, commentW}
 }
 
+func hostsRowCells(e netinfo.HostsEntry) []string {
+	return []string{e.IP, strings.Join(e.Hostnames, " "), e.Comment}
+}
+
+func hostsEntryMatchesFilter(e netinfo.HostsEntry, f string) bool {
+	return strings.Contains(strings.ToLower(e.IP), f) ||
+		strings.Contains(strings.ToLower(strings.Join(e.Hostnames, " ")), f) ||
+		strings.Contains(strings.ToLower(e.Comment), f)
+}
+
 // ---------------------------------------------------------------------------
 // Context menu
 // ---------------------------------------------------------------------------
 
-func showHostsContextMenu(parent HWND, row int32, pt POINT) {
+const (
+	idHostsCopyIP = iota + 1
+	idHostsCopyHostname
+	idHostsCopyRow
+	idHostsDeleteEntry
+)
+
+func showHostsContextMenu(d *SnapshotDialog[netinfo.HostsEntry], parent HWND, row int32, pt POINT) {
 	menu := createPopupMenu()
 	defer destroyMenu(menu)
 
@@ -242,18 +95,18 @@ func showHostsContextMenu(parent HWND, row int32, pt POINT) {
 	cmd := trackPopupMenu(menu, TPM_LEFTALIGN|TPM_TOPALIGN|TPM_RETURNCMD, pt.X, pt.Y, parent)
 	switch cmd {
 	case idHostsCopyIP:
-		copyToClipboard(parent, listViewSelectedText(hwndHostsList, 0))
+		copyToClipboard(parent, listViewSelectedText(d.ListView(), 0))
 	case idHostsCopyHostname:
-		copyToClipboard(parent, listViewSelectedText(hwndHostsList, 1))
+		copyToClipboard(parent, listViewSelectedText(d.ListView(), 1))
 	case idHostsCopyRow:
 		if row >= 0 {
-			copyToClipboard(parent, listViewGetRowTSV(hwndHostsList, row, int32(len(hostsFileColTitles))))
+			copyToClipboard(parent, listViewGetRowTSV(d.ListView(), row, int32(len(hostsFileColTitles))))
 		}
 	case idHostsDeleteEntry:
-		hostsDeleteSelected(parent)
+		hostsDeleteSelected(d, parent)
 	default:
-		rows := listViewGetSelectedRows(hwndHostsList)
-		handleCopyAsCmd(parent, hwndHostsList, cmd, rows, int32(len(hostsFileColTitles)), hostsFileColTitles, nil)
+		rows := listViewGetSelectedRows(d.ListView())
+		handleCopyAsCmd(parent, d.ListView(), cmd, rows, int32(len(hostsFileColTitles)), hostsFileColTitles, nil)
 	}
 }
 
@@ -268,12 +121,12 @@ func hostsEntryTarget(e netinfo.HostsEntry) string {
 }
 
 // hostsDeleteSelected deletes all selected list rows.
-func hostsDeleteSelected(parent HWND) {
+func hostsDeleteSelected(d *SnapshotDialog[netinfo.HostsEntry], parent HWND) {
 	if !serviceRunning() {
 		showInfo(parent, "The sensor service is not running.\n\nStart the sensor from the toolbar and try again.", "Hosts File")
 		return
 	}
-	rows := listViewGetSelectedRows(hwndHostsList)
+	rows := listViewGetSelectedRows(d.ListView())
 	if len(rows) == 0 {
 		return
 	}
@@ -288,12 +141,12 @@ func hostsDeleteSelected(parent HWND) {
 	}
 	for _, r := range rows {
 		// Reconstruct the target from the list display (fallback to looking
-		// up in hostsAllRows for the exact hostnames list).
-		ip := listViewGetCellText(hwndHostsList, r, 0)
-		hn := listViewGetCellText(hwndHostsList, r, 1)
+		// up in d.Rows() for the exact hostnames list).
+		ip := listViewGetCellText(d.ListView(), r, 0)
+		hn := listViewGetCellText(d.ListView(), r, 1)
 		target := ip + "\t" + hn
-		// Prefer the original entry from hostsAllRows for accurate matching.
-		for _, e := range hostsAllRows {
+		// Prefer the original entry from the last snapshot for accurate matching.
+		for _, e := range d.Rows() {
 			if e.IP == ip && strings.Join(e.Hostnames, " ") == hn {
 				target = hostsEntryTarget(e)
 				break
@@ -304,60 +157,20 @@ func hostsDeleteSelected(parent HWND) {
 }
 
 // ---------------------------------------------------------------------------
-// Data population
-// ---------------------------------------------------------------------------
-
-// hostsDialogAddRow is called on the UI thread for each WM_HOSTS_SNAP_ENTRY.
-func hostsDialogAddRow(e netinfo.HostsEntry) {
-	hostsAllRows = append(hostsAllRows, e)
-	if hostsFilterText != "" && !hostsEntryMatchesFilter(e, hostsFilterText) {
-		return
-	}
-	hostsInsertRow(hwndHostsList, e)
-}
-
-// hostsDialogLoadingDone is called on WM_HOSTS_SNAP_DONE.
-func hostsDialogLoadingDone() {
-	if hwndHostsLoadingHint != 0 {
-		showWindow(hwndHostsLoadingHint, SW_HIDE)
-	}
-}
-
-// hostsDialogRefresh clears the list and requests a new snapshot.
-func hostsDialogRefresh() {
-	if hwndHostsList != 0 {
-		sendMessage(hwndHostsList, LVM_DELETEALLITEMS, 0, 0)
-	}
-	if hwndHostsLoadingHint != 0 {
-		showWindow(hwndHostsLoadingHint, SW_SHOW)
-	}
-	hostsAllRows = nil
-	requestHostsSnapshot()
-}
-
-func hostsRepopulate() {
-	sendMessage(hwndHostsList, LVM_DELETEALLITEMS, 0, 0)
-	for _, e := range hostsAllRows {
-		if hostsFilterText != "" && !hostsEntryMatchesFilter(e, hostsFilterText) {
-			continue
-		}
-		hostsInsertRow(hwndHostsList, e)
-	}
-}
-
-func hostsInsertRow(lv HWND, e netinfo.HostsEntry) {
-	listViewAppendRow(lv, []string{e.IP, strings.Join(e.Hostnames, " "), e.Comment})
-}
-
-func hostsEntryMatchesFilter(e netinfo.HostsEntry, f string) bool {
-	return strings.Contains(strings.ToLower(e.IP), f) ||
-		strings.Contains(strings.ToLower(strings.Join(e.Hostnames, " ")), f) ||
-		strings.Contains(strings.ToLower(e.Comment), f)
-}
-
-// ---------------------------------------------------------------------------
 // Add-entry dialog
 // ---------------------------------------------------------------------------
+
+var (
+	hwndAddHostIP    HWND
+	hwndAddHostNames HWND
+)
+
+// hostsAddResult holds the result of the add-entry dialog.
+var hostsAddResult struct {
+	ip        string
+	hostnames []string
+	ok        bool
+}
 
 var addHostWndProc = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr) uintptr {
 	switch uint32(msg) {
@@ -474,55 +287,40 @@ func showAddHostEntryDialog(parent HWND) {
 }
 
 // ---------------------------------------------------------------------------
-// Public entry points
+// Dialog instance and public entry points
 // ---------------------------------------------------------------------------
 
+var hostsDlg = newSnapshotDialog(SnapshotDialogSpec[netinfo.HostsEntry]{
+	ClassName: "NetScopeHosts",
+	Title:     "Hosts File",
+	Width:     680,
+	Height:    420,
+	Cols: SnapshotColSpec[netinfo.HostsEntry]{
+		Titles:  hostsFileColTitles,
+		Widths:  hostsColWidths,
+		Cells:   hostsRowCells,
+		Matches: hostsEntryMatchesFilter,
+	},
+	RequestFn:     requestHostsSnapshot,
+	NotRunningMsg: "The sensor service is not running.\n\nStart the sensor from the toolbar, then use Refresh.",
+	RightButton: &SnapshotButtonSpec[netinfo.HostsEntry]{
+		Label: "Add Entry…", Width: 90,
+		OnClick: func(d *SnapshotDialog[netinfo.HostsEntry]) { showAddHostEntryDialog(d.HWND()) },
+	},
+	ContextMenu: showHostsContextMenu,
+})
+
 // showHostsDialog opens (or focuses) the modeless Hosts File dialog.
-func showHostsDialog(parent HWND) {
-	if hwndHostsDlg != 0 {
-		setForegroundWindow(hwndHostsDlg)
-		return
-	}
-
-	hostsAllRows = nil
-	hostsFilterText = ""
-
-	registerDialogClass("NetScopeHosts", hostsWndProc)
-
-	dlg, err := createWindowEx(
-		WS_EX_DLGMODALFRAME,
-		"NetScopeHosts", "Hosts File",
-		WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
-		0, 0, 680, 420,
-		parent, 0, getModuleHandle(),
-	)
-	if err != nil || dlg == 0 {
-		return
-	}
-	centerWindowOver(dlg, parent)
-	setFontAllChildren(dlg, appFont)
-	showWindow(dlg, SW_SHOW)
-	updateWindow(dlg)
-	hwndHostsDlg = dlg
-	atomic.StoreUintptr(&hwndHostsDialogAtomic, uintptr(dlg))
-
-	if !requestHostsSnapshot() {
-		showInfo(dlg,
-			"The sensor service is not running.\n\nStart the sensor from the toolbar, then use Refresh.",
-			"Hosts File")
-	}
-}
+func showHostsDialog(parent HWND) { hostsDlg.Show(parent) }
 
 // closeHostsDialog tears down the Hosts File dialog.
-func closeHostsDialog() {
-	if hwndHostsDlg == 0 {
-		return
-	}
-	atomic.StoreUintptr(&hwndHostsDialogAtomic, 0)
-	destroyWindow(hwndHostsDlg)
-	hwndHostsDlg = 0
-	hwndHostsList = 0
-	hwndHostsFilter = 0
-	hwndHostsLoadingHint = 0
-	hostsAllRows = nil
-}
+func closeHostsDialog() { hostsDlg.Close() }
+
+// hostsDialogAddRow is called on the UI thread for each WM_HOSTS_SNAP_ENTRY.
+func hostsDialogAddRow(e netinfo.HostsEntry) { hostsDlg.AddRow(e) }
+
+// hostsDialogLoadingDone is called on WM_HOSTS_SNAP_DONE.
+func hostsDialogLoadingDone() { hostsDlg.LoadingDone() }
+
+// hostsDialogRefresh is called after a hosts-add/hosts-delete op succeeds.
+func hostsDialogRefresh() { hostsDlg.Refresh() }

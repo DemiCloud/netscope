@@ -129,9 +129,18 @@ type ServiceMsg struct {
 	// is empty on success, non-empty if multicast binding failed).
 	BcastReady bool         `json:"bcast_ready,omitempty"`
 	BcastErr   string       `json:"bcast_err,omitempty"`
-	// BcastSvc carries a single passive-discovery event (mDNS / SSDP / WSD).
+	// BcastSvc carries a single passive-discovery event (mDNS / SSDP / WSD),
+	// unresolved — used for the raw Network-tab event log and counters.
 	BcastSvc   *ServiceInfo `json:"bcast_svc,omitempty"`
 	BcastIP    string       `json:"bcast_ip,omitempty"`
+
+	// MDNSView/SSDPView/WSDView carry the resolved, display-ready view of a
+	// broadcast-discovery event — name cleanup, TXT decoding, and (for
+	// SSDP/WSD) per-IP aggregation already applied server-side (see
+	// discovery.go), sent alongside BcastSvc for the same event.
+	MDNSView *MDNSView `json:"mdns_view,omitempty"`
+	SSDPView *SSDPView `json:"ssdp_view,omitempty"`
+	WSDView  *WSDView  `json:"wsd_view,omitempty"`
 
 	// ARPEntry carries a single ARP table entry.
 	// When ARPSnapshot is true the entry came from an "arp-snapshot" one-shot
@@ -458,6 +467,16 @@ func RunServiceConn(conn net.Conn) error {
 	}
 	svcReg := map[svcRegKey]*Service{}
 	var svcRegMu sync.Mutex
+
+	// Per-IP resolved views for SSDP/WSD broadcast discovery (see
+	// discovery.go) — accumulates evidence across repeated announcements
+	// exactly like svcReg above, just scoped to the raw per-protocol tabs
+	// rather than the merged Service registry. mDNS needs no equivalent
+	// registry: it's rendered one row per (ip,type,name) record, so
+	// BuildMDNSView is a pure function of the latest record alone.
+	ssdpViews := map[string]*SSDPView{}
+	wsdViews := map[string]*WSDView{}
+	var discoveryViewsMu sync.Mutex
 
 	// normalizeIP canonicalises the IP string so that IPv4 addresses compare
 	// equal regardless of whether they arrived from a 4-byte or 16-byte net.IP.
@@ -1014,6 +1033,38 @@ func RunServiceConn(conn net.Conn) error {
 					select {
 					case ptrQueue <- ip:
 					default:
+					}
+
+					// Resolve into a display-ready view (see discovery.go) so
+					// every interface gets identical naming/grouping instead of
+					// reimplementing it — SSDP/WSD aggregate per IP across
+					// repeated announcements, mDNS resolves per-record.
+					switch svcCopy.Source {
+					case "mdns":
+						view := BuildMDNSView(ip, svcCopy)
+						_ = safeSend(ServiceMsg{MDNSView: &view})
+					case "ssdp":
+						discoveryViewsMu.Lock()
+						v, ok := ssdpViews[ip]
+						if !ok {
+							v = &SSDPView{}
+							ssdpViews[ip] = v
+						}
+						v.Update(ip, svcCopy)
+						viewCopy := *v
+						discoveryViewsMu.Unlock()
+						_ = safeSend(ServiceMsg{SSDPView: &viewCopy})
+					case "wsd":
+						discoveryViewsMu.Lock()
+						v, ok := wsdViews[ip]
+						if !ok {
+							v = &WSDView{}
+							wsdViews[ip] = v
+						}
+						v.Update(ip, svcCopy)
+						viewCopy := *v
+						discoveryViewsMu.Unlock()
+						_ = safeSend(ServiceMsg{WSDView: &viewCopy})
 					}
 				})
 				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "Broadcast Listener", Running: false}})

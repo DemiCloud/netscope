@@ -134,6 +134,13 @@
 - [ ] **LLDP listener** — passive capture on Ethernet type `0x88CC`; decode TLVs: Chassis ID, Port ID, TTL, System Name, System Description, Management Address, Port Description; add discovered peers to the host registry with source `lldp`; no probing required
 - [ ] **CDP passive parsing** — capture CDP frames (multicast `01:00:0c:cc:cc:cc`, SNAP `0x2000`); decode: Device ID, Addresses, Port ID, Capabilities, Platform, Software Version; surface in host detail; clearly mark as Cisco-proprietary; only decoded passively
 
+## Independent Service / Tray Icon
+
+- [ ] **Service outlives the GUI** — decouple the sensor service's lifetime from the GUI process; currently `spawnService` ([service.go](cmd/gui-win/service.go)) always launches a brand-new subprocess with a freshly generated ephemeral TLS cert/fingerprint passed via argv, and GUI shutdown ([ui.go](cmd/gui-win/ui.go) `WM_DESTROY`) unconditionally calls `stopService()` (sends `shutdown`); need a mode where closing the GUI leaves the service running
+- [ ] **Close-GUI prompt** — "Stop the sensor service when closing the GUI? [Yes] [No] [ ] Don't ask me again", persisted to `config.toml`; only shown when the service is actually running
+- [ ] **Reattach to an already-running service** — on GUI launch, detect a live service instance and reconnect instead of always spawning a new one; requires persisting the listener address + cert/fingerprint (or re-deriving trust some other secure way) somewhere the next GUI process can read, since today the fingerprint only ever travels via argv to a child the GUI itself spawned; decide the discovery mechanism (well-known pipe/port name, lock file, etc.) and keep the "fingerprint alone can't impersonate the server" security property intact across the handoff
+- [ ] **Tray icon** — `Shell_NotifyIcon`-based tray icon when the service is running standalone (GUI closed) or even always-present; right-click menu: **Stop** (shuts down the service), **Launch GUI** (spawns/reattaches GUI to the running service), possibly status/version info
+
 ## TLS Fingerprinting (Passive)
 
 - [ ] **Passive TLS certificate capture** — when a TCP banner probe receives a TLS ServerHello, extract the certificate CN and SANs, issuer, validity period, and key type; store as `Observation` entries on the service; surface in the Services tab detail view
