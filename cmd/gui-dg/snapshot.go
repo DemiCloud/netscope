@@ -1,0 +1,462 @@
+package guidg
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/DemiCloud/DemiGlass/ui"
+	"github.com/demicloud/net-scope/internal/scan"
+)
+
+// snapDialog is the type-erased face of a SnapshotDialog[T] for the registry.
+type snapDialog interface {
+	raise()
+	close()
+	route(m *scan.ServiceMsg)
+}
+
+// FooterButton is an extra button in a snapshot dialog's footer.
+type FooterButton struct {
+	Label string
+	Do    func()
+}
+
+// SnapshotSpec describes one snapshot-style dialog: a filterable, sortable
+// table of rows streamed from the sensor service.
+type SnapshotSpec[T any] struct {
+	Key, Title string // Key is the persisted identity ("arp", "dns", ...)
+	Size       ui.Size
+	Cols       []ui.Column
+	Cells      func(T) []string
+	Less       func(col int, a, b T) bool // optional
+	Empty      string                     // placeholder when there are no rows
+
+	Request func(*Service) bool              // starts the snapshot stream
+	Entry   func(*scan.ServiceMsg) (T, bool) // a row of the stream
+	Done    func(*scan.ServiceMsg) bool      // end of the stream
+	Ops     []string                         // CacheOp names that refresh the dialog
+
+	// Menu returns the dialog-specific context menu items for the selected
+	// rows; the framework appends "Copy as".
+	Menu func(d *SnapshotDialog[T], sel []T) []ui.MenuItem
+	// Footer returns extra footer buttons (Clear All, Add Entry...).
+	Footer func(d *SnapshotDialog[T]) []FooterButton
+}
+
+// SnapshotDialog is a child window with a filter field over a table, a
+// status line, Refresh, context menu, copy and export.
+type SnapshotDialog[T any] struct {
+	Spec SnapshotSpec[T]
+
+	host *window
+	win  *ui.App
+	svc  *Service
+
+	rows   []T
+	table  *ui.Table
+	filter ui.Field
+
+	loading  bool
+	again    bool // a refresh was requested while loading
+	dirty    bool
+	appended bool
+	closed   bool
+	focused  bool
+	status   string
+	size     ui.Size
+	stop     func()
+}
+
+// openSnapshot opens the dialog, or raises the existing one of that kind.
+func openSnapshot[T any](w *window, spec SnapshotSpec[T]) {
+	if d, ok := w.dlgs[spec.Key]; ok {
+		d.raise()
+		return
+	}
+	d := &SnapshotDialog[T]{Spec: spec, host: w, svc: w.svc}
+	d.table = &ui.Table{Columns: spec.Cols, Placeholder: spec.Empty}
+	d.table.Len = func() int { return len(d.rows) }
+	d.table.Cell = func(r, c int) string {
+		cells := spec.Cells(d.rows[r])
+		if c < len(cells) {
+			return cells[c]
+		}
+		return ""
+	}
+	if spec.Less != nil {
+		d.table.Less = func(c, a, b int) bool { return spec.Less(c, d.rows[a], d.rows[b]) }
+	}
+	d.table.OnMenu = d.menu
+	d.filter.Placeholder = "Filter"
+	d.filter.OnChange = func() { d.table.SetFilter(d.filter.Text) }
+	if l := w.dlgState["dlg:"+spec.Key]; l != "" {
+		d.table.SetLayout(l)
+	}
+	size := spec.Size
+	if s, ok := parseSize(w.dlgState["dlgsize:"+spec.Key]); ok {
+		size = s
+	}
+	d.size = size
+
+	win, err := w.app.NewWindow(ui.Config{
+		Title: spec.Title, Size: size, Root: d,
+		OnClose:  d.onClose,
+		OnResize: func(s ui.Size) { d.size = s },
+	})
+	if err != nil {
+		w.app.Toast("Cannot open " + spec.Title + ": " + err.Error())
+		return
+	}
+	d.win = win
+	if w.dlgs == nil {
+		w.dlgs = map[string]snapDialog{}
+	}
+	w.dlgs[spec.Key] = d
+	d.stop = win.Every(33*time.Millisecond, d.tick)
+	d.refresh()
+}
+
+func (d *SnapshotDialog[T]) raise() { d.win.Raise() }
+func (d *SnapshotDialog[T]) close() { d.win.Quit() }
+
+// onClose runs under the UI lock when the window is gone: stop streaming,
+// save layout and size, leave the registry.
+func (d *SnapshotDialog[T]) onClose() {
+	d.closed = true
+	if d.stop != nil {
+		d.stop()
+	}
+	k := d.Spec.Key
+	if d.host.dlgState == nil {
+		d.host.dlgState = map[string]string{}
+	}
+	d.host.dlgState["dlg:"+k] = d.table.Layout()
+	if d.size.W > 0 {
+		d.host.dlgState["dlgsize:"+k] = fmt.Sprintf("%dx%d", d.size.W, d.size.H)
+	}
+	delete(d.host.dlgs, k)
+}
+
+// refresh restarts the stream; while one is running it is queued instead
+// (the wire has no request id, so two streams cannot be told apart).
+func (d *SnapshotDialog[T]) refresh() {
+	if d.loading {
+		d.again = true
+		return
+	}
+	d.rows = nil
+	d.table.Refresh()
+	d.again = false
+	if d.Spec.Request == nil || !d.Spec.Request(d.svc) {
+		d.status = "sensor service not connected"
+		return
+	}
+	d.loading = true
+	d.status = ""
+}
+
+func (d *SnapshotDialog[T]) tick() {
+	switch {
+	case d.dirty:
+		d.table.Refresh()
+	case d.appended:
+		d.table.Appended()
+	}
+	d.dirty, d.appended = false, false
+}
+
+// route consumes service messages that belong to this dialog.
+func (d *SnapshotDialog[T]) route(m *scan.ServiceMsg) {
+	if d.closed {
+		return
+	}
+	if e, ok := d.Spec.Entry(m); ok {
+		if d.loading {
+			d.rows = append(d.rows, e)
+			d.appended = true
+		}
+		return
+	}
+	if d.Spec.Done(m) {
+		d.loading = false
+		d.dirty = true
+		if d.again {
+			d.tick()
+			d.refresh()
+		}
+		return
+	}
+	if m.CacheOp != nil && contains(d.Spec.Ops, m.CacheOp.Op) {
+		if m.CacheOp.OK {
+			d.refresh()
+		} else {
+			d.win.Toast(m.CacheOp.Op + " failed: " + m.CacheOp.Err)
+		}
+	}
+}
+
+// selected returns the rows selected in the table, or just row when the
+// right click was outside the selection.
+func (d *SnapshotDialog[T]) selected(row int) []T {
+	idx := d.table.Selected()
+	hit := false
+	for _, i := range idx {
+		if i == row {
+			hit = true
+		}
+	}
+	if !hit {
+		idx = []int{row}
+	}
+	out := make([]T, 0, len(idx))
+	for _, i := range idx {
+		if i >= 0 && i < len(d.rows) {
+			out = append(out, d.rows[i])
+		}
+	}
+	return out
+}
+
+func (d *SnapshotDialog[T]) menu(row int) []ui.MenuItem {
+	if row < 0 || row >= len(d.rows) {
+		return nil
+	}
+	sel := d.selected(row)
+	var items []ui.MenuItem
+	if d.Spec.Menu != nil {
+		items = d.Spec.Menu(d, sel)
+	}
+	if len(items) > 0 {
+		items = append(items, ui.MenuItem{Separator: true})
+	}
+	return append(items, ui.MenuItem{Label: "Copy as", Sub: []ui.MenuItem{
+		{Label: "TSV", Do: func() { d.win.SetClipboard(rowsTSV(nil, d.table.Rows(true))) }},
+		{Label: "CSV", Do: func() { d.win.SetClipboard(rowsCSV(nil, d.table.Rows(true))) }},
+		{Label: "JSON", Do: func() {
+			if b, err := json.MarshalIndent(sel, "", "  "); err == nil {
+				d.win.SetClipboard(string(b))
+			}
+		}},
+	}})
+}
+
+// Copy puts s on the clipboard (helper for Spec.Menu).
+func (d *SnapshotDialog[T]) Copy(s string) { d.win.SetClipboard(s) }
+
+// CopyRow is the "Copy Row" text of one row: its cells tab-joined.
+func (d *SnapshotDialog[T]) CopyRow(v T) string {
+	return strings.Join(d.Spec.Cells(v), "\t")
+}
+
+// Confirm opens a modal yes/no question on this window.
+func (d *SnapshotDialog[T]) Confirm(title, text, action string, danger bool, do func()) {
+	dlg := &ui.Dialog{
+		Title: title, Body: &msgBody{text: text},
+		Right: []ui.DialogButton{
+			{Label: "Cancel", Cancel: true},
+			{Label: action, Default: !danger, Danger: danger, Do: do},
+		},
+	}
+	dlg.Open(d.win)
+}
+
+// Info shows a short message modal.
+func (d *SnapshotDialog[T]) Info(title, text string) {
+	dlg := &ui.Dialog{Title: title, Body: &msgBody{text: text},
+		Right: []ui.DialogButton{{Label: "OK", Default: true, Cancel: true}}}
+	dlg.Open(d.win)
+}
+
+// NeedService reports whether the service is connected, telling the user if not.
+func (d *SnapshotDialog[T]) NeedService() bool {
+	if d.svc.Running() {
+		return true
+	}
+	d.Info("Sensor service", "The sensor service is not running.")
+	return false
+}
+
+// NeedElevated additionally requires administrator rights.
+func (d *SnapshotDialog[T]) NeedElevated() bool {
+	if !d.NeedService() {
+		return false
+	}
+	if !d.svc.Elevated() {
+		d.Info("Administrator rights", "This action needs administrator rights. Restart NetScope as administrator.")
+		return false
+	}
+	return true
+}
+
+// Send sends a write command; the refresh follows the CacheOp result.
+func (d *SnapshotDialog[T]) Send(cmd scan.ServiceCmd) {
+	if !d.svc.Send(cmd) {
+		d.win.Toast("sensor service not connected")
+	}
+}
+
+// Win is the dialog's window, for modals opened by Spec callbacks.
+func (d *SnapshotDialog[T]) Win() *ui.App { return d.win }
+
+// --- export ---
+
+func (d *SnapshotDialog[T]) export() {
+	if d.table.Shown() == 0 {
+		d.win.Toast("Nothing to export")
+		return
+	}
+	d.win.SaveFile(ui.FileDialog{
+		Title: "Export " + d.Spec.Title,
+		Name:  d.Spec.Key + ".csv",
+		Filters: []ui.FileFilter{
+			{Name: "CSV", Exts: []string{"csv"}},
+			{Name: "JSON", Exts: []string{"json"}},
+		},
+	}, func(path string, err error) {
+		if err != nil {
+			d.win.Toast("Export failed: " + err.Error())
+			return
+		}
+		if path == "" {
+			return
+		}
+		data := d.table.CSV(true)
+		if strings.EqualFold(pathExt(path), ".json") {
+			var b []byte
+			if b, err = csvToJSON(data); err == nil {
+				data = string(b)
+			}
+		}
+		if err == nil {
+			err = os.WriteFile(path, []byte(data), 0o644)
+		}
+		if err != nil {
+			d.win.Toast("Export failed: " + err.Error())
+			return
+		}
+		d.win.Toast(fmt.Sprintf("Exported %d rows", d.table.Shown()))
+	})
+}
+
+// --- view ---
+
+func (d *SnapshotDialog[T]) Draw(c *ui.Canvas, r ui.Rect) {
+	c.Fill(r, c.Theme().Background)
+	rows := ui.Down(r, 0, ui.Fixed(c.Px(40)), ui.Flex(1), ui.Fixed(c.Px(40)))
+
+	top := rows[0]
+	if !d.focused {
+		c.Focus(&d.filter)
+		d.focused = true
+	}
+	c.Field(&d.filter, top.X+c.Px(8), top.Y+c.Px(6), c.Px(300))
+	c.Button("Refresh", top.X+c.Px(316), top.Y+c.Px(6), 0, d.refresh)
+
+	d.table.Draw(c, rows[1])
+
+	foot := rows[2]
+	x := foot.X + c.Px(8)
+	if d.Spec.Footer != nil {
+		for _, b := range d.Spec.Footer(d) {
+			x += c.Button(b.Label, x, foot.Y+c.Px(6), 0, b.Do) + c.Px(8)
+		}
+	}
+	x += c.Button("Export...", x, foot.Y+c.Px(6), 0, d.export) + c.Px(12)
+	lh := c.LineHeight(13, false)
+	c.Text(d.statusText(), x, foot.Y+(foot.H-lh)/2, 13, false, c.Theme().Muted)
+}
+
+func (d *SnapshotDialog[T]) Event(e ui.Event) bool {
+	if e.Kind == ui.EventKey && e.Key == ui.KeyEscape {
+		d.win.Quit()
+		return true
+	}
+	return d.table.Event(e)
+}
+
+func (d *SnapshotDialog[T]) statusText() string {
+	return statusLine(d.loading, d.status, d.table.Shown(), len(d.rows))
+}
+
+// statusLine is the footer count: loading, an error, "N entries" or "M of N".
+func statusLine(loading bool, status string, shown, total int) string {
+	switch {
+	case loading:
+		return fmt.Sprintf("Loading... %d", total)
+	case status != "":
+		return status
+	case shown != total:
+		return fmt.Sprintf("%d of %d entries", shown, total)
+	case total == 1:
+		return "1 entry"
+	}
+	return fmt.Sprintf("%d entries", total)
+}
+
+// msgBody is a wrapped text body for ui.Dialog.
+type msgBody struct{ text string }
+
+func (b *msgBody) Draw(c *ui.Canvas, r ui.Rect) {
+	l := ui.Label{Text: b.text, Wrap: true}
+	l.Draw(c, r.X, r.Y, r.W)
+}
+func (b *msgBody) Event(ui.Event) bool { return false }
+
+// --- pure helpers ---
+
+func contains(s []string, v string) bool {
+	for _, x := range s {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func pathExt(p string) string {
+	for i := len(p) - 1; i >= 0 && p[i] != '/' && p[i] != '\\'; i-- {
+		if p[i] == '.' {
+			return p[i:]
+		}
+	}
+	return ""
+}
+
+func parseSize(s string) (ui.Size, bool) {
+	w, h, ok := strings.Cut(s, "x")
+	if !ok {
+		return ui.Size{}, false
+	}
+	wi, e1 := strconv.Atoi(w)
+	hi, e2 := strconv.Atoi(h)
+	if e1 != nil || e2 != nil || wi < 200 || hi < 150 || wi > 10000 || hi > 10000 {
+		return ui.Size{}, false
+	}
+	return ui.Size{W: int32(wi), H: int32(hi)}, true
+}
+
+// csvToJSON converts a header+rows CSV into a JSON array of objects.
+func csvToJSON(data string) ([]byte, error) {
+	recs, err := csv.NewReader(strings.NewReader(data)).ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	out := []map[string]string{}
+	if len(recs) > 0 {
+		for _, rec := range recs[1:] {
+			m := map[string]string{}
+			for i, h := range recs[0] {
+				if i < len(rec) {
+					m[h] = rec[i]
+				}
+			}
+			out = append(out, m)
+		}
+	}
+	return json.MarshalIndent(out, "", "  ")
+}

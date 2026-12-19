@@ -6,9 +6,11 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/demicloud/net-scope/internal/netinfo"
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
@@ -118,6 +120,35 @@ func (s *Service) Scan(target string, cfg scan.Config, id uint64) bool {
 
 // Stop cancels the running scan.
 func (s *Service) Stop() bool { return s.Send(scan.ServiceCmd{Cmd: "stop"}) }
+
+// Snapshot and write requests for the table dialogs. Results arrive as
+// ServiceMsg entry/done fields and CacheOp results.
+
+func (s *Service) ARPSnapshot() bool    { return s.Send(scan.ServiceCmd{Cmd: "arp-snapshot"}) }
+func (s *Service) DNSSnapshot() bool    { return s.Send(scan.ServiceCmd{Cmd: "dns-snapshot"}) }
+func (s *Service) RouteSnapshot() bool  { return s.Send(scan.ServiceCmd{Cmd: "route-snapshot"}) }
+func (s *Service) SocketSnapshot() bool { return s.Send(scan.ServiceCmd{Cmd: "socket-snapshot"}) }
+func (s *Service) HostsSnapshot() bool  { return s.Send(scan.ServiceCmd{Cmd: "hosts-snapshot"}) }
+func (s *Service) EventLogSnapshot() bool {
+	return s.Send(scan.ServiceCmd{Cmd: "eventlog-snapshot"})
+}
+
+// cmdARPDelete and friends build the write commands (pure, unit-tested).
+func cmdARPDelete(ip string) scan.ServiceCmd { return scan.ServiceCmd{Cmd: "arp-delete", Target: ip} }
+func cmdARPClear() scan.ServiceCmd           { return scan.ServiceCmd{Cmd: "arp-clear"} }
+func cmdDNSDelete(name string) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "dns-delete", Target: name}
+}
+func cmdDNSClear() scan.ServiceCmd { return scan.ServiceCmd{Cmd: "dns-clear"} }
+func cmdRouteDelete(e netinfo.RouteEntry) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "route-delete", Target: e.Dest + "|" + e.Mask + "|" + e.Gateway}
+}
+func cmdHostsDelete(e netinfo.HostsEntry) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "hosts-delete", Target: e.IP + "\t" + strings.Join(e.Hostnames, " ")}
+}
+func cmdHostsAdd(ip string, names []string) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "hosts-add", HostsAdd: &scan.HostsAddParams{IP: ip, Hostnames: names}}
+}
 
 // Shutdown asks the service to exit and drops the connection.
 func (s *Service) Shutdown() {

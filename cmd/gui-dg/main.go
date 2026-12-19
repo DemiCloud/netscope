@@ -14,9 +14,6 @@ import (
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
-// scEventF is the HID scancode of the F key (DemiGlass exports no letter codes).
-const scEventF = 9
-
 // page is one tab: a stable key (persisted), its title, table and flush hook.
 type page struct {
 	key, title string
@@ -35,6 +32,9 @@ type window struct {
 	tabs   ui.Tabs
 	bar    ui.StatusBar
 	pages  []*page
+
+	dlgs     map[string]snapDialog // open snapshot dialogs by key
+	dlgState map[string]string     // persisted dialog layouts and sizes ("dlg:*", "dlgsize:*")
 
 	find     ui.Field
 	findOpen bool
@@ -74,6 +74,12 @@ func Run(version, target string) {
 	w.find.Placeholder = "Find in table"
 	w.find.OnChange = w.syncFilter
 
+	w.dlgState = map[string]string{}
+	for k, v := range state.Layouts {
+		if strings.HasPrefix(k, "dlg:") || strings.HasPrefix(k, "dlgsize:") {
+			w.dlgState[k] = v
+		}
+	}
 	w.buildPages(state)
 	w.tabs.Reorderable = true
 	w.tabs.OnMove = func(from, to int) { moveItem(w.pages, from, to) }
@@ -94,7 +100,7 @@ func Run(version, target string) {
 	})
 
 	w.svc = &Service{
-		OnMsg: func(m scan.ServiceMsg) { w.app.Post(func() { w.onMsg(m) }) },
+		OnMsg: func(m scan.ServiceMsg) { w.app.PostAll(func() { w.onMsg(m) }) },
 		OnDown: func(err error) {
 			w.app.Post(func() {
 				w.scanning = false
@@ -179,6 +185,7 @@ func (w *window) buildPages(state config.State) {
 		p := byKey[k]
 		w.pages = append(w.pages, p)
 		w.tabs.Titles = append(w.tabs.Titles, p.title)
+		w.tabs.Pages = append(w.tabs.Pages, &pageView{w: w, t: p.t})
 		if l := state.Layouts[k]; l != "" {
 			p.t.SetLayout(l)
 		}
@@ -203,6 +210,9 @@ func (w *window) saveState(dir string, state config.State) {
 	for _, p := range w.pages {
 		state.TabOrder = append(state.TabOrder, p.key)
 		state.Layouts[p.key] = p.t.Layout()
+	}
+	for k, v := range w.dlgState { // dialogs record theirs when they close
+		state.Layouts[k] = v
 	}
 	if len(w.pages) > 0 {
 		state.ActiveView = w.pages[w.tabs.Selected].key
@@ -231,6 +241,7 @@ func (w *window) flushHosts() {
 
 func (w *window) onMsg(m scan.ServiceMsg) {
 	now := time.Now()
+	w.routeDialogs(&m)
 	switch {
 	case m.Ready:
 		w.status = "sensor ready"
@@ -348,6 +359,27 @@ func (w *window) menus() []ui.Menu {
 		{Label: "Edit", Items: []ui.MenuItem{
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
 		}},
+		{Label: "Tools", Items: []ui.MenuItem{
+			{Label: "Hosts...", Disabled: true},
+			{Label: "Services...", Disabled: true},
+			{Label: "MAC Vendor Lookup...", Disabled: true},
+			{Label: "Wake on LAN...", Disabled: true},
+			{Separator: true},
+			{Label: "Cache", Sub: []ui.MenuItem{
+				{Label: "ARP Cache...", Do: w.openARP},
+				{Label: "Warm ARP Cache...", Disabled: true},
+				{Label: "DNS Cache...", Do: w.openDNS},
+			}},
+			{Label: "Route Table...", Do: w.openRoutes},
+			{Label: "Active Connections...", Do: w.openConnections},
+			{Label: "Hosts File...", Do: w.openHostsFile},
+			{Label: "Local Interfaces...", Disabled: true},
+			{Label: "Network Event Log...", Do: w.openEventLog},
+			{Separator: true},
+			{Label: "Probe...", Disabled: true},
+			{Label: "Port Scan...", Disabled: true},
+			{Label: "Background Workers...", Disabled: true},
+		}},
 	}
 }
 
@@ -387,19 +419,23 @@ func (w *window) exportHosts(kind string) {
 
 func (w *window) tabMenu(i int) []ui.MenuItem {
 	return []ui.MenuItem{
-		{Label: "Move Left", Disabled: i == 0, Do: func() { w.moveTab(i, i-1) }},
-		{Label: "Move Right", Disabled: i >= len(w.pages)-1, Do: func() { w.moveTab(i, i+1) }},
+		{Label: "Move Left", Disabled: i == 0, Do: func() { w.tabs.Move(i, i-1) }},
+		{Label: "Move Right", Disabled: i >= len(w.pages)-1, Do: func() { w.tabs.Move(i, i+1) }},
 	}
 }
 
-func (w *window) moveTab(from, to int) {
-	if to < 0 || to >= len(w.pages) {
-		return
-	}
-	moveItem(w.pages, from, to)
-	moveItem(w.tabs.Titles, from, to)
-	w.tabs.Selected = followSelected(w.tabs.Selected, from, to)
+// pageView is one tab's page: the table, with the find filter synced first.
+type pageView struct {
+	w *window
+	t *ui.Table
 }
+
+func (p *pageView) Draw(c *ui.Canvas, r ui.Rect) {
+	p.w.syncFilter()
+	p.t.Draw(c, r)
+}
+
+func (p *pageView) Event(e ui.Event) bool { return p.t.Event(e) }
 
 // --- find bar ---
 
@@ -462,9 +498,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 		c.Button("Close", fr.X+c.Px(376), fr.Y+c.Px(4), 0, w.closeFind)
 	}
 
-	page := w.tabs.Draw(c, rows[3])
-	w.syncFilter()
-	w.pages[w.tabs.Selected].t.Draw(c, page)
+	w.tabs.Draw(c, rows[3])
 
 	w.bar.Sections = []ui.StatusSection{
 		{Text: w.status},
@@ -475,7 +509,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 }
 
 func (w *window) Event(e ui.Event) bool {
-	if e.Kind == ui.EventKey && e.Ctrl && e.Key == scEventF {
+	if e.Kind == ui.EventKey && e.Ctrl && e.Key == ui.KeyF {
 		w.openFind()
 		return true
 	}
@@ -483,5 +517,5 @@ func (w *window) Event(e ui.Event) bool {
 		w.closeFind()
 		return true
 	}
-	return w.menu.Event(e) || w.pages[w.tabs.Selected].t.Event(e) || w.tabs.Event(e)
+	return w.menu.Event(e) || w.tabs.Event(e)
 }
