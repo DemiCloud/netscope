@@ -5,7 +5,9 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 
+	guidg "github.com/demicloud/net-scope/cmd/gui-dg"
 	"github.com/demicloud/net-scope/internal/config"
 	"github.com/demicloud/net-scope/internal/scan"
 )
@@ -46,8 +48,16 @@ func run() {
 			runTUI()
 			return
 		case "gui":
-			fmt.Fprintln(os.Stderr, "net-scope: gui mode is not available in this build (use make linux-gui)")
-			os.Exit(1)
+			os.Args = append(os.Args[:1], os.Args[2:]...)
+			target := ""
+			for _, a := range os.Args[1:] {
+				if !strings.HasPrefix(a, "-") {
+					target = a
+					break
+				}
+			}
+			guidg.Run(version, target)
+			return
 		}
 	}
 
@@ -58,8 +68,8 @@ func run() {
 		runTUI()
 		return
 	case "gui":
-		fmt.Fprintln(os.Stderr, "net-scope: gui mode is not available in this build (use make linux-gui)")
-		os.Exit(1)
+		guidg.Run(version, "")
+		return
 	}
 
 	// Platform default for Linux static / BSD: CLI.

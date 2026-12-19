@@ -8,7 +8,7 @@ import (
 	"strings"
 	"syscall"
 
-	guiwin "github.com/demicloud/net-scope/cmd/gui-win"
+	guidg "github.com/demicloud/net-scope/cmd/gui-dg"
 	"github.com/demicloud/net-scope/internal/config"
 	"github.com/demicloud/net-scope/internal/scan"
 )
@@ -36,11 +36,6 @@ func run() {
 	// Spawned internally by the GUI: net-scope service <addr> <fingerprint>
 	if len(os.Args) == 4 && os.Args[1] == "service" {
 		hideOwnConsole()
-		// Create a hidden Win32 window so Task Manager can display a
-		// human-readable process name ("NetScope (Sensor Service)") instead
-		// of the raw executable filename. The window is never made visible;
-		// it simply registers the process as a windowed app.
-		go guiwin.RunNamedBackgroundWindow("NetScope (Sensor Service)")
 		conn, err := scan.DialService(os.Args[2], os.Args[3])
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "service dial: %v\n", err)
@@ -82,7 +77,7 @@ func run() {
 			reopenConsoleHandles()
 			fmt.Fprintln(os.Stderr, "net-scope: tui mode is not available on Windows")
 			os.Exit(1)
-		case "gui":
+		case "gui", "gui-dg":
 			os.Args = append(os.Args[:1], os.Args[2:]...)
 			target := ""
 			for _, a := range os.Args[1:] {
@@ -91,7 +86,7 @@ func run() {
 					break
 				}
 			}
-			guiwin.Run(version, target)
+			guidg.Run(version, target)
 			return
 		}
 	}
@@ -116,7 +111,7 @@ func run() {
 		fmt.Fprintln(os.Stderr, "net-scope: tui mode is not available on Windows")
 		os.Exit(1)
 	case "gui":
-		guiwin.Run(version, "")
+		guidg.Run(version, "")
 		return
 	}
 
@@ -147,7 +142,7 @@ func run() {
 			break
 		}
 	}
-	guiwin.Run(version, target)
+	guidg.Run(version, target)
 }
 
 func reopenConsoleHandles() {

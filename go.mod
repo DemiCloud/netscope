@@ -1,6 +1,6 @@
 module github.com/demicloud/net-scope
 
-go 1.25.7
+go 1.26.0
 
 require (
 	github.com/BurntSushi/toml v1.6.0
@@ -11,10 +11,16 @@ require (
 	github.com/mdlayher/arp v0.0.0-20220512170110-6706a2966875
 	github.com/spf13/pflag v1.0.5
 	golang.org/x/net v0.52.0
-	golang.org/x/sys v0.42.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
+	github.com/jezek/xgb v1.3.1 // indirect
+	golang.org/x/image v0.49.0 // indirect
+)
+
+require (
+	github.com/DemiCloud/DemiGlass v0.0.0
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
 	github.com/charmbracelet/colorprofile v0.2.3-0.20250311203215-f60798e515dc // indirect
@@ -38,11 +44,13 @@ require (
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	golang.org/x/crypto v0.49.0 // indirect
 	golang.org/x/exp v0.0.0-20250408133849-7e4ce0ab07d0 // indirect
-	golang.org/x/sync v0.20.0 // indirect
-	golang.org/x/text v0.35.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 // Temporary: pin x/sync to the locally-cached version until
 // `go mod tidy` can be run with a stable network connection.
 // Remove this replace block after running: go mod tidy
 replace golang.org/x/sync => golang.org/x/sync v0.10.0
+
+replace github.com/DemiCloud/DemiGlass => /home/gorian/Projects/DemiGlass

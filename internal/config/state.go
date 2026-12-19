@@ -29,6 +29,9 @@ type State struct {
 	ActiveView string                    `json:"active_view,omitempty"`
 	TabOrder   []string                  `json:"tab_order,omitempty"`
 	Columns    map[string]TabColumnState `json:"columns,omitempty"`
+	// Layouts holds opaque per-tab table layouts (DemiGlass front-end), keyed
+	// by tab name. The front-end owns the string format.
+	Layouts map[string]string `json:"layouts,omitempty"`
 }
 
 // WindowState captures main window geometry and show state.
