@@ -12,7 +12,7 @@ func TestParseProcNetARP(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("got %d entries: %+v", len(got), got)
 	}
-	if got[0].IP != "192.0.2.1" || got[0].MAC != "02:00:00:00:00:01" || got[0].Type != "dynamic" || got[0].IfIndex != 2 {
+	if got[0].IP != "192.0.2.1" || got[0].MAC != "02:00:00:00:00:01" || got[0].Type != "dynamic" || got[0].IfIndex != 2 || got[0].Interface == "" {
 		t.Errorf("entry 0: %+v", got[0])
 	}
 	if got[1].Type != "static" {

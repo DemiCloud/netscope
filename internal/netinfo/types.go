@@ -7,6 +7,8 @@ type ARPResult struct {
 	MAC     string `json:"mac"`
 	Type    string `json:"type,omitempty"`     // "dynamic", "static", "other"
 	IfIndex uint32 `json:"if_index,omitempty"` // interface index
+	// Interface is the interface name when the source provides it.
+	Interface string `json:"interface,omitempty"`
 }
 
 // DNSCacheEntry carries a single DNS resolver cache entry.

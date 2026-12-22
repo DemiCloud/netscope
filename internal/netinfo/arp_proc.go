@@ -35,7 +35,7 @@ func parseProcNetARP(text string, ifIndex func(string) uint32) []ARPResult {
 		if flags&0x4 != 0 {
 			typ = "static"
 		}
-		r := ARPResult{IP: f[0], MAC: mac.String(), Type: typ}
+		r := ARPResult{IP: f[0], MAC: mac.String(), Type: typ, Interface: f[5]}
 		if ifIndex != nil {
 			r.IfIndex = ifIndex(f[5])
 		}
