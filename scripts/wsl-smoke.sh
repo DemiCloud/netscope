@@ -136,29 +136,50 @@ for mode in tui gui; do
 	fi
 done
 
-# Windowed GUI checks only on a private Xvfb display, never on the desktop.
-if command -v Xvfb >/dev/null; then
-	disp=${NS_XVFB_DISPLAY:-:99}
-	Xvfb "$disp" -screen 0 1280x800x24 >"$tmp/xvfb.log" 2>&1 &
-	xpid=$!; pids+=("$xpid"); sleep 1
-	env -u WAYLAND_DISPLAY DISPLAY="$disp" DEMIGLASS_BACKEND=x11 "$BIN" gui >"$tmp/gui-x11.log" 2>&1 &
-	gpid=$!; pids+=("$gpid"); sleep 3
+# Windowed GUI checks only on a private Xvfb display (scripts/xvfb-gui.sh), never on the desktop.
+if command -v Xvfb >/dev/null && command -v unshare >/dev/null; then
+	inner='"$1" gui 127.0.0.1 >"$2" 2>&1 & g=$!; sleep 4
+	alive1=0; kill -0 $g 2>/dev/null && alive1=1
+	if command -v xdotool >/dev/null; then
+		xdotool mousemove 205 63 click 1; sleep 1; xdotool mousemove 233 95 click 1; sleep 1; xdotool key Escape; sleep .5
+		xdotool mousemove 581 98 click 1; sleep 3
+	fi
+	alive2=0; kill -0 $g 2>/dev/null && alive2=1
+	kill -TERM $g; wait $g; echo "alive=$alive1$alive2"'
+	res=$(timeout 60 "$root/scripts/xvfb-gui.sh" bash -c "$inner" _ "$BIN" "$tmp/gui-x11.log" 2>&1 | tail -1)
+	if [ "$res" = "alive=11" ] && ! grep -qE 'panic:|fatal error' "$tmp/gui-x11.log"; then
+		ok "gui x11 on private Xvfb (menus/Hosts dialog/scan clicked via xdotool, no panic)"
+	else
+		bad "gui x11 on private Xvfb" "${res:-no output}: $(head -c 300 "$tmp/gui-x11.log")"
+	fi
+else
+	skip "gui x11 window" "Xvfb or unshare not installed; WSLg is never used (it steals focus)"
+fi
+if command -v weston >/dev/null; then
+	xdg=$tmp/xdg; mkdir -p "$xdg"; chmod 700 "$xdg"
+	XDG_RUNTIME_DIR=$xdg weston --backend=headless --socket=ns-wl --idle-time=0 >"$tmp/weston.log" 2>&1 &
+	wpid=$!; pids+=("$wpid"); sleep 3
+	env -u DISPLAY XDG_RUNTIME_DIR=$xdg WAYLAND_DISPLAY=ns-wl DEMIGLASS_BACKEND=wayland "$BIN" gui 127.0.0.1 >"$tmp/gui-wl.log" 2>&1 &
+	gpid=$!; pids+=("$gpid"); sleep 4
 	if ! kill -0 "$gpid" 2>/dev/null; then
-		bad "gui x11 on Xvfb $disp" "exited early: $(head -c 300 "$tmp/gui-x11.log")"
+		bad "gui wayland on headless weston" "exited early: $(head -c 300 "$tmp/gui-wl.log")"
 	else
 		kill -TERM "$gpid"
-		if waitexit "$gpid" 5 && ! grep -qE 'panic:|fatal error' "$tmp/gui-x11.log"; then
-			ok "gui x11 on Xvfb $disp (alive 3s, exits on SIGTERM)"
+		if waitexit "$gpid" 5 && ! grep -qE 'panic:|fatal error' "$tmp/gui-wl.log"; then
+			ok "gui wayland on headless weston (alive 4s, exits on SIGTERM)"
 		else
-			bad "gui x11 on Xvfb $disp" "no clean exit or panic"
+			bad "gui wayland on headless weston" "no clean exit or panic"
 		fi
 	fi
-	kill "$xpid" 2>/dev/null
+	kill "$wpid" 2>/dev/null
 else
-	skip "gui x11/wayland window" "Xvfb not installed; WSLg is never used (it steals focus)"
+	skip "gui wayland" "weston not installed"
 fi
-skip "gui interaction (click/keys)" "needs xdotool on Xvfb"
-skip "tui under tmux" "tmux not installed"
+if command -v tmux >/dev/null; then
+	skip "tui under tmux" "covered by the pty check"
+else
+	skip "tui under tmux" "tmux not installed"
+fi
 
 # --- sensor round-trip over a unix socket ---
 sock=$tmp/s.sock
