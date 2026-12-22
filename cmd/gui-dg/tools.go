@@ -283,3 +283,18 @@ func (w *window) openAbout() {
 	dlg.Right = []ui.DialogButton{{Label: "OK", Default: true, Cancel: true}}
 	dlg.Open(w.app)
 }
+
+// warmARP asks sensor svc to ping the scan target so its ARP cache fills; it
+// needs a target (an IP or CIDR) in the scan bar.
+func (w *window) warmARP(svc *Service) {
+	target := strings.TrimSpace(w.target.Text)
+	if target == "" {
+		w.app.Toast("Enter a target IP or CIDR in the scan bar first.")
+		return
+	}
+	if !svc.Send(scan.ServiceCmd{Cmd: "arp-ping", Target: target}) {
+		w.app.Toast("Sensor is not running.")
+		return
+	}
+	w.status = "pinging hosts to warm the ARP cache of " + svc.Label
+}

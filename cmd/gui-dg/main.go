@@ -346,8 +346,10 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.requestInterfaces()
 	case m.IfEntry != nil:
-		w.ifs = append(w.ifs, *m.IfEntry)
-	case m.IfSnapDone:
+		if w.ifLoading { // a Local Interfaces dialog may stream the same entries
+			w.ifs = append(w.ifs, *m.IfEntry)
+		}
+	case m.IfSnapDone && w.ifLoading:
 		w.ifLoading = false
 		w.subnets = netinfo.SubnetsFromInterfaces(w.ifs)
 		if w.autoTarget && strings.TrimSpace(w.target.Text) == "" {
@@ -531,13 +533,13 @@ func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
 	return []ui.MenuItem{
 		{Label: "Cache", Sub: []ui.MenuItem{
 			{Label: "ARP Cache...", Do: func() { w.openARP(svc) }},
-			{Label: "Warm ARP Cache...", Disabled: true},
+			{Label: "Warm ARP Cache...", Disabled: !svc.Has("arp-ping"), Do: func() { w.warmARP(svc) }},
 			{Label: "DNS Cache...", Do: func() { w.openDNS(svc) }},
 		}},
 		{Label: "Route Table...", Do: func() { w.openRoutes(svc) }},
 		{Label: "Active Connections...", Do: func() { w.openConnections(svc) }},
 		{Label: "Hosts File...", Do: func() { w.openHostsFile(svc) }},
-		{Label: "Local Interfaces...", Disabled: true},
+		{Label: "Local Interfaces...", Disabled: !svc.Has("if-snapshot"), Do: func() { w.openInterfaces(svc) }},
 		{Label: "Network Event Log...", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
 	}
 }

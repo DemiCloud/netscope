@@ -45,6 +45,8 @@ type SnapshotSpec[T any] struct {
 	// Menu returns the dialog-specific context menu items for the selected
 	// rows; the framework appends "Copy as".
 	Menu func(d *SnapshotDialog[T], sel []T) []ui.MenuItem
+	// Open is called for Enter / double click on a row.
+	Open func(d *SnapshotDialog[T], v T)
 	// Footer returns extra footer buttons (Clear All, Add Entry...).
 	Footer func(d *SnapshotDialog[T]) []FooterButton
 }
@@ -102,6 +104,13 @@ func openSnapshot[T any](w *window, svc *Service, spec SnapshotSpec[T]) {
 		d.table.Less = func(c, a, b int) bool { return spec.Less(c, d.rows[a], d.rows[b]) }
 	}
 	d.table.OnMenu = d.menu
+	if spec.Open != nil {
+		d.table.OnOpen = func(r int) {
+			if r >= 0 && r < len(d.rows) {
+				spec.Open(d, d.rows[r])
+			}
+		}
+	}
 	d.filter.Placeholder = "Filter"
 	d.filter.OnChange = func() { d.table.SetFilter(d.filter.Text) }
 	if l := w.dlgState["dlg:"+spec.Key]; l != "" {

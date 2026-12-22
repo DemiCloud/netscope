@@ -136,7 +136,7 @@ func (w *window) openARP(svc *Service) {
 			return netinfo.ARPResult{}, false
 		},
 		Done: func(m *scan.ServiceMsg) bool { return m.ARPSnapDone },
-		Ops:  []string{"arp-delete", "arp-clear"},
+		Ops:  []string{"arp-delete", "arp-clear", "arp-ping"},
 		Menu: func(d *SnapshotDialog[netinfo.ARPResult], sel []netinfo.ARPResult) []ui.MenuItem {
 			if len(sel) != 1 {
 				return nil
