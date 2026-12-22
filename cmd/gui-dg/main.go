@@ -507,6 +507,25 @@ func (w *window) syncFilter() {
 	}
 }
 
+// elevateSensor restarts the sensor with admin/root rights via the OS prompt.
+func (w *window) elevateSensor() {
+	w.status = "requesting elevation..."
+	if err := w.svc.Elevate(); err != nil {
+		w.status = "elevation failed: " + err.Error()
+	}
+}
+
+// sensorText is the status-bar sensor state.
+func (w *window) sensorText() string {
+	switch {
+	case !w.svc.Running():
+		return "Sensor: starting"
+	case w.svc.Elevated():
+		return "Sensor: ready (Elevated)"
+	}
+	return "Sensor: ready (User)"
+}
+
 // --- drawing ---
 
 func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
@@ -527,6 +546,9 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	} else {
 		c.Button("Scan", x, bar.Y+c.Px(6), 0, w.startScan)
 	}
+	if !w.svc.Elevated() {
+		c.Button("Elevate Sensor", bar.X+bar.W-c.Px(140), bar.Y+c.Px(6), 0, w.elevateSensor)
+	}
 
 	if w.findOpen {
 		fr := rows[2]
@@ -542,6 +564,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 
 	w.bar.Sections = []ui.StatusSection{
 		{Text: w.status},
+		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},
 		{Text: w.version, Width: fitWidth(c, w.version), Align: ui.AlignCenter},
 	}

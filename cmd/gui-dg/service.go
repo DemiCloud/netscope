@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -25,11 +24,23 @@ type Service struct {
 	conn     interface{ Close() error }
 	enc      *json.Encoder
 	elevated bool
+	gen      int // bumped per start; messages from a replaced service are ignored
 }
 
-// Start spawns the service (user level) and returns once the listener is up;
-// the handshake completes in the background and OnMsg sees the Ready message.
-func (s *Service) Start() error {
+// Start spawns the service at user level.
+func (s *Service) Start() error { return s.start(false) }
+
+// Elevate replaces the running service with an elevated one (UAC on Windows,
+// polkit on Linux, the administrator prompt on macOS). The old service is shut
+// down first; if the user declines the prompt the caller sees OnDown.
+func (s *Service) Elevate() error {
+	s.Shutdown()
+	return s.start(true)
+}
+
+// start spawns the service and returns once the listener is up; the handshake
+// completes in the background and OnMsg sees the Ready message.
+func (s *Service) start(elevated bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -39,20 +50,29 @@ func (s *Service) Start() error {
 		return err
 	}
 	tlsLn := tls.NewListener(tcpLn, tlsCfg)
-	cmd := exec.Command(exe, "service", tcpLn.Addr().String(), fingerprint)
-	hideWindow(cmd)
-	if err := cmd.Start(); err != nil {
+	if err := launchService(exe, []string{"service", tcpLn.Addr().String(), fingerprint}, elevated); err != nil {
 		tlsLn.Close()
 		return err
 	}
-	go cmd.Wait()
+	s.mu.Lock()
+	s.gen++
+	gen := s.gen
+	s.mu.Unlock()
+	down := func(err error) {
+		s.mu.Lock()
+		cur := s.gen == gen
+		s.mu.Unlock()
+		if cur {
+			s.down(err)
+		}
+	}
 
 	go func() {
 		tcpLn.SetDeadline(time.Now().Add(60 * time.Second))
 		conn, err := tlsLn.Accept()
 		tlsLn.Close()
 		if err != nil {
-			s.down(err)
+			down(err)
 			return
 		}
 		dec := json.NewDecoder(conn)
@@ -60,11 +80,16 @@ func (s *Service) Start() error {
 		conn.SetDeadline(time.Now().Add(10 * time.Second))
 		if err := dec.Decode(&msg); err != nil || !msg.Ready {
 			conn.Close()
-			s.down(errors.New("service handshake failed"))
+			down(errors.New("service handshake failed"))
 			return
 		}
 		conn.SetDeadline(time.Time{})
 		s.mu.Lock()
+		if s.gen != gen {
+			s.mu.Unlock()
+			conn.Close()
+			return
+		}
 		s.conn, s.enc, s.elevated = conn, json.NewEncoder(conn), msg.Elevated
 		s.mu.Unlock()
 		s.OnMsg(msg)
@@ -76,9 +101,11 @@ func (s *Service) Start() error {
 			s.OnMsg(m)
 		}
 		s.mu.Lock()
-		s.conn, s.enc = nil, nil
+		if s.gen == gen {
+			s.conn, s.enc = nil, nil
+		}
 		s.mu.Unlock()
-		s.down(nil)
+		down(nil)
 	}()
 	return nil
 }
@@ -157,5 +184,6 @@ func (s *Service) Shutdown() {
 	if s.conn != nil {
 		s.conn.Close()
 	}
+	s.conn, s.enc, s.elevated = nil, nil, false
 	s.mu.Unlock()
 }

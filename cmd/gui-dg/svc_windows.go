@@ -3,14 +3,43 @@
 package guidg
 
 import (
+	"errors"
 	"os/exec"
+	"strings"
 	"syscall"
+	"unsafe"
 
 	"github.com/demicloud/net-scope/internal/netinfo"
 )
 
 func hideWindow(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+}
+
+var shellExecuteW = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
+
+// launchService starts the sensor subprocess; elevated goes through the UAC
+// "runas" verb (hidden window), otherwise a plain hidden child process.
+func launchService(exe string, args []string, elevated bool) error {
+	if !elevated {
+		cmd := exec.Command(exe, args...)
+		hideWindow(cmd)
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		go cmd.Wait()
+		return nil
+	}
+	verb, _ := syscall.UTF16PtrFromString("runas")
+	file, _ := syscall.UTF16PtrFromString(exe)
+	params, _ := syscall.UTF16PtrFromString(strings.Join(args, " "))
+	const swHide = 0
+	r, _, _ := shellExecuteW.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(file)),
+		uintptr(unsafe.Pointer(params)), 0, swHide)
+	if r <= 32 {
+		return errors.New("elevation declined or failed")
+	}
+	return nil
 }
 
 const dhcpSupported = true
