@@ -66,7 +66,8 @@ type window struct {
 	network, svcs  *grid
 	issues, report *grid
 
-	wol *wolBody // the open Wake on LAN dialog, if any
+	wol   *wolBody // the open Wake on LAN dialog, if any
+	dbDlg *dbForm  // the open Databases dialog, if any
 
 	// Interfaces of the active sensor (from if-snapshot); the scan target and
 	// the detect button come from these, never from this computer's own.
@@ -313,6 +314,9 @@ func (w *window) flushHosts() {
 func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	now := time.Now()
 	w.routeDialogs(inst, &m)
+	if inst == w.local {
+		w.onOUI(&m)
+	}
 	if inst != w.svc {
 		return
 	}
@@ -443,15 +447,14 @@ func (w *window) startScan() {
 		w.status = "enter a target"
 		return
 	}
-	cfg, _, _ := config.Load()
+	cfg := w.cfg // a copy: the proxy and preset below are per scan
 	if !w.proxyOn {
 		cfg.Scan.SOCKSProxy = ""
 	} else if cfg.Scan.SOCKSProxy == "" {
-		w.status = "Proxy Mode needs a SOCKS5 proxy address (Options)"
+		w.status = "Proxy Mode needs a SOCKS5 proxy address (Options > Settings)"
 		return
 	}
 	cfg.Scan.ThrottlePreset = presetValues[max(w.preset.Selected, 0)]
-	w.cfg = cfg
 	w.scanID++
 	w.hosts, w.byIP = nil, map[string]int{}
 	w.rebuildView()
@@ -470,6 +473,8 @@ func (w *window) startScan() {
 func (w *window) menus() []ui.Menu {
 	return []ui.Menu{
 		{Label: "File", Items: []ui.MenuItem{
+			{Label: "Export Current Scan as JSON...", Do: func() { w.exportScan("json") }},
+			{Label: "Export Current Scan as CSV...", Do: func() { w.exportScan("csv") }},
 			{Label: "Export All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
 			{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
 			{Separator: true},
@@ -479,8 +484,15 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
 		}},
 		{Label: "Tools", Items: w.toolsMenu()},
+		{Label: "Options", Items: []ui.MenuItem{
+			{Label: "Settings...", Do: w.openSettings},
+			{Label: "Databases", Sub: []ui.MenuItem{
+				{Label: "Mac Vendors...", Do: w.openDatabases},
+			}},
+		}},
 		{Label: "Help", Items: []ui.MenuItem{
 			{Label: "Help / FAQ...", Do: w.openFAQ},
+			{Label: "Connection Handlers...", Do: w.openHandlers},
 			{Separator: true},
 			{Label: "Version Info", Do: w.openVersion},
 			{Label: "About", Do: w.openAbout},
@@ -633,11 +645,9 @@ func (w *window) setPreset(i int) {
 	if i < 0 || i >= len(presetValues) {
 		return
 	}
-	cfg, path, _ := config.Load()
-	cfg.Scan.ThrottlePreset = presetValues[i]
-	w.cfg = cfg
-	if path != "" {
-		_ = config.SaveTo(cfg, path)
+	w.cfg.Scan.ThrottlePreset = presetValues[i]
+	if path := config.ExistingPath(); path != "" {
+		_ = config.SaveTo(w.cfg, path)
 	}
 }
 
