@@ -120,14 +120,6 @@ func (w *window) closeDialogs() {
 	}
 }
 
-func copyItem[T any](d *SnapshotDialog[T], label string, f func(T) string, v T) ui.MenuItem {
-	return ui.MenuItem{Label: label, Do: func() { d.Copy(f(v)) }}
-}
-
-func rowItem[T any](d *SnapshotDialog[T], v T) ui.MenuItem {
-	return ui.MenuItem{Label: "Copy Row", Do: func() { d.Copy(d.CopyRow(v)) }}
-}
-
 // --- the six dialogs ---
 
 func (w *window) openARP(svc *Service) {
@@ -151,9 +143,6 @@ func (w *window) openARP(svc *Service) {
 			}
 			e := sel[0]
 			return []ui.MenuItem{
-				copyItem(d, "Copy IP", func(e netinfo.ARPResult) string { return e.IP }, e),
-				copyItem(d, "Copy MAC", func(e netinfo.ARPResult) string { return e.MAC }, e),
-				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
 					if d.NeedHostChange(true) {
@@ -195,9 +184,6 @@ func (w *window) openDNS(svc *Service) {
 			}
 			e := sel[0]
 			return []ui.MenuItem{
-				copyItem(d, "Copy Name", func(e netinfo.DNSCacheEntry) string { return e.Name }, e),
-				copyItem(d, "Copy Type", func(e netinfo.DNSCacheEntry) string { return e.Type }, e),
-				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
 					if d.NeedHostChange(false) {
@@ -243,9 +229,6 @@ func (w *window) openRoutes(svc *Service) {
 			}
 			e := sel[0]
 			return []ui.MenuItem{
-				copyItem(d, "Copy Destination", routeDestCIDR, e),
-				copyItem(d, "Copy Gateway", func(e netinfo.RouteEntry) string { return e.Gateway }, e),
-				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Route", Do: func() {
 					if !d.NeedHostChange(true) {
@@ -273,18 +256,6 @@ func (w *window) openConnections(svc *Service) {
 			return netinfo.SocketEntry{}, false
 		},
 		Done: func(m *scan.ServiceMsg) bool { return m.SocketSnapDone },
-		Menu: func(d *SnapshotDialog[netinfo.SocketEntry], sel []netinfo.SocketEntry) []ui.MenuItem {
-			if len(sel) != 1 {
-				return nil
-			}
-			e := sel[0]
-			return []ui.MenuItem{
-				copyItem(d, "Copy Local", func(e netinfo.SocketEntry) string { return connAddrStr(e.LocalAddr, e.LocalPort) }, e),
-				copyItem(d, "Copy Remote", func(e netinfo.SocketEntry) string { return connAddrStr(e.RemoteAddr, e.RemotePort) }, e),
-				copyItem(d, "Copy Process", func(e netinfo.SocketEntry) string { return e.Process }, e),
-				rowItem(d, e),
-			}
-		},
 	})
 }
 
@@ -308,9 +279,6 @@ func (w *window) openHostsFile(svc *Service) {
 			}
 			e := sel[0]
 			return []ui.MenuItem{
-				copyItem(d, "Copy IP", func(e netinfo.HostsEntry) string { return e.IP }, e),
-				copyItem(d, "Copy Hostnames", func(e netinfo.HostsEntry) string { return strings.Join(e.Hostnames, " ") }, e),
-				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
 					if !d.NeedHostChange(false) {
@@ -392,18 +360,5 @@ func (w *window) openEventLog(svc *Service) {
 			return netinfo.EventLogEntry{}, false
 		},
 		Done: func(m *scan.ServiceMsg) bool { return m.EventLogSnapDone },
-		Menu: func(d *SnapshotDialog[netinfo.EventLogEntry], sel []netinfo.EventLogEntry) []ui.MenuItem {
-			if len(sel) != 1 {
-				return nil
-			}
-			e := sel[0]
-			return []ui.MenuItem{
-				copyItem(d, "Copy Time", func(e netinfo.EventLogEntry) string { return eventTime(e.Time) }, e),
-				copyItem(d, "Copy Source", func(e netinfo.EventLogEntry) string { return e.Source }, e),
-				copyItem(d, "Copy Event ID", func(e netinfo.EventLogEntry) string { return strconv.FormatUint(uint64(e.EventID), 10) }, e),
-				copyItem(d, "Copy Summary", func(e netinfo.EventLogEntry) string { return e.Summary }, e),
-				rowItem(d, e),
-			}
-		},
 	})
 }

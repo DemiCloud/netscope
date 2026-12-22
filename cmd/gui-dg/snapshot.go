@@ -227,6 +227,16 @@ func (d *SnapshotDialog[T]) menu(row int) []ui.MenuItem {
 	if d.Spec.Menu != nil {
 		items = d.Spec.Menu(d, sel)
 	}
+	if len(sel) == 1 {
+		if len(items) > 0 {
+			items = append(items, ui.MenuItem{Separator: true})
+		}
+		titles := make([]string, len(d.table.Columns))
+		for i, c := range d.table.Columns {
+			titles[i] = c.Title
+		}
+		items = append(items, copyCellItems(titles, d.Spec.Cells(sel[0]), d.Copy)...)
+	}
 	if len(items) > 0 {
 		items = append(items, ui.MenuItem{Separator: true})
 	}
@@ -239,6 +249,22 @@ func (d *SnapshotDialog[T]) menu(row int) []ui.MenuItem {
 			}
 		}},
 	}})
+}
+
+// copyCellItems builds "Copy <Column>" for every non-empty cell of one row
+// plus "Copy Row" (cells tab-joined). It is the one copy mechanism shared by
+// all table dialogs.
+func copyCellItems(titles, cells []string, put func(string)) []ui.MenuItem {
+	var items []ui.MenuItem
+	for i, t := range titles {
+		if i >= len(cells) || cells[i] == "" || cells[i] == emDash {
+			continue
+		}
+		v := cells[i]
+		items = append(items, ui.MenuItem{Label: "Copy " + t, Do: func() { put(v) }})
+	}
+	row := strings.Join(cells, "\t")
+	return append(items, ui.MenuItem{Label: "Copy Row", Do: func() { put(row) }})
 }
 
 // Copy puts s on the clipboard (helper for Spec.Menu).
