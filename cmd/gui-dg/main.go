@@ -156,10 +156,14 @@ func Run(version, target string) {
 
 	w.local = w.newService("This Computer", nil)
 	w.svc = w.local
-	if err := w.local.Start(); err != nil {
-		w.status = "service start failed: " + err.Error()
-	}
 	defer w.local.Shutdown()
+	// Start inside the loop: PostAll drops messages until the window has
+	// joined its group, which would lose the Ready handshake.
+	w.app.Post(func() {
+		if err := w.local.Start(); err != nil {
+			w.status = "service start failed: " + err.Error()
+		}
+	})
 	w.app.Post(w.app.Show)
 	err := w.app.Run()
 	w.saveState(stateDir, state, &winState)
