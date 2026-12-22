@@ -146,3 +146,11 @@
 - [ ] **Passive TLS certificate capture** — when a TCP banner probe receives a TLS ServerHello, extract the certificate CN and SANs, issuer, validity period, and key type; store as `Observation` entries on the service; surface in the Services tab detail view
 - [ ] **Weak / self-signed cert detection** — flag services presenting self-signed, expired, or short-key certificates as a security finding; surface as a warning badge in the Services tab; no active TLS handshake initiation — only parse responses already received during banner probing
 - [ ] **Certificate reuse detection** — within a session, identify when the same certificate (same serial or same public key) is served from multiple IPs; surface in a Scan Report advisory; helps detect load balancers, misconfigured appliances, or shared credential abuse
+
+## Cross-platform netinfo verification
+
+- [x] **Linux and macOS netinfo parity** — ARP read/delete/flush, DHCP capture, DNS flush, event log (Linux journal), routes, sockets and Unix sensor elevation implemented in `internal/netinfo`; capability lists only advertise what exists
+- [ ] **Hardware-verify the macOS paths** — `arp -an`, BPF DHCP capture (4-byte record alignment, 32-bit timeval), `x/net/route` dump, `lsof` sockets and DNS flush are unit-tested on fixtures only; run on a Mac
+- [ ] **Hardware-verify Linux privileged paths** — netlink ARP/route delete and AF_PACKET DHCP capture need CAP_NET_ADMIN / CAP_NET_RAW
+- [ ] **Wire "dns-flush" and Unix Elevate Sensor into front-ends** — gate the DNS cache dialog on `dns-flush` and call `netinfo.ElevateCommand` from the GUI
+- [ ] **Linux/macOS route add, macOS route delete, FreeBSD ARP delete/flush**
