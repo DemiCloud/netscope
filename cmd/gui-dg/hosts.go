@@ -58,7 +58,7 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 		return ui.MenuItem{Label: label, Disabled: !hasPort(r, ports...), Do: func() { w.connect(ip, proto) }}
 	}
 	// TODO: View details, Port Scan and Flush ARP (need dialogs).
-	return []ui.MenuItem{
+	open := []ui.MenuItem{
 		{Label: "Connect", Disabled: !r.Alive, Sub: []ui.MenuItem{
 			conn("HTTP", "http", 80, 8080, 8000, 8008),
 			conn("HTTPS", "https", 443, 8443),
@@ -71,10 +71,17 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 		{Separator: true},
 		{Label: "Ping once", Do: func() { w.ping(ip, false) }},
 		{Label: "Ping -t", Do: func() { w.ping(ip, true) }},
+	}
+	tail := []ui.MenuItem{
 		{Separator: true},
 		{Label: "Copy IP", Do: func() { w.app.SetClipboard(ip) }},
 		copyAs,
 	}
+	if w.svc != w.local {
+		// These run on this computer, not on the sensor that found the host.
+		return append([]ui.MenuItem{{Label: "Open from this computer", Sub: open}}, tail...)
+	}
+	return append(open, append([]ui.MenuItem{{Separator: true}}, tail[1:]...)...)
 }
 
 func (w *window) ping(ip string, continuous bool) {

@@ -62,6 +62,8 @@ type Service struct {
 	Label string
 	// Transport opens the connection; nil means a local subprocess.
 	Transport Transport
+	// Via names the transport in the status bar ("SSH"); empty for This Computer.
+	Via string
 
 	OnMsg  func(scan.ServiceMsg)
 	OnDown func(err error)

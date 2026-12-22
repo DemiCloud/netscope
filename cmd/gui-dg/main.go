@@ -79,6 +79,9 @@ type window struct {
 	scanID    uint64
 	scanStart time.Time
 	status    string
+
+	syncing bool // replaying a daemon's retained state
+	retry   int  // reconnect attempts since the last ready
 }
 
 // initialTarget picks the pre-filled scan target: the command line, then the
@@ -171,12 +174,7 @@ func (w *window) newService(label string, t Transport) *Service {
 			if s != w.svc {
 				return
 			}
-			w.scanning = false
-			w.ifLoading = false
-			w.status = "sensor service offline"
-			if err != nil {
-				w.status += ": " + err.Error()
-			}
+			w.onDown(s, err)
 		})
 	}
 	return s
@@ -318,12 +316,25 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	if inst != w.svc {
 		return
 	}
+	if w.syncing && (m.Result != nil || m.Done) {
+		w.scanID = m.ScanID // adopt the retained scan's id
+	}
 	switch {
+	case m.SyncBegin:
+		w.syncing = true
+		w.resetViews()
+	case m.SyncEnd:
+		w.syncing = false
+		w.hostsDirty = true
+	case m.Detached != "":
+		w.status = "sensor detached: " + m.Detached
 	case m.Ready:
+		w.retry = 0
 		w.status = "sensor ready"
 		w.menu.Menus = w.menus() // capability-gated items
 		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"))
-		if w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
+		daemon := w.svc.Via != "" // a daemon runs its own passive listeners
+		if !daemon && w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
 		}
 		if w.svc.Has("dhcp") && w.svc.Elevated() {
@@ -487,6 +498,7 @@ func (w *window) toolsMenu() []ui.MenuItem {
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},
 		{Separator: true},
+		{Label: "Sensor", Sub: w.sensorPickerMenu()},
 		{Label: "This Computer", Sub: w.sensorMenu(w.local)},
 	}
 	if w.svc != w.local {
@@ -712,7 +724,11 @@ func sensorStatus(s *Service, local bool) string {
 		return "Sensor: ready (" + level + ")"
 	}
 	info := s.Info()
-	return fmt.Sprintf("Sensor: %s (%s, %s)", s.Label, info.OS, strings.ToLower(level))
+	out := fmt.Sprintf("Sensor: %s (%s, %s)", s.Label, info.OS, strings.ToLower(level))
+	if s.Via != "" {
+		out += " via " + s.Via
+	}
+	return out
 }
 
 // --- drawing ---
