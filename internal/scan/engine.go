@@ -145,7 +145,7 @@ func capabilities() []string {
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")
 	}
-	return caps
+	return platformCaps(caps)
 }
 
 // readyMsg builds the extended Ready handshake message.
