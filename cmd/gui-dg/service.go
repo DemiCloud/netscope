@@ -247,6 +247,9 @@ func (s *Service) Running() bool {
 // Has reports whether the connected sensor offers the capability. Features
 // are gated on this, never on the GUI's own OS.
 func (s *Service) Has(capability string) bool {
+	if s == nil { // menus are built before the first sensor exists
+		return false
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.enc != nil && contains(s.ready.Capabilities, capability)
