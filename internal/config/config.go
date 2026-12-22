@@ -32,6 +32,21 @@ type Config struct {
 	// subcommand.  Valid values: "cli", "tui", "gui", "" (empty = platform
 	// default: GUI on Windows, CLI elsewhere).
 	DefaultMode string `toml:"default_mode"`
+
+	// Sensors are the saved remote sensors shown in the GUI sensor picker.
+	// They hold no secrets: authentication is left to the system ssh client.
+	Sensors []SensorConfig `toml:"sensors"`
+}
+
+// SensorConfig describes one remote sensor reached over SSH.
+type SensorConfig struct {
+	Name string `toml:"name"`
+	// SSH is "host", "user@host" or "ssh://user@host:port".
+	SSH string `toml:"ssh"`
+	// RemoteCommand is the net-scope binary on the sensor (default "net-scope").
+	RemoteCommand string `toml:"remote_command,omitempty"`
+	// RemoteSocket overrides the sensor's daemon socket path.
+	RemoteSocket string `toml:"remote_socket,omitempty"`
 }
 
 // ScanConfig holds all tunable scan parameters.
