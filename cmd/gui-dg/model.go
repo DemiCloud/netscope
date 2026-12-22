@@ -26,7 +26,7 @@ var (
 
 // Hosts tab columns, legacy order. hostKeys are the stable export keys.
 var hostCols = []ui.Column{
-	{Title: "Status", Width: 80}, {Title: "IP Address", Width: 120}, {Title: "Hostname", Width: 170},
+	{Title: "●", Width: 40}, {Title: "IP Address", Width: 120}, {Title: "Hostname", Width: 170},
 	{Title: "MAC", Width: 140}, {Title: "Vendor", Width: 160}, {Title: "OS", Width: 110},
 	{Title: "Latency", Width: 70}, {Title: "Ports", Width: 140}, {Title: "Banners / SNMP", Width: 240},
 	{Title: "Services", Width: 200},
@@ -257,6 +257,9 @@ func hostsCSV(rs []scan.Result) ([]byte, error) {
 	head := make([]string, len(hostCols))
 	for i, c := range hostCols {
 		head[i] = c.Title
+		if i == 0 {
+			head[i] = "Status"
+		}
 	}
 	_ = w.Write(head)
 	for _, r := range rs {

@@ -197,10 +197,10 @@ func (w *window) buildPages(state config.State) {
 	}
 
 	def := []*page{
-		{key: "hosts", title: "Hosts", t: w.hostsTable, flush: w.flushHosts},
+		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
 		{key: "mdns", title: "mDNS", t: w.mdns.t, flush: w.mdns.flush},
 		{key: "ssdp", title: "SSDP", t: w.ssdp.t, flush: w.ssdp.flush},
-		{key: "wsd", title: "WS-Discovery", t: w.wsd.t, flush: w.wsd.flush},
+		{key: "wsd", title: "WSD", t: w.wsd.t, flush: w.wsd.flush},
 		{key: "dhcp", title: "DHCP", t: w.dhcp.t, flush: w.dhcp.flush},
 		{key: "network", title: "Network", t: w.network.t, flush: w.network.flush},
 		{key: "report", title: "Scan Report", t: w.report.t, flush: w.report.flush},
