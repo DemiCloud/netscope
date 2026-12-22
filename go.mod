@@ -25,7 +25,7 @@ require (
 )
 
 require (
-	github.com/DemiCloud/DemiBase v0.0.0
+	github.com/DemiCloud/DemiBase v0.1.0
 	github.com/DemiCloud/DemiGlass v0.0.0
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
@@ -60,5 +60,3 @@ require (
 replace golang.org/x/sync => golang.org/x/sync v0.10.0
 
 replace github.com/DemiCloud/DemiGlass => ../DemiGlass
-
-replace github.com/DemiCloud/DemiBase => ../DemiBase
