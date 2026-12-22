@@ -21,23 +21,7 @@ func (w *window) newHostsTable() *ui.Table {
 // selectedHosts are the results of the selected rows, or of the row under
 // the right click when it is not part of the selection.
 func (w *window) selectedHosts(row int) []scan.Result {
-	idx := w.hostsTable.Selected()
-	hit := false
-	for _, i := range idx {
-		if i == row {
-			hit = true
-		}
-	}
-	if !hit {
-		idx = []int{row}
-	}
-	out := make([]scan.Result, 0, len(idx))
-	for _, i := range idx {
-		if i >= 0 && i < len(w.hosts) {
-			out = append(out, w.hosts[i])
-		}
-	}
-	return out
+	return pickRows(w.hosts, w.hostsTable.Selected(), row)
 }
 
 func hasPort(r scan.Result, ports ...int) bool {

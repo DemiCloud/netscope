@@ -66,7 +66,6 @@ type SnapshotDialog[T any] struct {
 	dirty    bool
 	appended bool
 	closed   bool
-	focused  bool
 	status   string
 	size     ui.Size
 	stop     func()
@@ -106,6 +105,7 @@ func openSnapshot[T any](w *window, spec SnapshotSpec[T]) {
 	win, err := w.app.NewWindow(ui.Config{
 		Title: spec.Title, Size: size, Root: d,
 		OnClose:  d.onClose,
+		OnShow:   func() { d.win.Focus(&d.filter) },
 		OnResize: func(s ui.Size) { d.size = s },
 	})
 	if err != nil {
@@ -203,23 +203,7 @@ func (d *SnapshotDialog[T]) route(m *scan.ServiceMsg) {
 // selected returns the rows selected in the table, or just row when the
 // right click was outside the selection.
 func (d *SnapshotDialog[T]) selected(row int) []T {
-	idx := d.table.Selected()
-	hit := false
-	for _, i := range idx {
-		if i == row {
-			hit = true
-		}
-	}
-	if !hit {
-		idx = []int{row}
-	}
-	out := make([]T, 0, len(idx))
-	for _, i := range idx {
-		if i >= 0 && i < len(d.rows) {
-			out = append(out, d.rows[i])
-		}
-	}
-	return out
+	return pickRows(d.rows, d.table.Selected(), row)
 }
 
 func (d *SnapshotDialog[T]) menu(row int) []ui.MenuItem {
@@ -350,10 +334,6 @@ func (d *SnapshotDialog[T]) Draw(c *ui.Canvas, r ui.Rect) {
 	rows := ui.Down(r, 0, ui.Fixed(c.Px(40)), ui.Flex(1), ui.Fixed(c.Px(40)))
 
 	top := rows[0]
-	if !d.focused {
-		c.Focus(&d.filter)
-		d.focused = true
-	}
 	c.Field(&d.filter, top.X+c.Px(8), top.Y+c.Px(6), c.Px(300))
 	c.Button("Refresh", top.X+c.Px(316), top.Y+c.Px(6), 0, d.refresh)
 
