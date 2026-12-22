@@ -51,8 +51,10 @@ type window struct {
 	network, svcs  *grid
 	issues, report *grid
 
+	wol *wolBody // the open Wake on LAN dialog, if any
+
 	scanning  bool
-	scanID    uint64
+	scanID   uint64
 	scanStart time.Time
 	status    string
 }
@@ -275,6 +277,8 @@ func (w *window) onMsg(m scan.ServiceMsg) {
 			w.hosts[i].Hostname = m.PTRUpdate.Hostname
 			w.hostsDirty = true
 		}
+	case m.WolResult != nil:
+		w.wolResult(*m.WolResult)
 	case m.MDNSView != nil:
 		v := m.MDNSView
 		w.mdns.upsert(v.Key, []string{v.IP, v.Name, v.ServiceType, v.DeviceModel, v.Capabilities, v.Notes}, now)
@@ -362,8 +366,8 @@ func (w *window) menus() []ui.Menu {
 		{Label: "Tools", Items: []ui.MenuItem{
 			{Label: "Hosts...", Disabled: true},
 			{Label: "Services...", Disabled: true},
-			{Label: "MAC Vendor Lookup...", Disabled: true},
-			{Label: "Wake on LAN...", Disabled: true},
+			{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
+			{Label: "Wake on LAN...", Do: w.openWoL},
 			{Separator: true},
 			{Label: "Cache", Sub: []ui.MenuItem{
 				{Label: "ARP Cache...", Do: w.openARP},
@@ -379,6 +383,12 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Probe...", Disabled: true},
 			{Label: "Port Scan...", Disabled: true},
 			{Label: "Background Workers...", Disabled: true},
+		}},
+		{Label: "Help", Items: []ui.MenuItem{
+			{Label: "Help / FAQ...", Do: w.openFAQ},
+			{Separator: true},
+			{Label: "Version Info", Do: w.openVersion},
+			{Label: "About", Do: w.openAbout},
 		}},
 	}
 }
