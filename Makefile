@@ -36,7 +36,7 @@ linux-gui: fetch-oui ## Build Linux GUI binary (CGo + GTK3; must run natively on
 windows: gen-resources fetch-oui ## Cross-compile unified binary for windows/amd64 → build/
 	mkdir -p build
 	GOOS=windows GOARCH=amd64 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,windows,amd64) ./cmd/net-scope
+		-tags with_oui -ldflags "$(DEV_LDFLAGS) -H=windowsgui" -o $(call cli_out,windows,amd64) ./cmd/net-scope
 
 fetch-oui: ## Download OUI JSON database and convert to compact binary for embedding
 	@if [ ! -f internal/scan/oui.json ] || [ $$(wc -c < internal/scan/oui.json) -lt 1000 ]; then \
@@ -83,9 +83,10 @@ release: clean fetch-oui ## Build all platforms stripped → dist/ + checksums.t
 		os=$$1 arch=$$2; \
 		ext=$$([ "$$os" = "windows" ] && echo ".exe" || echo ""); \
 		out=dist/$(NAME)_$${os}_$${arch}$${ext}; \
+		gui=$$([ "$$os" = "windows" ] && echo " -H=windowsgui" || echo ""); \
 		echo "  cli  $$os/$$arch → $$out"; \
 		GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath \
-			-tags with_oui -ldflags "$(RELEASE_LDFLAGS)" -o $$out ./cmd/net-scope; \
+			-tags with_oui -ldflags "$(RELEASE_LDFLAGS)$$gui" -o $$out ./cmd/net-scope; \
 	}; \
 	echo "==> Linux"; \
 	build_cli linux amd64; \
