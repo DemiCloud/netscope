@@ -43,9 +43,9 @@ type window struct {
 	bar    ui.StatusBar
 	pages  []*page
 
-	dlgs     map[string]snapDialog // open snapshot dialogs by key
+	dlgs     map[string]snapDialog   // open snapshot dialogs by key
 	work     map[*Service]*workState // background work per sensor
-	dlgState map[string]string     // persisted dialog layouts and sizes ("dlg:*", "dlgsize:*")
+	dlgState map[string]string       // persisted dialog layouts and sizes ("dlg:*", "dlgsize:*")
 
 	find     ui.Field
 	findOpen bool
@@ -54,6 +54,8 @@ type window struct {
 
 	hosts          []scan.Result
 	byIP           map[string]int
+	reg            *registry     // every host and service of the session
+	picker         *hostPicker   // the open Tools > Hosts dialog, or nil
 	view           []scan.Result // hosts shown when activeOnly is on
 	activeOnly     bool
 	proxyOn        bool   // session-only; seeded from the configured proxy
@@ -103,7 +105,7 @@ func fitWidth(c *ui.Canvas, s string) float64 {
 
 // Run opens the window and blocks until it closes.
 func Run(version, target string) {
-	w := &window{version: version, byIP: map[string]int{}, status: "starting sensor service..."}
+	w := &window{version: version, byIP: map[string]int{}, reg: newRegistry(), status: "starting sensor service..."}
 	cfg, _, _ := config.Load()
 	w.cfg = cfg
 	w.proxyOn = cfg.Scan.SOCKSProxy != ""
@@ -201,6 +203,9 @@ func (w *window) buildPages(state config.State) {
 	w.wsd = mk([]ui.Column{{Title: "IP", Width: 120}, {Title: "Types", Width: 200}, {Title: "Transport URLs", Width: 280},
 		{Title: "Scopes", Width: 240}, {Title: "Endpoint UUID", Width: 280}, seen},
 		"No WS-Discovery announcements seen yet.", true)
+	for _, g := range []*grid{w.mdns, w.ssdp, w.wsd} {
+		g.t.OnMenu = g.rawMenu(func(s string) { w.app.SetClipboard(s) })
+	}
 	w.dhcp = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Type", Width: 90}, {Title: "Client MAC", Width: 140},
 		{Title: "Hostname", Width: 160}, {Title: "Client IP", Width: 120}, {Title: "Requested IP", Width: 120},
 		{Title: "Offered IP", Width: 120}, {Title: "Server IP", Width: 120}},
@@ -389,29 +394,43 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 			return
 		}
 		w.putHost(*m.Result)
+		w.reg.setResult(*m.Result, now)
 	case m.PTRUpdate != nil:
+		w.reg.setHostname(m.PTRUpdate.IP, m.PTRUpdate.Hostname, now)
 		if i, ok := w.byIP[m.PTRUpdate.IP]; ok && w.hosts[i].Hostname != m.PTRUpdate.Hostname {
 			w.hosts[i].Hostname = m.PTRUpdate.Hostname
 			w.hostsDirty = true
 		}
+	case m.ResolveResult != nil:
+		w.resolved(m.ResolveResult, now)
 	case m.WolResult != nil:
 		w.wolResult(*m.WolResult)
 	case m.MDNSView != nil:
 		v := m.MDNSView
 		w.mdns.upsert(v.Key, []string{v.IP, v.Name, v.ServiceType, v.DeviceModel, v.Capabilities, v.Notes}, now)
+		if len(v.Raw) == 0 {
+			w.mdns.setRaw(v.Key, "(no data)")
+		} else {
+			w.mdns.setRaw(v.Key, strings.Join(v.Raw, "\n"))
+		}
 	case m.SSDPView != nil:
 		v := m.SSDPView
 		w.ssdp.upsert(v.IP, []string{v.IP, v.Server, v.Type, v.Services, v.Location}, now)
+		w.ssdp.setRaw(v.IP, v.RawText())
 	case m.WSDView != nil:
 		v := m.WSDView
 		w.wsd.upsert(v.IP, []string{v.IP, v.Types, v.TransportURLs, v.Scopes, v.EndpointUUID}, now)
+		w.wsd.setRaw(v.IP, v.RawText())
 	case m.DHCP != nil:
+		w.reg.addDHCP(*m.DHCP, now)
 		w.dhcp.upsert("", dhcpCells(m.DHCP), now)
 	case m.BcastSvc != nil:
 		s := m.BcastSvc
+		w.reg.addService(m.BcastIP, *s, now)
 		w.network.upsert("", []string{now.Format("15:04:05"), strings.ToUpper(s.Source), m.BcastIP, s.Name, s.Type}, now)
 	case m.SvcUpdate != nil:
 		s := m.SvcUpdate
+		w.reg.putService(*s)
 		if s.Port == 0 {
 			return // discovery-only entries are not listed
 		}
@@ -509,8 +528,8 @@ func (w *window) menus() []ui.Menu {
 // always, and the active sensor when it is a remote one.
 func (w *window) toolsMenu() []ui.MenuItem {
 	items := []ui.MenuItem{
-		{Label: "Hosts...", Disabled: true},
-				{Label: "Services...", Disabled: true},
+		{Label: "Hosts...", Do: w.openHostPicker},
+		{Label: "Services...", Do: w.openServices},
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},
 		{Separator: true},

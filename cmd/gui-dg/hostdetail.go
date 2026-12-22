@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DemiCloud/DemiGlass/ui"
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
@@ -43,20 +42,4 @@ func hostReport(r scan.Result) string {
 		b.WriteString(kv[0] + ": " + kv[1] + "\n")
 	}
 	return b.String()
-}
-
-func (w *window) hostDetails(r scan.Result) {
-	rows := hostProps(r)
-	dlg := &ui.Dialog{Title: "Host " + r.IP.String(), Body: &tableBody{kvTable(w.app, rows)},
-		BodySize: ui.Size{W: 560, H: 400},
-		Left: []ui.DialogButton{
-			{Label: "Copy Report", Keep: true, Do: func() { w.app.SetClipboard(hostReport(r)) }},
-			{Label: "Copy JSON", Keep: true, Do: func() {
-				if b, err := hostsJSON([]scan.Result{r}); err == nil {
-					w.app.SetClipboard(string(b))
-				}
-			}},
-		},
-		Right: []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}}
-	dlg.Open(w.app)
 }

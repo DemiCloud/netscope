@@ -2,6 +2,7 @@ package guidg
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
@@ -22,7 +23,17 @@ type grid struct {
 	decay bool // last column is "Last Seen" and rows are tinted by age
 	style func(cells []string, col int) ui.CellStyle
 
+	raw map[string]string // row id to the original records, where kept
+
 	dirty, added bool
+}
+
+// setRaw keeps the original records behind row id.
+func (g *grid) setRaw(id, text string) {
+	if g.raw == nil {
+		g.raw = map[string]string{}
+	}
+	g.raw[id] = text
 }
 
 func newGrid(cols []ui.Column, placeholder string) *grid {
@@ -73,6 +84,59 @@ func (g *grid) reset(rows [][]string) {
 		id := "#" + strconv.Itoa(i)
 		g.byID[id] = i
 		g.rows = append(g.rows, gridRow{id: id, cells: c})
+	}
+	g.dirty = true
+}
+
+// rawText joins the raw records of the rows at idx (data indices), once per
+// distinct text, in the format of the Windows client: records split by "---".
+func (g *grid) rawText(idx []int) string {
+	seen := map[string]bool{}
+	var parts []string
+	for _, i := range idx {
+		if i < 0 || i >= len(g.rows) {
+			continue
+		}
+		if s, ok := g.raw[g.rows[i].id]; ok && !seen[s] {
+			seen[s] = true
+			parts = append(parts, s)
+		}
+	}
+	return strings.Join(parts, "\n---\n")
+}
+
+// rawMenu is a row menu with the per-column copy items and "Copy raw data".
+func (g *grid) rawMenu(put func(string)) func(row int) []ui.MenuItem {
+	return func(row int) []ui.MenuItem {
+		if row < 0 || row >= len(g.rows) {
+			return nil
+		}
+		titles := make([]string, len(g.t.Columns))
+		for i, c := range g.t.Columns {
+			titles[i] = c.Title
+		}
+		items := copyCellItems(titles, g.rows[row].cells, put)
+		sel := g.t.Selected()
+		if len(sel) == 0 {
+			sel = []int{row}
+		}
+		return append(items, ui.MenuItem{Separator: true},
+			ui.MenuItem{Label: "Copy raw data", Do: func() { put(g.rawText(sel)) }})
+	}
+}
+
+// drop removes the rows whose cells match pred.
+func (g *grid) drop(pred func(cells []string) bool) {
+	keep := g.rows[:0]
+	for _, r := range g.rows {
+		if !pred(r.cells) {
+			keep = append(keep, r)
+		}
+	}
+	g.rows = keep
+	g.byID = make(map[string]int, len(keep))
+	for i, r := range keep {
+		g.byID[r.id] = i
 	}
 	g.dirty = true
 }

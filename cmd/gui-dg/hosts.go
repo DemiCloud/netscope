@@ -57,7 +57,6 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 	conn := func(label, proto string, ports ...int) ui.MenuItem {
 		return ui.MenuItem{Label: label, Disabled: !hasPort(r, ports...), Do: func() { w.connect(ip, proto) }}
 	}
-	// TODO: host and service detail dialogs.
 	open := []ui.MenuItem{
 		{Label: "Host Details...", Do: func() { w.hostDetails(r) }},
 		{Separator: true},

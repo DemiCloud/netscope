@@ -18,6 +18,9 @@ type probeWin struct {
 	prevPort  int // the selected probe's default port
 	out       *logArea
 	runID     string
+	runIP     string // the target of the run in progress
+	runPort   int
+	runName   string
 	running   bool
 	lastEvent time.Time
 	dots      bool // a progress dot line is open
@@ -49,6 +52,13 @@ func (p *probeWin) route(m *scan.ServiceMsg) {
 		}
 		p.out.add("\u2014\u2014\u2014 done \u2014\u2014\u2014")
 		p.running = false
+		if p.svc == p.host.svc { // the registry follows the active sensor
+			res := "completed"
+			if e.Err != "" {
+				res = e.Err
+			}
+			p.host.reg.addProbe(p.runIP, scan.ProbeResult{Port: p.runPort, Type: p.runName, Result: res}, time.Now())
+		}
 	}
 }
 
@@ -109,6 +119,7 @@ func (p *probeWin) start() {
 		return
 	}
 	p.runID, p.running, p.lastEvent, p.dots = runID, true, time.Now(), false
+	p.runIP, p.runPort, p.runName = cmd.Target, port, p.selected().Name
 	p.out.reset()
 	p.out.add(fmt.Sprintf("Running %s on %s:%d\u2026", p.selected().Name, cmd.Target, port))
 }
