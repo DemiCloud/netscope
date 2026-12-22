@@ -178,6 +178,18 @@ func InitVendorDB(dataDir string) {
 	})
 }
 
+// ReloadVendorDB re-reads the OUI database from dataDir (or the embedded data)
+// in this process. A front-end calls it after a sensor service in another
+// process has downloaded a new oui.json there.
+func ReloadVendorDB(dataDir string) {
+	InitVendorDB(dataDir) // make sure the first load has been started
+	<-ouiReady
+	db, from := loadOUI(dataDir)
+	ouiMu.Lock()
+	ouiDB, ouiFrom = db, from
+	ouiMu.Unlock()
+}
+
 // OUIStatus returns a human-readable description of the loaded OUI database.
 // Blocks briefly if called before the DB has finished loading; returns immediately
 // if called after.
