@@ -152,5 +152,6 @@
 - [x] **Linux and macOS netinfo parity** — ARP read/delete/flush, DHCP capture, DNS flush, event log (Linux journal), routes, sockets and Unix sensor elevation implemented in `internal/netinfo`; capability lists only advertise what exists
 - [ ] **Hardware-verify the macOS paths** — `arp -an`, BPF DHCP capture (4-byte record alignment, 32-bit timeval), `x/net/route` dump, `lsof` sockets and DNS flush are unit-tested on fixtures only; run on a Mac
 - [ ] **Hardware-verify Linux privileged paths** — netlink ARP/route delete and AF_PACKET DHCP capture need CAP_NET_ADMIN / CAP_NET_RAW
-- [ ] **Wire "dns-flush" and Unix Elevate Sensor into front-ends** — gate the DNS cache dialog on `dns-flush` and call `netinfo.ElevateCommand` from the GUI
+- [x] **Wire "dns-flush" and Unix Elevate Sensor into front-ends** — DemiGlass GUI shows "Flush DNS Cache..." on `dns-flush`-only sensors, gates cache/route/socket/hosts menu items on capabilities, elevates via `netinfo.ElevateCommand`, shows DHCP rows on all OSes
+- [ ] **Windowed GUI smoke tests** — `scripts/wsl-smoke.sh` covers CLI, TUI, GUI via the DemiGlass terminal backend, sensor round-trip and the Windows exe; X11/Wayland window checks need Xvfb (private display) and xdotool, and a headless Wayland compositor (weston), none installed
 - [ ] **Linux/macOS route add, macOS route delete, FreeBSD ARP delete/flush**
