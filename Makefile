@@ -55,8 +55,8 @@ fetch-oui: ## Download OUI JSON database and convert to compact binary for embed
 	fi
 
 gen-resources: ## Generate icon.ico + resource_windows_amd64.syso for GUI
-	go run ./cmd/gen-ico/ -o cmd/gui-win/icon.ico
-	go run ./cmd/gen-rsrc/ -dir cmd/gui-win
+	go run ./cmd/gen-ico/ -o cmd/net-scope/icon.ico -png cmd/gui-dg/icon.png
+	go run ./cmd/gen-rsrc/ -dir cmd/net-scope
 
 bsd: fetch-oui ## Cross-compile unified binary for freebsd/amd64 (OPNsense; CLI+TUI only) → build/
 	mkdir -p build

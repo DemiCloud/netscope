@@ -1,6 +1,6 @@
-// gen-rsrc generates cmd/gui-win/resource_windows_amd64.syso containing
+// gen-rsrc generates cmd/net-scope/resource_windows_amd64.syso containing
 // VERSIONINFO, application manifest, and icon resources for Explorer.
-// Run via: go run ./cmd/gen-rsrc/ -dir cmd/gui-win
+// Run via: go run ./cmd/gen-rsrc/ -dir cmd/net-scope
 //
 // The output is a minimal COFF object file (.syso). Go's linker automatically
 // includes any *.syso file it finds in the package directory, no CGo needed.
@@ -18,7 +18,7 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// JSON schema (matches cmd/gui-win/versioninfo.json)
+// JSON schema (matches cmd/net-scope/versioninfo.json)
 // ---------------------------------------------------------------------------
 
 type versionJSON struct {
