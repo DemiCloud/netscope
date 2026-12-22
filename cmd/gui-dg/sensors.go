@@ -1,6 +1,7 @@
 package guidg
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -33,6 +34,12 @@ func validateSensor(list []config.SensorConfig, idx int, s config.SensorConfig) 
 			return errors.New("name already in use")
 		}
 	}
+	if (s.SSH == "") == (s.TLS == "") {
+		return errors.New("set exactly one of SSH destination and TLS address")
+	}
+	if s.TLS != "" {
+		return validateTLSEndpoint(sensor.Endpoint{Addr: s.TLS, Pin: s.Pin, Socks: s.Socks})
+	}
 	if err := sensor.ValidateHost(s.SSH); err != nil {
 		return err
 	}
@@ -62,8 +69,13 @@ func (w *window) selectSensor(idx int) {
 		next = w.local
 	} else {
 		s := w.cfg.Sensors[idx]
-		next = w.newService(s.Name, newSSHTransport(s))
-		next.Via = "SSH"
+		if s.TLS != "" {
+			next = w.newService(s.Name, newTLSTransport(s))
+			next.Via = "TLS"
+		} else {
+			next = w.newService(s.Name, newSSHTransport(s))
+			next.Via = "SSH"
+		}
 	}
 	if next == old {
 		return
@@ -125,12 +137,18 @@ func (w *window) sensorPickerMenu() []ui.MenuItem {
 	var edit, remove []ui.MenuItem
 	for i, s := range w.cfg.Sensors {
 		i, s := i, s
-		items = append(items, ui.MenuItem{Label: s.Name + " (SSH)", Radio: true, Checked: w.svc != w.local && w.svc.Label == s.Name,
+		via := "SSH"
+		if s.TLS != "" {
+			via = "TLS"
+		}
+		items = append(items, ui.MenuItem{Label: s.Name + " (" + via + ")", Radio: true, Checked: w.svc != w.local && w.svc.Label == s.Name,
 			Do: func() { w.selectSensor(i) }})
 		edit = append(edit, ui.MenuItem{Label: s.Name, Do: func() { w.openSensorForm(i) }})
 		remove = append(remove, ui.MenuItem{Label: s.Name, Do: func() { w.removeSensor(i) }})
 	}
-	items = append(items, ui.MenuItem{Separator: true}, ui.MenuItem{Label: "Add Sensor...", Do: func() { w.openSensorForm(-1) }})
+	items = append(items, ui.MenuItem{Separator: true},
+		ui.MenuItem{Label: "Add SSH Sensor...", Do: func() { w.openSensorForm(-1) }},
+		ui.MenuItem{Label: "Pair TLS Sensor...", Do: w.openPairForm})
 	if len(edit) > 0 {
 		items = append(items, ui.MenuItem{Label: "Edit Sensor", Sub: edit}, ui.MenuItem{Label: "Remove Sensor", Sub: remove})
 	}
@@ -161,6 +179,8 @@ type sensorForm struct {
 	w                          *window
 	idx                        int
 	name, ssh, command, socket ui.Field
+	tls, pin, socks            ui.Field
+	isTLS                      bool
 	err                        string
 	focused                    bool
 }
@@ -173,15 +193,25 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 		b.focused = true
 	}
 	y := r.Y
-	for _, f := range []struct {
+	type row struct {
 		label string
 		f     *ui.Field
-	}{
+	}
+	rows := []row{
 		{"Name", &b.name},
 		{"SSH destination (user@host or ssh://user@host:port)", &b.ssh},
 		{"Remote command (default net-scope)", &b.command},
 		{"Remote socket (default: the daemon's)", &b.socket},
-	} {
+	}
+	if b.isTLS {
+		rows = []row{
+			{"Name", &b.name},
+			{"TLS address (host:port)", &b.tls},
+			{"Sensor pin (SHA-256 of its public key)", &b.pin},
+			{"SOCKS5 proxy (optional host:port)", &b.socks},
+		}
+	}
+	for _, f := range rows {
 		c.Text(f.label, r.X, y, 13, false, th.Muted)
 		y += lh + c.Px(2)
 		c.Field(f.f, r.X, y, r.W)
@@ -197,6 +227,10 @@ func (b *sensorForm) save() bool {
 	s := config.SensorConfig{
 		Name: strings.TrimSpace(b.name.Text), SSH: strings.TrimSpace(b.ssh.Text),
 		RemoteCommand: strings.TrimSpace(b.command.Text), RemoteSocket: strings.TrimSpace(b.socket.Text),
+	}
+	if b.isTLS {
+		s = config.SensorConfig{Name: strings.TrimSpace(b.name.Text), TLS: strings.TrimSpace(b.tls.Text),
+			Pin: strings.ToLower(strings.TrimSpace(b.pin.Text)), Socks: strings.TrimSpace(b.socks.Text)}
 	}
 	if err := validateSensor(b.w.cfg.Sensors, b.idx, s); err != nil {
 		b.err = err.Error()
@@ -223,6 +257,8 @@ func (w *window) openSensorForm(idx int) {
 	if idx >= 0 && idx < len(w.cfg.Sensors) {
 		s := w.cfg.Sensors[idx]
 		b.name.Text, b.ssh.Text, b.command.Text, b.socket.Text = s.Name, s.SSH, s.RemoteCommand, s.RemoteSocket
+		b.isTLS = s.TLS != ""
+		b.tls.Text, b.pin.Text, b.socks.Text = s.TLS, s.Pin, s.Socks
 		title = "Edit Sensor"
 	} else {
 		b.idx = -1
@@ -232,6 +268,101 @@ func (w *window) openSensorForm(idx int) {
 		{Label: "Cancel", Cancel: true},
 		{Label: "Save", Default: true, Keep: true, Do: func() {
 			if b.save() {
+				dlg.Close()
+			}
+		}},
+	}
+	dlg.Open(w.app)
+}
+
+// pairForm is the Pair TLS Sensor dialog body: the one-time netscope:// string
+// printed by `net-scope sensor pair` on the sensor.
+type pairForm struct {
+	w                *window
+	name, uri, socks ui.Field
+	err              string
+	focused          bool
+}
+
+func (b *pairForm) Draw(c *ui.Canvas, r ui.Rect) {
+	th := c.Theme()
+	lh := c.LineHeight(13, false)
+	if !b.focused {
+		c.Focus(&b.name)
+		b.focused = true
+	}
+	y := r.Y
+	for _, f := range []struct {
+		label string
+		f     *ui.Field
+	}{
+		{"Name", &b.name},
+		{"Pairing string (netscope://... from `net-scope sensor pair`)", &b.uri},
+		{"SOCKS5 proxy (optional host:port)", &b.socks},
+	} {
+		c.Text(f.label, r.X, y, 13, false, th.Muted)
+		y += lh + c.Px(2)
+		c.Field(f.f, r.X, y, r.W)
+		y += c.Px(40)
+	}
+	if b.err != "" {
+		c.Text(b.err, r.X, y, 13, false, th.Error)
+	}
+}
+func (b *pairForm) Event(ui.Event) bool { return false }
+
+// pair validates the form and pairs in the background. The sensor is saved
+// only after the sensor accepted the token.
+func (b *pairForm) pair() bool {
+	w := b.w
+	name := strings.TrimSpace(b.name.Text)
+	socks := strings.TrimSpace(b.socks.Text)
+	u, err := sensor.ParsePairingURI(b.uri.Text)
+	if err != nil {
+		b.err = err.Error()
+		return false
+	}
+	s := config.SensorConfig{Name: name, TLS: u.Addr, Pin: u.Pin, Socks: socks}
+	if err := validateSensor(w.cfg.Sensors, -1, s); err != nil {
+		b.err = err.Error()
+		return false
+	}
+	path, err := clientKeyPath()
+	if err != nil {
+		b.err = err.Error()
+		return false
+	}
+	key, err := sensor.LoadOrCreateKey(path)
+	if err != nil {
+		b.err = err.Error()
+		return false
+	}
+	w.app.Toast("Pairing with " + u.Addr + "...")
+	go func() {
+		err := sensor.Pair(context.Background(), u, key, name, socks)
+		w.app.Post(func() {
+			if err != nil {
+				w.app.Toast("Pairing failed: " + err.Error())
+				return
+			}
+			w.cfg.Sensors = append(append([]config.SensorConfig(nil), w.cfg.Sensors...), s)
+			if err := w.saveSensors(); err != nil {
+				w.app.Toast("Save failed: " + err.Error())
+			}
+			w.menu.Menus = w.menus()
+			w.app.Toast("Paired with " + name)
+		})
+	}()
+	return true
+}
+
+func (w *window) openPairForm() {
+	b := &pairForm{w: w}
+	dlg := &ui.Dialog{Title: "Pair TLS Sensor", Body: b, BodySize: ui.Size{W: 520, H: 200}}
+	dlg.Right = []ui.DialogButton{
+		{Label: "Cancel", Cancel: true},
+		{Label: "Pair", Default: true, Keep: true, Do: func() {
+			if b.pair() {
 				dlg.Close()
 			}
 		}},

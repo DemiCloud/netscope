@@ -1,6 +1,7 @@
 package guidg
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -46,5 +47,23 @@ func TestSensorStatusVia(t *testing.T) {
 	}
 	if s.Via != "SSH" {
 		t.Fatal("via")
+	}
+}
+
+func TestValidateTLSSensor(t *testing.T) {
+	pin := strings.Repeat("ab", 32)
+	ok := config.SensorConfig{Name: "fw", TLS: "192.0.2.1:4000", Pin: pin, Socks: "127.0.0.1:1080"}
+	if err := validateSensor(nil, -1, ok); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []config.SensorConfig{
+		{Name: "x", TLS: "192.0.2.1", Pin: pin},
+		{Name: "x", TLS: "192.0.2.1:4000", Pin: "abc"},
+		{Name: "x", TLS: "192.0.2.1:4000", Pin: pin, Socks: "nohostport"},
+		{Name: "x", TLS: "192.0.2.1:4000", SSH: "a@b", Pin: pin},
+	} {
+		if validateSensor(nil, -1, s) == nil {
+			t.Errorf("accepted %+v", s)
+		}
 	}
 }
