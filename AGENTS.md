@@ -15,6 +15,7 @@ net-scope cli    [target] [flags]   # plain-text output, all platforms
 net-scope tui    [target] [flags]   # Bubbletea TUI, Linux/BSD only
 net-scope gui    [target]           # native GUI: Windows or Linux GUI build
 net-scope service <addr> <token>    # internal: sensor service subprocess
+net-scope sensor serve|attach|pair|clients   # long-lived sensor daemon (see docs/dev/layout.md)
 ```
 
 With no subcommand the platform default applies unless `default_mode` is set in `config.toml`.
@@ -66,7 +67,9 @@ make test && make vet
 - `config.Load()` returns defaults silently and never writes a starter file.
 - Do not re-introduce Gio, and do not add Fyne, Qt or another GUI framework.
 - Keep layers separate; put logic in the lowest appropriate layer:
-  - All network I/O, scanning, enrichment and capture lives in `internal/scan/`, reached from front-ends only through the sensor service subprocess (`scan.ServiceCmd`/`scan.ServiceMsg`), on every platform. No front-end opens sockets or probes directly.
+  - All network I/O, scanning, enrichment and capture lives in `internal/scan/`, reached from front-ends only through the sensor service (`scan.ServiceCmd`/`scan.ServiceMsg`), on every platform: a local child subprocess, or a long-lived daemon (`net-scope sensor serve`, `internal/sensor/`) reached over SSH or mutual TLS. No front-end opens sockets or probes directly.
+  - The daemon opens no network listener unless `listen` is configured, never writes to a client-supplied path, and enforces host-change policy itself (`allow_host_changes`), not only in the GUI.
+  - Gate front-end features on the sensor's handshake capabilities, never on the GUI's own GOOS.
   - OS system queries and passive capture go in `internal/netinfo/`, not `internal/scan/`.
   - `internal/scan/` is the single source of truth for wire protocol types; never duplicate them in a front-end.
   - Display logic (layouts, colours, fonts, widget state) lives in the front-end package only, never in `internal/`.

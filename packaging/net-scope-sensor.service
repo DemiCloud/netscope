@@ -1,0 +1,66 @@
+# systemd unit for the NetScope sensor daemon (untested on a real host).
+#
+# Install:
+#   install -m 0755 net-scope /usr/local/bin/net-scope
+#   install -d -m 0750 /etc/net-scope
+#   install -m 0640 sensor.toml /etc/net-scope/sensor.toml   # optional; see below
+#   install -m 0644 packaging/net-scope-sensor.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now net-scope-sensor
+#
+# Reach it over SSH:  ssh admin@sensor.example.com net-scope sensor attach
+#   (the socket is /run/net-scope/sensor.sock, root-only unless socket_group is set)
+#
+# /etc/net-scope/sensor.toml (all keys optional; with no file nothing listens
+# on the network and host-changing commands are refused):
+#   listen             = "192.0.2.10:7443"  # mutual-TLS listener; pair with
+#                                           # `net-scope sensor pair --config ... --host 192.0.2.10`
+#   socket_group       = "netscope"         # group allowed to use the unix socket
+#   allow_host_changes = false              # ARP/DNS/route/hosts modification by clients
+#   passive            = true               # keep broadcast/ARP/DHCP capture while detached
+#   state_dir          = "/var/lib/net-scope"
+#
+# Host changes: if allow_host_changes = true, also add CAP_NET_ADMIN to both
+# capability lines and make /etc/hosts writable (ReadWritePaths=/etc/hosts).
+# Dedicated user: add User=net-scope (useradd -r -s /usr/sbin/nologin net-scope);
+# CAP_NET_RAW stays available through AmbientCapabilities.
+
+[Unit]
+Description=NetScope sensor daemon
+Documentation=https://github.com/demicloud/net-scope/wiki
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Drop the --config argument if you have no config file.
+ExecStart=/usr/local/bin/net-scope sensor serve --config /etc/net-scope/sensor.toml
+Restart=on-failure
+RestartSec=5
+
+# /run/net-scope (socket) and /var/lib/net-scope (identity key, paired clients).
+RuntimeDirectory=net-scope
+RuntimeDirectoryMode=0750
+StateDirectory=net-scope
+StateDirectoryMode=0700
+
+# Raw sockets for ARP, ICMP and DHCP capture; nothing else.
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_PACKET
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

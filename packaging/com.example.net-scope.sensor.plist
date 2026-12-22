@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd daemon for the NetScope sensor. Untested on a real host, and the
+  Makefile has no darwin target yet: build with GOOS=darwin by hand.
+
+  Install (rename the Label and file to your own reverse-DNS prefix if you like):
+    sudo install -m 0755 net-scope /usr/local/bin/net-scope
+    sudo install -m 0644 packaging/com.example.net-scope.sensor.plist \
+         /Library/LaunchDaemons/com.example.net-scope.sensor.plist
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.example.net-scope.sensor.plist
+  Remove:
+    sudo launchctl bootout system/com.example.net-scope.sensor
+
+  Reach it over SSH:  ssh admin@sensor.example.com net-scope sensor attach
+  The socket is /var/run/net-scope/sensor.sock, root-only.
+
+  Optional config: append the config flag and the file path, as two
+  separate strings (flag name per "net-scope sensor serve" usage), to
+  ProgramArguments, e.g. /usr/local/etc/net-scope/sensor.toml (keys: listen, socket_group, allow_host_changes, passive,
+  state_dir). Without it nothing listens on the network and host-changing
+  commands are refused.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.example.net-scope.sensor</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/net-scope</string>
+    <string>sensor</string>
+    <string>serve</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+  <key>StandardErrorPath</key>
+  <string>/var/log/net-scope-sensor.log</string>
+  <key>StandardOutPath</key>
+  <string>/var/log/net-scope-sensor.log</string>
+</dict>
+</plist>

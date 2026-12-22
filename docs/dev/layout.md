@@ -56,4 +56,19 @@ internal/
   scan/               ← active scanning library: probing, discovery, wire types (ServiceCmd/ServiceMsg)
   netinfo/            ← OS system queries: interfaces, ARP/DNS/route tables, sockets, hosts file,
                          DHCP capture, elevation check, private-network utility
+  sensor/             ← long-lived sensor daemon and the ways to reach it
+    daemon.go         ← Config (listen, socket_group, allow_host_changes, passive, state_dir), Serve (unix socket)
+    attach.go         ← `sensor attach`: stdio bridge to the daemon socket (used over SSH)
+    ssh.go            ← DialSSH: system ssh client, BatchMode, marker line, host validation
+    identity.go       ← persistent ECDSA key, SPKI SHA-256 pin
+    pairing.go        ← Store: paired clients, one-time tokens, pairing URI (netscope://)
+    tls.go            ← mutual-TLS listener and client, pairing handshake, rate limit, SOCKS5
+    socket_*.go       ← per-OS socket helpers (stale-socket check, socket_group)
+    winsvc*.go        ← Windows service wrapper (x/sys/windows/svc); stubs elsewhere
+packaging/            ← service-manager files: systemd unit, FreeBSD/OPNsense rc.d script, launchd plist
+                         (Windows service is `net-scope sensor install`, no file)
 ```
+
+`cmd/net-scope/sensor.go` implements `net-scope sensor serve|attach|pair|clients|install|uninstall`
+and is dispatched from all three `dispatch_*.go`. Wire types and the engine (`Engine`, `Hub`,
+sessions) stay in `internal/scan/`; `internal/sensor/` only holds transports, identity and pairing.
