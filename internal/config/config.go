@@ -1,24 +1,25 @@
 // Package config loads and persists NetScope settings from a TOML file.
 //
-// Search order:
-//  1. <userConfigDir>/demicloud/net-scope/config.toml  (preferred location)
-//     Windows: %APPDATA%\demicloud\net-scope\config.toml
-//     Linux:   ~/.config/demicloud/net-scope/config.toml
-//  2. ./config.toml  (current directory override for CLI per-project use)
+// Locations come from DemiBase (see Dirs). The config file is config.toml in
+// Dirs().Config; a config.toml beside the executable selects portable mode,
+// where state and data live beside the executable as well.
 //
-// If no file is found, built-in defaults are used and a starter file is written
-// to the user config directory (#1).
+// If no file is found, built-in defaults are used and nothing is written.
 package config
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
-	"github.com/BurntSushi/toml"
+	"github.com/DemiCloud/DemiBase"
 	"github.com/demicloud/net-scope/internal/scan"
 )
+
+// AppID names the per-user folders.
+const AppID = "net-scope"
 
 // File is the config filename looked for in each search location.
 const File = "config.toml"
@@ -117,9 +118,9 @@ func Default() Config {
 				8080, // HTTP-alt
 				8443, // HTTPS-alt
 			},
-			PingFirst:       true,
-			BroadcastListen: "3s",
-			SNMPCommunity:   "public",
+			PingFirst:            true,
+			BroadcastListen:      "3s",
+			SNMPCommunity:        "public",
 			BannerGrab:           true,
 			NetBIOS:              true,
 			ServiceMinConfidence: 60,
@@ -128,22 +129,21 @@ func Default() Config {
 	}
 }
 
-// Load searches for a config file and returns the merged result.
-// Missing files are not an error — defaults are returned instead.
+// Load reads config.toml from the config folder and returns the merged result
+// with its path. Missing files are not an error: defaults are returned with an
+// empty path, and nothing is written to disk.
 func Load() (Config, string, error) {
-	candidates := searchPaths()
-	for _, p := range candidates {
-		cfg, err := loadFile(p)
-		if err == nil {
-			return cfg, p, nil
-		}
-		if !os.IsNotExist(err) {
-			return Default(), "", fmt.Errorf("config: parse error in %s: %w", p, err)
-		}
+	p := ConfigPath()
+	if p == "" {
+		return Default(), "", nil
 	}
-
-	// No file found — return defaults without writing anything to disk.
-	// The GUI will prompt the user on first save.
+	cfg, err := loadFile(p)
+	if err == nil {
+		return cfg, p, nil
+	}
+	if !os.IsNotExist(err) {
+		return Default(), "", fmt.Errorf("config: parse error in %s: %w", p, err)
+	}
 	return Default(), "", nil
 }
 
@@ -172,76 +172,51 @@ func (c Config) ToScanConfig() scan.Config {
 // Internals
 // ---------------------------------------------------------------------------
 
-func searchPaths() []string {
-	var paths []string
-	if p, err := userConfigPath(); err == nil {
-		paths = append(paths, p)
-	}
-	paths = append(paths, "config.toml")
-	return paths
+var (
+	dirsOnce sync.Once
+	dirs     demibase.Dirs
+)
+
+// Dirs returns the resolved per-user folders. It creates nothing on disk.
+// On failure every folder is "".
+func Dirs() demibase.Dirs {
+	dirsOnce.Do(func() { dirs, _ = demibase.Find(AppID, File) })
+	return dirs
 }
 
-func userConfigPath() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "demicloud", "net-scope", File), nil
-}
+// DataDir returns the directory for per-user data files (e.g. oui.json), or ""
+// if it cannot be determined.
+func DataDir() string { return Dirs().Data }
 
-// DataDir returns the directory where per-user data files (e.g. oui.json) are
-// stored — the same directory as the config file. Returns "" if the directory
-// cannot be determined.
-func DataDir() string {
-	p, err := userConfigPath()
-	if err != nil {
-		return ""
-	}
-	return filepath.Dir(p)
-}
+// StateDir returns the directory for UI state, or "" if it cannot be determined.
+func StateDir() string { return Dirs().State }
 
 func loadFile(path string) (Config, error) {
+	if _, err := os.Stat(path); err != nil {
+		return Default(), err
+	}
 	cfg := Default()
-	_, err := toml.DecodeFile(path, &cfg)
+	err := demibase.LoadTOML(path, &cfg)
 	return cfg, err
 }
 
-
-// Save writes cfg to the user config directory as TOML.
-// The file is created if it does not exist; an existing file is overwritten.
-func Save(cfg Config) error {
-	p, err := userConfigPath()
-	if err != nil {
-		return err
-	}
-	return SaveTo(cfg, p)
-}
-
-// SaveTo writes cfg to an explicit path as TOML.
+// SaveTo writes cfg to an explicit path as TOML, keeping the old file as .bak.
 func SaveTo(cfg Config, path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return err
-	}
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return toml.NewEncoder(f).Encode(cfg)
+	return demibase.SaveTOML(path, cfg)
 }
 
-// ConfigPath returns the expected user-level config file path.
-// The file may not exist yet; calling Load() will create it with defaults.
+// ConfigPath returns the config file path in the config folder. The file may
+// not exist yet. Returns "" if the folder cannot be determined.
 func ConfigPath() string {
-	p, err := userConfigPath()
-	if err != nil {
+	d := Dirs().Config
+	if d == "" {
 		return ""
 	}
-	return p
+	return filepath.Join(d, File)
 }
 
 // ExeLocalPath returns the path to config.toml in the same directory as the
-// running executable. Useful for portable / side-by-side installs.
+// running executable. Creating a file there selects portable mode.
 func ExeLocalPath() string {
 	exe, err := os.Executable()
 	if err != nil {
@@ -261,4 +236,3 @@ func parseDurationOr(s string, fallback time.Duration) time.Duration {
 	}
 	return fallback
 }
-

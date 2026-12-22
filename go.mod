@@ -3,7 +3,6 @@ module github.com/demicloud/net-scope
 go 1.26.0
 
 require (
-	github.com/BurntSushi/toml v1.6.0
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/gosnmp/gosnmp v1.43.2
@@ -20,11 +19,13 @@ require (
 	github.com/gdamore/tcell/v2 v2.13.10 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/jezek/xgb v1.3.1 // indirect
+	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	golang.org/x/image v0.49.0 // indirect
 	golang.org/x/term v0.41.0 // indirect
 )
 
 require (
+	github.com/DemiCloud/DemiBase v0.0.0
 	github.com/DemiCloud/DemiGlass v0.0.0
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
@@ -58,4 +59,6 @@ require (
 // Remove this replace block after running: go mod tidy
 replace golang.org/x/sync => golang.org/x/sync v0.10.0
 
-replace github.com/DemiCloud/DemiGlass => /home/gorian/Projects/DemiGlass
+replace github.com/DemiCloud/DemiGlass => ../DemiGlass
+
+replace github.com/DemiCloud/DemiBase => ../DemiBase

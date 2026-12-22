@@ -1,12 +1,12 @@
 package config
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
+
+	"github.com/DemiCloud/DemiBase"
 )
 
-// StateFile is the filename for persisted UI state, stored alongside config.toml.
+// StateFile is the filename for persisted UI state, stored in StateDir().
 const StateFile = "state.json"
 
 // stateVersion is incremented when the State schema changes incompatibly.
@@ -39,12 +39,12 @@ type State struct {
 // the current monitor layout — it is not stored in the file.
 // Zero value (Width == 0) means "no saved state"; the GUI uses CW_USEDEFAULT.
 type WindowState struct {
-	X      int    `json:"x"`
-	Y      int    `json:"y"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
 	// State is "normal" or "maximized". Unknown values are treated as "normal".
-	State  string `json:"state,omitempty"`
+	State string `json:"state,omitempty"`
 }
 
 // TabColumnState holds per-tab column persistence keyed by stable column IDs.
@@ -82,12 +82,11 @@ func DefaultState() State {
 // LoadState reads state.json from dir. Any error returns DefaultState silently.
 // The caller should never need to check the return value for errors.
 func LoadState(dir string) State {
-	data, err := os.ReadFile(filepath.Join(dir, StateFile))
-	if err != nil {
+	if dir == "" {
 		return DefaultState()
 	}
 	var s State
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := demibase.LoadJSON(filepath.Join(dir, StateFile), &s); err != nil {
 		return DefaultState()
 	}
 	if s.Version != stateVersion {
@@ -96,23 +95,13 @@ func LoadState(dir string) State {
 	return s
 }
 
-// SaveState writes s atomically to state.json in dir (temp file → rename).
-// Errors are silently discarded — state loss on a single exit is not critical.
-// dir == "" is a no-op (no config file was found at startup).
-// The file is pretty-printed for human debuggability.
+// SaveState writes s atomically to state.json in dir.
+// Errors are silently discarded: state loss on a single exit is not critical.
+// dir == "" is a no-op.
 func SaveState(dir string, s State) {
 	if dir == "" {
 		return
 	}
 	s.Version = stateVersion
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return
-	}
-	path := filepath.Join(dir, StateFile)
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return
-	}
-	_ = os.Rename(tmp, path)
+	_ = demibase.SaveJSON(filepath.Join(dir, StateFile), s)
 }
