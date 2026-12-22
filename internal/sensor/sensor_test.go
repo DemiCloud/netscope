@@ -77,13 +77,21 @@ func TestDialCommandReportsStderr(t *testing.T) {
 	}
 }
 
-func TestLoadConfigRefusesListen(t *testing.T) {
+func TestLoadConfigListen(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.toml")
-	if err := os.WriteFile(p, []byte("listen = \"0.0.0.0:9\"\n"), 0o600); err != nil {
+	for _, bad := range []string{"9", ":0", "192.0.2.1", "192.0.2.1:"} {
+		if err := os.WriteFile(p, []byte("listen = \""+bad+"\"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadConfig(p); err == nil {
+			t.Fatalf("listen %q accepted", bad)
+		}
+	}
+	if err := os.WriteFile(p, []byte("listen = \"192.0.2.1:4000\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LoadConfig(p); err == nil {
-		t.Fatal("listen accepted")
+	if c, err := LoadConfig(p); err != nil || c.Listen != "192.0.2.1:4000" {
+		t.Fatalf("explicit listen: %+v %v", c, err)
 	}
 	if err := os.WriteFile(p, []byte("allow_host_changes = true\npassive = false\n"), 0o600); err != nil {
 		t.Fatal(err)

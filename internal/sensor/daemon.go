@@ -5,6 +5,7 @@ package sensor
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"net"
@@ -13,6 +14,7 @@ import (
 	"runtime"
 
 	demibase "github.com/DemiCloud/DemiBase"
+	"github.com/demicloud/net-scope/internal/config"
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
@@ -25,12 +27,17 @@ type Config struct {
 	// Passive keeps broadcast, ARP and DHCP capture running while no client
 	// is attached. Default true.
 	Passive *bool `toml:"passive"`
-	// Listen is reserved for the TLS listener; it is not supported yet.
+	// Listen is the host:port of the mutual-TLS listener. Empty (the default)
+	// means no network listener is opened.
 	Listen string `toml:"listen"`
+	// StateDir holds the daemon identity key, paired clients and pairing
+	// tokens. Default: /var/db/net-scope (/var/lib/net-scope on Linux) for
+	// root, the per-user state directory otherwise.
+	StateDir string `toml:"state_dir"`
 }
 
-// LoadConfig reads path (empty means defaults). A configured network listener
-// is refused rather than silently ignored.
+// LoadConfig reads path (empty means defaults). A listen address must be an
+// explicit host:port.
 func LoadConfig(path string) (Config, error) {
 	var c Config
 	if path != "" {
@@ -39,9 +46,37 @@ func LoadConfig(path string) (Config, error) {
 		}
 	}
 	if c.Listen != "" {
-		return c, errors.New("config: listen is not supported yet (only the local unix socket is served)")
+		_, port, err := net.SplitHostPort(c.Listen)
+		if err != nil || port == "" || port == "0" {
+			return c, fmt.Errorf("config: listen %q must be host:port with a fixed port", c.Listen)
+		}
 	}
 	return c, nil
+}
+
+// StateDirOrDefault returns the configured state directory or the default.
+func (c Config) StateDirOrDefault() string {
+	if c.StateDir != "" {
+		return c.StateDir
+	}
+	if runtime.GOOS != "windows" && os.Geteuid() == 0 {
+		if runtime.GOOS == "linux" {
+			return "/var/lib/net-scope"
+		}
+		return "/var/db/net-scope"
+	}
+	return filepath.Join(config.StateDir(), "sensor")
+}
+
+// OpenStore opens the pairing store and the daemon identity key, creating the
+// key on first use.
+func (c Config) OpenStore() (*Store, *ecdsa.PrivateKey, error) {
+	st := &Store{Dir: c.StateDirOrDefault()}
+	key, err := LoadOrCreateKey(st.KeyPath())
+	if err != nil {
+		return nil, nil, err
+	}
+	return st, key, nil
 }
 
 func (c Config) passive() bool { return c.Passive == nil || *c.Passive }
@@ -117,6 +152,26 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	defer hub.Close()
 	logf("sensor listening on %s (host changes allowed: %v, passive: %v)",
 		o.Socket, o.Config.AllowHostChanges, o.Config.passive())
+
+	if o.Config.Listen != "" {
+		st, key, err := o.Config.OpenStore()
+		if err != nil {
+			ln.Close()
+			return err
+		}
+		tln, err := net.Listen("tcp", o.Config.Listen)
+		if err != nil {
+			ln.Close()
+			return err
+		}
+		pin, _ := SPKIPin(&key.PublicKey)
+		logf("mutual TLS listening on %s (sensor pin %s, state %s)", tln.Addr(), pin, st.Dir)
+		go func() {
+			if err := ServeTLS(ctx, tln, key, st, hub, logf); err != nil {
+				logf("tls listener stopped: %v", err)
+			}
+		}()
+	}
 
 	go func() { <-ctx.Done(); ln.Close() }()
 	for {
