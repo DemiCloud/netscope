@@ -785,7 +785,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	by := bar.Y + c.Px(6)
 	c.Field(&w.target, bar.X+c.Px(8), by, c.Px(360))
 	x := bar.X + c.Px(376)
-	x += c.Button("\u27f2", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
+	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
 	if w.scanning {
 		x += c.Button("Stop", x, by, 0, func() { w.svc.Stop(); w.scanning = false; w.status = "stopped" })
 	} else {
