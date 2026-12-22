@@ -59,6 +59,8 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 	}
 	// TODO: host and service detail dialogs.
 	open := []ui.MenuItem{
+		{Label: "Host Details...", Do: func() { w.hostDetails(r) }},
+		{Separator: true},
 		{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, ip) }},
 		{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, ip) }},
 		{Separator: true},
@@ -78,6 +80,7 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 	tail := []ui.MenuItem{
 		{Separator: true},
 		{Label: "Copy IP", Do: func() { w.app.SetClipboard(ip) }},
+		{Label: "Copy Report", Do: func() { w.app.SetClipboard(hostReport(r)) }},
 		copyAs,
 	}
 	if w.svc != w.local {
