@@ -11,6 +11,7 @@ import (
 
 	"github.com/DemiCloud/DemiGlass/ui"
 	"github.com/demicloud/net-scope/internal/config"
+	"github.com/demicloud/net-scope/internal/netinfo"
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
@@ -54,9 +55,29 @@ type window struct {
 	wol *wolBody // the open Wake on LAN dialog, if any
 
 	scanning  bool
-	scanID   uint64
+	scanID    uint64
 	scanStart time.Time
 	status    string
+}
+
+// initialTarget picks the pre-filled scan target: the command line, then the
+// configured default, then the first detected local subnet.
+func initialTarget(arg string, cfg config.Config) string {
+	if arg != "" {
+		return arg
+	}
+	if cfg.Scan.DefaultTarget != "" {
+		return cfg.Scan.DefaultTarget
+	}
+	if d := netinfo.DetectLocalSubnets(); len(d) > 0 {
+		return d[0]
+	}
+	return "192.168.1.0/24"
+}
+
+// fitWidth is the logical width a status cell needs to show s whole.
+func fitWidth(c *ui.Canvas, s string) float64 {
+	return float64(c.TextWidth(s, 13, false))*100/float64(c.Px(100)) + 24
 }
 
 // Run opens the window and blocks until it closes.
@@ -70,7 +91,7 @@ func Run(version, target string) {
 	}
 	state := config.LoadState(stateDir)
 
-	w.target.Text = target
+	w.target.Text = initialTarget(target, cfg)
 	w.target.Placeholder = "Target (CIDR, range or host)"
 	w.target.OnEnter = w.startScan
 	w.find.Placeholder = "Find in table"
@@ -513,7 +534,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.bar.Sections = []ui.StatusSection{
 		{Text: w.status},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},
-		{Text: w.version, Width: 80, Align: ui.AlignCenter},
+		{Text: w.version, Width: fitWidth(c, w.version), Align: ui.AlignCenter},
 	}
 	w.bar.Draw(c, rows[4])
 }
