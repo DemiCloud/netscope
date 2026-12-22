@@ -163,7 +163,42 @@ func (w *window) openARP(svc *Service) {
 	})
 }
 
+// dnsMenuLabel names the DNS item: sensors that can only flush (systemd-resolved,
+// macOS) get a flush action instead of a cache listing.
+func dnsMenuLabel(svc *Service) string {
+	if !svc.Has("dns-snapshot") && svc.Has("dns-flush") {
+		return "Flush DNS Cache..."
+	}
+	return "DNS Cache..."
+}
+
+// flushDNS asks, then flushes the resolver cache of a sensor that cannot list it.
+func (w *window) flushDNS(svc *Service) {
+	if !svc.Running() {
+		w.app.Toast("The sensor service on " + svc.Label + " is not running")
+		return
+	}
+	if msg := hostChangeBlock(svc.Label, svc.HostChangesAllowed(), svc.Elevated(), false); msg != "" {
+		w.app.Toast(msg)
+		return
+	}
+	w.app.ConfirmDanger("Flush DNS cache", "Flush the DNS resolver cache on "+svc.Label+"?\n\nThis host cannot list individual cache entries.", "Flush",
+		func() {
+			if svc.Send(cmdDNSClear()) {
+				w.app.Toast("DNS cache flush requested")
+			}
+		})
+}
+
 func (w *window) openDNS(svc *Service) {
+	if !svc.Has("dns-snapshot") {
+		if svc.Has("dns-flush") {
+			w.flushDNS(svc)
+		} else {
+			w.app.Toast("DNS cache is not available on " + svc.Label)
+		}
+		return
+	}
 	openSnapshot(w, svc, SnapshotSpec[netinfo.DNSCacheEntry]{
 		Key: "dns", Title: "DNS Cache", Size: ui.Size{W: 620, H: 460},
 		Cols:  []ui.Column{{Title: "Record Name", Width: 420}, {Title: "Type", Width: 80}},

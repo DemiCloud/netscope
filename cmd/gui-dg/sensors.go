@@ -165,6 +165,14 @@ func (w *window) removeSensor(i int) {
 		return
 	}
 	name := w.cfg.Sensors[i].Name
+	w.app.ConfirmDanger("Remove sensor", "Remove the saved sensor \""+name+"\"?", "Remove", func() { w.doRemoveSensor(i, name) })
+}
+
+// doRemoveSensor deletes the saved sensor i (called name) once confirmed.
+func (w *window) doRemoveSensor(i int, name string) {
+	if i >= len(w.cfg.Sensors) || w.cfg.Sensors[i].Name != name {
+		return
+	}
 	if w.svc != w.local && w.svc.Label == name {
 		w.selectSensor(-1)
 	}

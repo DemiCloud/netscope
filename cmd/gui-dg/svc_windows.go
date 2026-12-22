@@ -8,8 +8,6 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
-
-	"github.com/demicloud/net-scope/internal/netinfo"
 )
 
 func hideWindow(c *exec.Cmd) {
@@ -40,11 +38,6 @@ func launchService(exe string, args []string, elevated bool) error {
 		return errors.New("elevation declined or failed")
 	}
 	return nil
-}
-
-func dhcpCells(e *netinfo.DHCPEvent) []string {
-	return []string{e.Time.Format("15:04:05"), e.Type.String(), e.ClientMAC, e.Hostname,
-		e.ClientIP, e.RequestedIP, e.OfferedIP, e.ServerIP}
 }
 
 func pingCmd(ip string, continuous bool) (string, []string) {

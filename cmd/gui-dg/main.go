@@ -553,13 +553,13 @@ func (w *window) toolsMenu() []ui.MenuItem {
 func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
 	return []ui.MenuItem{
 		{Label: "Cache", Sub: []ui.MenuItem{
-			{Label: "ARP Cache...", Do: func() { w.openARP(svc) }},
+			{Label: "ARP Cache...", Disabled: !svc.Has("arp"), Do: func() { w.openARP(svc) }},
 			{Label: "Warm ARP Cache...", Disabled: !svc.Has("arp-ping"), Do: func() { w.warmARP(svc) }},
-			{Label: "DNS Cache...", Do: func() { w.openDNS(svc) }},
+			{Label: dnsMenuLabel(svc), Disabled: !svc.Has("dns-snapshot") && !svc.Has("dns-flush"), Do: func() { w.openDNS(svc) }},
 		}},
-		{Label: "Route Table...", Do: func() { w.openRoutes(svc) }},
-		{Label: "Active Connections...", Do: func() { w.openConnections(svc) }},
-		{Label: "Hosts File...", Do: func() { w.openHostsFile(svc) }},
+		{Label: "Route Table...", Disabled: !svc.Has("route-snapshot"), Do: func() { w.openRoutes(svc) }},
+		{Label: "Active Connections...", Disabled: !svc.Has("socket-snapshot"), Do: func() { w.openConnections(svc) }},
+		{Label: "Hosts File...", Disabled: !svc.Has("hosts-snapshot"), Do: func() { w.openHostsFile(svc) }},
 		{Label: "Local Interfaces...", Disabled: !svc.Has("if-snapshot"), Do: func() { w.openInterfaces(svc) }},
 		{Label: "Network Event Log...", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
 	}
@@ -736,6 +736,7 @@ func (w *window) elevateSensor() {
 	w.status = "requesting elevation..."
 	if err := w.local.Elevate(); err != nil {
 		w.status = "elevation failed: " + err.Error()
+		w.app.Toast("Elevation failed: " + err.Error())
 	}
 }
 
