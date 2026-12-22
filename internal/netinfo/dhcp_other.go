@@ -1,4 +1,4 @@
-//go:build !windows && !freebsd
+//go:build !windows && !freebsd && !linux && !darwin
 
 package netinfo
 
@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// ListenDHCP is not implemented on this platform (Windows and FreeBSD only).
+// ListenDHCP is not implemented on this platform.
 func ListenDHCP(_ context.Context, _ chan<- DHCPEvent) error {
 	return fmt.Errorf("passive DHCP capture is not supported on this platform")
 }

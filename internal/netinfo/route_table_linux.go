@@ -7,14 +7,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
 )
 
 // ReadRouteTable returns the IPv4 routing table from /proc/net/route.
-// Entries with the RTF_UP flag clear are skipped. Deletion is not supported
-// on Linux (see DeleteRouteEntry).
+// Entries with the RTF_UP flag clear are skipped.
 func ReadRouteTable() []RouteEntry {
 	f, err := os.Open("/proc/net/route")
 	if err != nil {
@@ -81,7 +81,36 @@ func decodeHexIPLE(s string) (string, error) {
 	return fmt.Sprintf("%d.%d.%d.%d", b[3], b[2], b[1], b[0]), nil
 }
 
-// DeleteRouteEntry is not supported on Linux. Use 'ip route del' manually.
-func DeleteRouteEntry(_ string) error {
-	return errors.New("route deletion is not supported on this platform")
+// parseRouteTarget decodes a "dest|mask|gateway" target (the format the
+// Windows backend uses) into an IPv4 destination, prefix length and gateway.
+// A 0.0.0.0 gateway yields a nil gateway.
+func parseRouteTarget(target string) (dst net.IP, prefix int, gw net.IP, err error) {
+	parts := strings.SplitN(target, "|", 3)
+	if len(parts) != 3 {
+		return nil, 0, nil, fmt.Errorf("invalid route target %q (expected dest|mask|gateway)", target)
+	}
+	dst = net.ParseIP(parts[0]).To4()
+	mask := net.ParseIP(parts[1]).To4()
+	gw = net.ParseIP(parts[2]).To4()
+	if dst == nil || mask == nil || gw == nil {
+		return nil, 0, nil, fmt.Errorf("invalid IP in route target %q", target)
+	}
+	ones, bits := net.IPMask(mask).Size()
+	if bits == 0 {
+		return nil, 0, nil, errors.New("non-contiguous netmask in route target")
+	}
+	if gw.Equal(net.IPv4zero) {
+		gw = nil
+	}
+	return dst, ones, gw, nil
+}
+
+// DeleteRouteEntry removes an IPv4 route from the main table with
+// RTM_DELROUTE. target is "dest|mask|gateway". Requires CAP_NET_ADMIN.
+func DeleteRouteEntry(target string) error {
+	dst, prefix, gw, err := parseRouteTarget(target)
+	if err != nil {
+		return err
+	}
+	return nlTransact(buildDelRoute(dst, prefix, gw, nlSeq.Add(1)))
 }

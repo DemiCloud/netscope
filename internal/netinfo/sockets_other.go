@@ -1,4 +1,4 @@
-//go:build !windows && !linux && !freebsd
+//go:build !windows && !linux && !freebsd && !darwin
 
 package netinfo
 

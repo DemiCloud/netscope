@@ -1,4 +1,4 @@
-//go:build freebsd
+//go:build freebsd || darwin
 
 package netinfo
 
@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
 	"unsafe"
 
 	"golang.org/x/net/bpf"
@@ -40,9 +39,9 @@ func ioctlInt(fd int, req uint, v int) error {
 // 500 ms so callers can poll for cancellation. Only Ethernet (DLT_EN10MB)
 // interfaces are accepted.
 func OpenBPF(ifname string, prog []bpf.RawInstruction, promisc bool) (*BPFConn, error) {
-	f, err := os.OpenFile("/dev/bpf", os.O_RDWR, 0)
+	f, err := openBPFDevice()
 	if err != nil {
-		return nil, fmt.Errorf("open /dev/bpf: %w", err)
+		return nil, err
 	}
 	fd := int(f.Fd())
 	fail := func(what string, err error) (*BPFConn, error) {
@@ -71,7 +70,8 @@ func OpenBPF(ifname string, prog []bpf.RawInstruction, promisc bool) (*BPFConn, 
 	if err := ioctlInt(fd, unix.BIOCSHDRCMPLT, 1); err != nil {
 		return fail("BIOCSHDRCMPLT", err)
 	}
-	tv := unix.Timeval{Usec: int64(500 * time.Millisecond / time.Microsecond)}
+	var tv unix.Timeval // Usec is int32 on macOS, int64 on FreeBSD/amd64
+	tv.Usec = 500000    // 500 ms
 	if err := ioctlPtr(fd, unix.BIOCSRTIMEOUT, unsafe.Pointer(&tv)); err != nil {
 		return fail("BIOCSRTIMEOUT", err)
 	}
@@ -106,8 +106,7 @@ func (c *BPFConn) ReadFrame() ([]byte, error) {
 		if err != nil && !errors.Is(err, io.EOF) { // a timed-out read returns 0 bytes
 			return nil, err
 		}
-		const tvSize, word = int(unsafe.Sizeof(unix.Timeval{})), int(unsafe.Sizeof(uintptr(0)))
-		c.queued = bpfRecords(c.buf[:n], tvSize, word)
+		c.queued = bpfRecords(c.buf[:n], bpfTimevalSize, bpfWordSize)
 		if len(c.queued) == 0 {
 			return nil, nil
 		}
