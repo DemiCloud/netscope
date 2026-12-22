@@ -29,7 +29,11 @@ func arpCells(e netinfo.ARPResult) []string {
 			vendor = v
 		}
 	}
-	return []string{e.IP, e.MAC, vendor, e.Type, ifStr(e.IfIndex)}
+	ifc := e.Interface
+	if ifc == "" {
+		ifc = ifStr(e.IfIndex)
+	}
+	return []string{e.IP, e.MAC, vendor, e.Type, ifc}
 }
 
 func dnsCells(e netinfo.DNSCacheEntry) []string { return []string{e.Name, e.Type} }
@@ -130,7 +134,7 @@ func (w *window) openARP(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.ARPResult]{
 		Key: "arp", Title: "ARP Cache", Size: ui.Size{W: 720, H: 460},
 		Cols: []ui.Column{{Title: "IP Address", Width: 140}, {Title: "MAC Address", Width: 150},
-			{Title: "Vendor", Width: 200}, {Title: "Type", Width: 80}, {Title: "Interface", Width: 80}},
+			{Title: "Vendor", Width: 200}, {Title: "Type", Width: 80}, {Title: "Interface", Width: 110}},
 		Cells: arpCells, Empty: "The ARP cache is empty.",
 		Request: (*Service).ARPSnapshot,
 		Entry: func(m *scan.ServiceMsg) (netinfo.ARPResult, bool) {
@@ -250,7 +254,7 @@ func (w *window) openRoutes(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.RouteEntry]{
 		Key: "routes", Title: "Route Table", Size: ui.Size{W: 820, H: 460},
 		Cols: []ui.Column{{Title: "Destination", Width: 160}, {Title: "Gateway", Width: 140},
-			{Title: "Interface", Width: 80, Align: ui.AlignRight}, {Title: "Metric", Width: 80, Align: ui.AlignRight},
+			{Title: "Interface", Width: 110}, {Title: "Metric", Width: 80, Align: ui.AlignRight},
 			{Title: "Protocol", Width: 100}, {Title: "Type", Width: 100}},
 		Cells: routeCells, Empty: "The route table is empty.",
 		Request: (*Service).RouteSnapshot,
@@ -284,7 +288,7 @@ func (w *window) openRoutes(svc *Service) {
 func (w *window) openConnections(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.SocketEntry]{
 		Key: "connections", Title: "Active Connections", Size: ui.Size{W: 900, H: 500},
-		Cols: []ui.Column{{Title: "Proto", Width: 60}, {Title: "Local", Width: 200}, {Title: "Remote", Width: 200},
+		Cols: []ui.Column{{Title: "Proto", Width: 80}, {Title: "Local", Width: 200}, {Title: "Remote", Width: 200},
 			{Title: "State", Width: 110}, {Title: "PID", Width: 70, Align: ui.AlignRight}, {Title: "Process", Width: 200}},
 		Cells: connCells, Empty: "No connections.",
 		Request: (*Service).SocketSnapshot,
@@ -388,7 +392,7 @@ func hostsAddDialog(d *SnapshotDialog[netinfo.HostsEntry]) {
 func (w *window) openEventLog(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.EventLogEntry]{
 		Key: "eventlog", Title: "Network Event Log", Size: ui.Size{W: 980, H: 500},
-		Cols: []ui.Column{{Title: "Time", Width: 150}, {Title: "Source", Width: 180}, {Title: "Event ID", Width: 80, Align: ui.AlignRight},
+		Cols: []ui.Column{{Title: "Time", Width: 150}, {Title: "Source", Width: 180}, {Title: "Event ID", Width: 100, Align: ui.AlignRight},
 			{Title: "Level", Width: 90}, {Title: "Summary", Width: 440}},
 		Cells: eventCells, Empty: "No network events found in the last 24 hours.",
 		Request: (*Service).EventLogSnapshot,
