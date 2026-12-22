@@ -16,6 +16,15 @@ import (
 // ReadRouteTable returns the IPv4 routing table from /proc/net/route.
 // Entries with the RTF_UP flag clear are skipped.
 func ReadRouteTable() []RouteEntry {
+	if out, err := dumpRoutes(); err == nil && len(out) > 0 {
+		return out
+	}
+	return readProcRoutes()
+}
+
+// readProcRoutes is the fallback when netlink is unavailable; /proc/net/route
+// carries no protocol column.
+func readProcRoutes() []RouteEntry {
 	f, err := os.Open("/proc/net/route")
 	if err != nil {
 		return nil

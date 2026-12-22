@@ -45,9 +45,13 @@ func routeDestCIDR(e netinfo.RouteEntry) string {
 }
 
 func routeCells(e netinfo.RouteEntry) []string {
+	ifc := e.Interface
+	if ifc == "" {
+		ifc = strconv.FormatUint(uint64(e.IfIndex), 10)
+	}
 	return []string{
 		routeDestCIDR(e), e.Gateway,
-		strconv.FormatUint(uint64(e.IfIndex), 10), strconv.FormatUint(uint64(e.Metric), 10),
+		ifc, strconv.FormatUint(uint64(e.Metric), 10),
 		e.Protocol, e.Type,
 	}
 }

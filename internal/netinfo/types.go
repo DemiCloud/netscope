@@ -17,19 +17,20 @@ type DNSCacheEntry struct {
 
 // RouteEntry carries a single IPv4 routing-table entry.
 type RouteEntry struct {
-	Dest     string `json:"dest"`
-	Mask     string `json:"mask"`
-	Gateway  string `json:"gateway"`
-	IfIndex  uint32 `json:"if_index,omitempty"`
-	Metric   uint32 `json:"metric,omitempty"`
-	Protocol string `json:"protocol,omitempty"`
-	Type     string `json:"type,omitempty"`
-	Policy   uint32 `json:"policy,omitempty"`
+	Dest      string `json:"dest"`
+	Mask      string `json:"mask"`
+	Gateway   string `json:"gateway"`
+	IfIndex   uint32 `json:"if_index,omitempty"`
+	Interface string `json:"interface,omitempty"` // interface name when the OS backend can resolve it
+	Metric    uint32 `json:"metric,omitempty"`
+	Protocol  string `json:"protocol,omitempty"`
+	Type      string `json:"type,omitempty"`
+	Policy    uint32 `json:"policy,omitempty"`
 }
 
 // SocketEntry carries a single TCP or UDP socket entry.
 type SocketEntry struct {
-	Proto      string `json:"proto"`               // TCP, TCP6, UDP, UDP6
+	Proto      string `json:"proto"` // TCP, TCP6, UDP, UDP6
 	LocalAddr  string `json:"local_addr"`
 	LocalPort  uint16 `json:"local_port"`
 	RemoteAddr string `json:"remote_addr,omitempty"`
@@ -48,8 +49,8 @@ type HostsEntry struct {
 
 // EventLogEntry carries a single Windows Event Log entry for network-related events.
 type EventLogEntry struct {
-	Time    string `json:"time"`    // RFC 3339 timestamp
-	Source  string `json:"source"`  // provider / source name
+	Time    string `json:"time"`   // RFC 3339 timestamp
+	Source  string `json:"source"` // provider / source name
 	EventID uint32 `json:"event_id"`
 	Log     string `json:"log"`     // "System", "Security", etc.
 	Level   string `json:"level"`   // "Information", "Warning", "Error", "Critical"
