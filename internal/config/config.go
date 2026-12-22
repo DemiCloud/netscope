@@ -34,11 +34,14 @@ type Config struct {
 	DefaultMode string `toml:"default_mode"`
 
 	// Sensors are the saved remote sensors shown in the GUI sensor picker.
-	// They hold no secrets: authentication is left to the system ssh client.
+	// They hold no secrets: SSH authentication is left to the system ssh client
+	// and a TLS sensor is identified by its public-key pin; the client private
+	// key lives in its own 0600 file.
 	Sensors []SensorConfig `toml:"sensors"`
 }
 
-// SensorConfig describes one remote sensor reached over SSH.
+// SensorConfig describes one remote sensor, reached over SSH or direct
+// mutual TLS (exactly one of SSH and TLS is set).
 type SensorConfig struct {
 	Name string `toml:"name"`
 	// SSH is "host", "user@host" or "ssh://user@host:port".
@@ -47,6 +50,12 @@ type SensorConfig struct {
 	RemoteCommand string `toml:"remote_command,omitempty"`
 	// RemoteSocket overrides the sensor's daemon socket path.
 	RemoteSocket string `toml:"remote_socket,omitempty"`
+	// TLS is the host:port of the sensor's mutual-TLS listener.
+	TLS string `toml:"tls,omitempty"`
+	// Pin is the sensor's SPKI SHA-256 (hex), set when pairing.
+	Pin string `toml:"pin,omitempty"`
+	// Socks is an optional SOCKS5 proxy (host:port) to reach a TLS sensor.
+	Socks string `toml:"socks,omitempty"`
 }
 
 // ScanConfig holds all tunable scan parameters.
