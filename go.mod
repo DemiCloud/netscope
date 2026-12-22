@@ -15,8 +15,13 @@ require (
 )
 
 require (
+	github.com/ebitengine/purego v0.11.3 // indirect
+	github.com/gdamore/encoding v1.0.1 // indirect
+	github.com/gdamore/tcell/v2 v2.13.10 // indirect
+	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/jezek/xgb v1.3.1 // indirect
 	golang.org/x/image v0.49.0 // indirect
+	golang.org/x/term v0.41.0 // indirect
 )
 
 require (
