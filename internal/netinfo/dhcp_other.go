@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !freebsd
 
 package netinfo
 
@@ -7,11 +7,7 @@ import (
 	"fmt"
 )
 
-// DHCPEvent is the minimal stub used on non-Windows platforms.
-// Passive DHCP capture (SIO_RCVALL) is Windows-only.
-type DHCPEvent struct{}
-
-// ListenDHCP is not implemented on non-Windows platforms.
+// ListenDHCP is not implemented on this platform (Windows and FreeBSD only).
 func ListenDHCP(_ context.Context, _ chan<- DHCPEvent) error {
 	return fmt.Errorf("passive DHCP capture is not supported on this platform")
 }
