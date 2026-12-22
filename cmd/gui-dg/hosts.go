@@ -57,8 +57,11 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 	conn := func(label, proto string, ports ...int) ui.MenuItem {
 		return ui.MenuItem{Label: label, Disabled: !hasPort(r, ports...), Do: func() { w.connect(ip, proto) }}
 	}
-	// TODO: View details, Port Scan and Flush ARP (need dialogs).
+	// TODO: host and service detail dialogs.
 	open := []ui.MenuItem{
+		{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, ip) }},
+		{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, ip) }},
+		{Separator: true},
 		{Label: "Connect", Disabled: !r.Alive, Sub: []ui.MenuItem{
 			conn("HTTP", "http", 80, 8080, 8000, 8008),
 			conn("HTTPS", "https", 443, 8443),
@@ -119,4 +122,12 @@ func (w *window) connect(ip, proto string) {
 	if err != nil {
 		w.app.Toast("Connect failed: " + err.Error())
 	}
+}
+
+// selectedIP is the IP of the first selected host row, or "".
+func (w *window) selectedIP() string {
+	if rows := w.selectedHosts(-1); len(rows) > 0 {
+		return rows[0].IP.String()
+	}
+	return ""
 }

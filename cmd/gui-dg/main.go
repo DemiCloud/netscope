@@ -44,6 +44,7 @@ type window struct {
 	pages  []*page
 
 	dlgs     map[string]snapDialog // open snapshot dialogs by key
+	work     map[*Service]*workState // background work per sensor
 	dlgState map[string]string     // persisted dialog layouts and sizes ("dlg:*", "dlgsize:*")
 
 	find     ui.Field
@@ -314,6 +315,7 @@ func (w *window) flushHosts() {
 func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	now := time.Now()
 	w.routeDialogs(inst, &m)
+	w.workStateFor(inst).apply(&m, now)
 	if inst == w.local {
 		w.onOUI(&m)
 	}
@@ -508,7 +510,7 @@ func (w *window) menus() []ui.Menu {
 func (w *window) toolsMenu() []ui.MenuItem {
 	items := []ui.MenuItem{
 		{Label: "Hosts...", Disabled: true},
-		{Label: "Services...", Disabled: true},
+				{Label: "Services...", Disabled: true},
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},
 		{Separator: true},
@@ -520,9 +522,9 @@ func (w *window) toolsMenu() []ui.MenuItem {
 	}
 	return append(items,
 		ui.MenuItem{Separator: true},
-		ui.MenuItem{Label: "Probe...", Disabled: true},
-		ui.MenuItem{Label: "Port Scan...", Disabled: true},
-		ui.MenuItem{Label: "Background Workers...", Disabled: true},
+		ui.MenuItem{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, w.selectedIP()) }},
+		ui.MenuItem{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, w.selectedIP()) }},
+		ui.MenuItem{Label: "Background Workers...", Do: func() { w.openWorkers(w.svc) }},
 	)
 }
 
