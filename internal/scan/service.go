@@ -111,6 +111,17 @@ type ServiceMsg struct {
 	Arch               string   `json:"arch,omitempty"`
 	Capabilities       []string `json:"capabilities,omitempty"`
 	HostChangesAllowed bool     `json:"host_changes_allowed,omitempty"`
+	// SyncBegin / SyncEnd bracket the retained-state replay a daemon sends on
+	// attach; live messages follow SyncEnd. A client clears its replayed
+	// tables on SyncBegin.
+	SyncBegin bool `json:"sync_begin,omitempty"`
+	SyncEnd   bool `json:"sync_end,omitempty"`
+	// Ping is a daemon keepalive; the client answers with a "pong" command.
+	Ping bool `json:"ping,omitempty"`
+	// Detached tells the client why the daemon is ending its attachment
+	// (for example another client took over). The client must not reconnect
+	// automatically.
+	Detached string `json:"detached,omitempty"`
 	// Result carries a single scanned host; ScanID identifies the scan.
 	Result   *Result      `json:"result,omitempty"`
 	// Done marks end of a scan; Stats is populated; ScanID identifies the scan.
