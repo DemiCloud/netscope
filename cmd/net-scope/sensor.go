@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/demicloud/net-scope/internal/sensor"
@@ -17,6 +18,7 @@ usage: net-scope sensor serve [--config FILE] [--socket PATH]
        net-scope sensor attach [--socket PATH]
        net-scope sensor pair [--config FILE] [--host HOST]
        net-scope sensor clients [--config FILE] [revoke NAME|PIN]
+       net-scope sensor install [--config FILE] | uninstall   (Windows service)
 `
 
 // runSensor implements `net-scope sensor serve|attach` and returns the exit code.
@@ -39,16 +41,27 @@ func runSensor(args []string) int {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
 			return 1
 		}
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
-		err = sensor.Serve(ctx, sensor.ServeOptions{
-			Socket:     *socket,
-			Config:     cfg,
-			AppVersion: version,
-			Logf: func(f string, a ...any) {
-				fmt.Fprintf(os.Stderr, "net-scope sensor: "+f+"\n", a...)
-			},
+		serve := func(ctx context.Context) error {
+			return sensor.Serve(ctx, sensor.ServeOptions{
+				Socket:     *socket,
+				Config:     cfg,
+				AppVersion: version,
+				Logf: func(f string, a ...any) {
+					fmt.Fprintf(os.Stderr, "net-scope sensor: "+f+"\n", a...)
+				},
+			})
+		}
+		isSvc, err := sensor.RunAsService(func(stop <-chan struct{}) error {
+			c, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			go func() { <-stop; cancel() }()
+			return serve(c)
 		})
+		if !isSvc && err == nil {
+			err = serve(ctx)
+		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
 			return 1
@@ -59,6 +72,26 @@ func runSensor(args []string) int {
 			return 2
 		}
 		if err := sensor.Attach(*socket, os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "sensor:", err)
+			return 1
+		}
+		return 0
+	case "install":
+		cfgPath := fs.String("config", "", "daemon config file")
+		if fs.Parse(args[1:]) != nil {
+			return 2
+		}
+		exe, err := os.Executable()
+		if err == nil {
+			err = sensor.InstallService(exe, *cfgPath)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "sensor:", err)
+			return 1
+		}
+		return 0
+	case "uninstall":
+		if err := sensor.RemoveService(); err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
 			return 1
 		}
