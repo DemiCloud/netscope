@@ -9,11 +9,11 @@ import (
 
 func (w *window) newHostsTable() *ui.Table {
 	t := &ui.Table{Columns: hostCols, Placeholder: "No hosts yet. Enter a target and press Scan."}
-	t.Len = func() int { return len(w.hosts) }
-	t.Cell = func(r, c int) string { return hostCell(w.hosts[r], c) }
-	t.Key = func(r int) string { return w.hosts[r].IP.String() }
-	t.Style = func(r, c int) ui.CellStyle { return hostStyle(w.hosts[r], c) }
-	t.Less = func(c, a, b int) bool { return hostLess(c, w.hosts[a], w.hosts[b]) }
+	t.Len = func() int { return len(w.shown()) }
+	t.Cell = func(r, c int) string { return hostCell(w.shown()[r], c) }
+	t.Key = func(r int) string { return w.shown()[r].IP.String() }
+	t.Style = func(r, c int) ui.CellStyle { return hostStyle(w.shown()[r], c) }
+	t.Less = func(c, a, b int) bool { return hostLess(c, w.shown()[a], w.shown()[b]) }
 	t.OnMenu = w.hostMenu
 	return t
 }
@@ -21,7 +21,7 @@ func (w *window) newHostsTable() *ui.Table {
 // selectedHosts are the results of the selected rows, or of the row under
 // the right click when it is not part of the selection.
 func (w *window) selectedHosts(row int) []scan.Result {
-	return pickRows(w.hosts, w.hostsTable.Selected(), row)
+	return pickRows(w.shown(), w.hostsTable.Selected(), row)
 }
 
 func hasPort(r scan.Result, ports ...int) bool {
@@ -36,7 +36,7 @@ func hasPort(r scan.Result, ports ...int) bool {
 }
 
 func (w *window) hostMenu(row int) []ui.MenuItem {
-	if row < 0 || row >= len(w.hosts) {
+	if row < 0 || row >= len(w.shown()) {
 		return nil
 	}
 	sel := w.selectedHosts(row)

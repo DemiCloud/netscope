@@ -52,6 +52,10 @@ type window struct {
 
 	hosts          []scan.Result
 	byIP           map[string]int
+	view           []scan.Result // hosts shown when activeOnly is on
+	activeOnly     bool
+	proxyOn        bool // session-only; seeded from the configured proxy
+	preset         ui.Combo
 	hostsDirty     bool
 	hostsAppended  bool
 	hostsTable     *ui.Table
@@ -93,6 +97,8 @@ func Run(version, target string) {
 	w := &window{version: version, byIP: map[string]int{}, status: "starting sensor service..."}
 	cfg, cfgPath, _ := config.Load()
 	w.cfg = cfg
+	w.proxyOn = cfg.Scan.SOCKSProxy != ""
+	w.preset = ui.Combo{Items: presetLabels, Selected: presetIndex(cfg.Scan.ThrottlePreset), OnChange: w.setPreset}
 	stateDir := ""
 	if cfgPath != "" {
 		stateDir = filepath.Dir(cfgPath)
@@ -260,6 +266,10 @@ func (w *window) flush() {
 }
 
 func (w *window) flushHosts() {
+	if w.activeOnly && (w.hostsDirty || w.hostsAppended) {
+		w.rebuildView()
+		w.hostsDirty, w.hostsAppended = true, false
+	}
 	switch {
 	case w.hostsDirty:
 		w.hostsTable.Refresh()
@@ -367,9 +377,17 @@ func (w *window) startScan() {
 		return
 	}
 	cfg, _, _ := config.Load()
+	if !w.proxyOn {
+		cfg.Scan.SOCKSProxy = ""
+	} else if cfg.Scan.SOCKSProxy == "" {
+		w.status = "Proxy Mode needs a SOCKS5 proxy address (Options)"
+		return
+	}
+	cfg.Scan.ThrottlePreset = presetValues[max(w.preset.Selected, 0)]
 	w.cfg = cfg
 	w.scanID++
 	w.hosts, w.byIP = nil, map[string]int{}
+	w.rebuildView()
 	w.hostsTable.Refresh()
 	if !w.svc.Scan(t, cfg.ToScanConfig(), w.scanID) {
 		w.status = "sensor service not connected"
@@ -507,6 +525,69 @@ func (w *window) syncFilter() {
 	}
 }
 
+var (
+	presetLabels = []string{"Aggressive", "Balanced", "Polite"}
+	presetValues = []string{scan.ThrottleAggressive, scan.ThrottleBalanced, scan.ThrottlePolite}
+)
+
+func presetIndex(v string) int {
+	for i, p := range presetValues {
+		if p == v {
+			return i
+		}
+	}
+	return 1
+}
+
+// setPreset applies and persists the throttle preset, as the Win32 toolbar did.
+func (w *window) setPreset(i int) {
+	if i < 0 || i >= len(presetValues) {
+		return
+	}
+	cfg, path, _ := config.Load()
+	cfg.Scan.ThrottlePreset = presetValues[i]
+	w.cfg = cfg
+	if path != "" {
+		_ = config.SaveTo(cfg, path)
+	}
+}
+
+// detectSubnet fills the target with the local subnet; with several it asks.
+func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
+	subnets := netinfo.DetectLocalSubnets()
+	switch len(subnets) {
+	case 0:
+		w.status = "no private IPv4 interface detected"
+	case 1:
+		w.target.Text = subnets[0]
+	default:
+		c.OpenMenu(x, y+c.Px(30), subnets, func(i int) { w.target.Text = subnets[i] })
+	}
+}
+
+func (w *window) toggleActiveOnly() {
+	w.activeOnly = !w.activeOnly
+	w.rebuildView()
+	w.hostsTable.Refresh()
+}
+
+// shown is the host list behind the Scanner table.
+func (w *window) shown() []scan.Result {
+	if w.activeOnly {
+		return w.view
+	}
+	return w.hosts
+}
+
+func (w *window) rebuildView() {
+	w.view = w.view[:0]
+	for _, r := range w.hosts {
+		if r.Alive {
+			w.view = append(w.view, r)
+		}
+	}
+}
+
 // elevateSensor restarts the sensor with admin/root rights via the OS prompt.
 func (w *window) elevateSensor() {
 	w.status = "requesting elevation..."
@@ -539,16 +620,25 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.menu.Draw(c, rows[0])
 
 	bar := rows[1]
-	c.Field(&w.target, bar.X+c.Px(8), bar.Y+c.Px(6), c.Px(360))
+	by := bar.Y + c.Px(6)
+	c.Field(&w.target, bar.X+c.Px(8), by, c.Px(360))
 	x := bar.X + c.Px(376)
+	x += c.Button("\u27f2", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
 	if w.scanning {
-		c.Button("Stop", x, bar.Y+c.Px(6), 0, func() { w.svc.Stop(); w.scanning = false; w.status = "stopped" })
+		x += c.Button("Stop", x, by, 0, func() { w.svc.Stop(); w.scanning = false; w.status = "stopped" })
 	} else {
-		c.Button("Scan", x, bar.Y+c.Px(6), 0, w.startScan)
+		x += c.Button("Scan", x, by, 0, w.startScan)
 	}
+	x += c.Px(16)
+	x += c.Checkbox(x, by, w.activeOnly, "Active only", w.toggleActiveOnly) + c.Px(16)
+	w.preset.Draw(c, x, by, c.Px(110))
+	rx := bar.X + bar.W - c.Px(8)
 	if !w.svc.Elevated() {
-		c.Button("Elevate Sensor", bar.X+bar.W-c.Px(140), bar.Y+c.Px(6), 0, w.elevateSensor)
+		rx -= c.Px(130)
+		c.Button("Elevate Sensor", rx, by, 0, w.elevateSensor)
+		rx -= c.Px(16)
 	}
+	c.Checkbox(rx-c.Px(110), by, w.proxyOn, "Proxy Mode", func() { w.proxyOn = !w.proxyOn })
 
 	if w.findOpen {
 		fr := rows[2]
@@ -580,5 +670,5 @@ func (w *window) Event(e ui.Event) bool {
 		w.closeFind()
 		return true
 	}
-	return w.menu.Event(e) || w.tabs.Event(e)
+	return w.menu.Event(e) || w.preset.Event(e) || w.tabs.Event(e)
 }
