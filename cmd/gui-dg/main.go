@@ -54,7 +54,8 @@ type window struct {
 	byIP           map[string]int
 	view           []scan.Result // hosts shown when activeOnly is on
 	activeOnly     bool
-	proxyOn        bool // session-only; seeded from the configured proxy
+	proxyOn        bool   // session-only; seeded from the configured proxy
+	listener       string // passive listener state, left of the status bar
 	preset         ui.Combo
 	hostsDirty     bool
 	hostsAppended  bool
@@ -98,6 +99,10 @@ func Run(version, target string) {
 	cfg, cfgPath, _ := config.Load()
 	w.cfg = cfg
 	w.proxyOn = cfg.Scan.SOCKSProxy != ""
+	w.listener = "Listener starting\u2026"
+	if w.proxyOn {
+		w.listener = "Not listening (proxy mode)"
+	}
 	w.preset = ui.Combo{Items: presetLabels, Selected: presetIndex(cfg.Scan.ThrottlePreset), OnChange: w.setPreset}
 	stateDir := ""
 	if cfgPath != "" {
@@ -287,11 +292,20 @@ func (w *window) onMsg(m scan.ServiceMsg) {
 	switch {
 	case m.Ready:
 		w.status = "sensor ready"
-		if w.cfg.Scan.BroadcastListen != "" {
+		if w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
 		}
 		if dhcpSupported && w.svc.Elevated() {
 			w.svc.Send(scan.ServiceCmd{Cmd: "dhcp-start"})
+		}
+	case m.BcastReady:
+		switch {
+		case m.BcastErr != "":
+			w.listener = "Not listening \u2014 bind error: " + m.BcastErr
+		case dhcpSupported && w.svc.Elevated():
+			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP)"
+		default:
+			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD)"
 		}
 	case m.Done:
 		if m.ScanID != w.scanID {
@@ -565,6 +579,15 @@ func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
 	}
 }
 
+// toggleProxy flips session-only proxy mode. Multicast listeners are
+// link-local and not routable over SOCKS5, so they stop being advertised.
+func (w *window) toggleProxy() {
+	w.proxyOn = !w.proxyOn
+	if w.proxyOn {
+		w.listener = "Not listening (proxy mode)"
+	}
+}
+
 func (w *window) toggleActiveOnly() {
 	w.activeOnly = !w.activeOnly
 	w.rebuildView()
@@ -638,7 +661,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 		c.Button("Elevate Sensor", rx, by, 0, w.elevateSensor)
 		rx -= c.Px(16)
 	}
-	c.Checkbox(rx-c.Px(110), by, w.proxyOn, "Proxy Mode", func() { w.proxyOn = !w.proxyOn })
+	c.Checkbox(rx-c.Px(110), by, w.proxyOn, "Proxy Mode", w.toggleProxy)
 
 	if w.findOpen {
 		fr := rows[2]
@@ -653,6 +676,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.tabs.Draw(c, rows[3])
 
 	w.bar.Sections = []ui.StatusSection{
+		{Text: w.listener, Width: fitWidth(c, "Listening (mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP)")},
 		{Text: w.status},
 		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},

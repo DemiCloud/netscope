@@ -28,7 +28,7 @@ var (
 var hostCols = []ui.Column{
 	{Title: "●", Width: 40}, {Title: "IP Address", Width: 120}, {Title: "Hostname", Width: 170},
 	{Title: "MAC", Width: 140}, {Title: "Vendor", Width: 160}, {Title: "OS", Width: 110},
-	{Title: "Latency", Width: 70}, {Title: "Ports", Width: 140}, {Title: "Banners / SNMP", Width: 240},
+	{Title: "Latency", Width: 90, Align: ui.AlignRight}, {Title: "Ports", Width: 140}, {Title: "Banners / SNMP", Width: 240},
 	{Title: "Services", Width: 200},
 }
 
