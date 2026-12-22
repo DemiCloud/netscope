@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/demicloud/net-scope/internal/netinfo"
@@ -127,10 +128,13 @@ func (s *Service) start(elevated bool) error {
 		}
 		dec := json.NewDecoder(conn)
 		var msg scan.ServiceMsg
-		conn.SetDeadline(time.Now().Add(10 * time.Second))
-		if err := dec.Decode(&msg); err != nil {
+		// A timer, not conn deadlines: pipe-backed conns (ssh) have none.
+		hs := time.AfterFunc(10*time.Second, func() { conn.Close() })
+		err = dec.Decode(&msg)
+		hs.Stop()
+		if err != nil {
 			conn.Close()
-			down(errors.New("service handshake failed"))
+			down(connErr(conn, errors.New("service handshake failed")))
 			return
 		}
 		if err := checkReady(msg); err != nil {
@@ -138,7 +142,6 @@ func (s *Service) start(elevated bool) error {
 			down(err)
 			return
 		}
-		conn.SetDeadline(time.Time{})
 		s.mu.Lock()
 		if s.gen != gen {
 			s.mu.Unlock()
@@ -148,21 +151,82 @@ func (s *Service) start(elevated bool) error {
 		s.conn, s.enc, s.elevated, s.ready = conn, json.NewEncoder(conn), msg.Elevated, msg
 		s.mu.Unlock()
 		s.OnMsg(msg)
+
+		// Watchdog: once the sensor pings, silence for pingTimeout means the
+		// link is dead (a hung ssh session never errors by itself).
+		var lastSeen atomic.Int64
+		var pinged atomic.Bool
+		lastSeen.Store(time.Now().UnixNano())
+		stopWD := make(chan struct{})
+		go func() {
+			t := time.NewTicker(pingTimeout / 6)
+			defer t.Stop()
+			for {
+				select {
+				case <-stopWD:
+					return
+				case <-t.C:
+					if pinged.Load() && time.Since(time.Unix(0, lastSeen.Load())) > pingTimeout {
+						conn.Close()
+						return
+					}
+				}
+			}
+		}()
+
+		var detached string
 		for {
 			var m scan.ServiceMsg
 			if err := dec.Decode(&m); err != nil {
 				break
 			}
+			lastSeen.Store(time.Now().UnixNano())
+			if m.Ping {
+				pinged.Store(true)
+				s.Send(scan.ServiceCmd{Cmd: "pong"})
+				continue
+			}
+			if m.Detached != "" {
+				detached = m.Detached
+			}
 			s.OnMsg(m)
 		}
+		close(stopWD)
 		s.mu.Lock()
 		if s.gen == gen {
 			s.conn, s.enc = nil, nil
 		}
 		s.mu.Unlock()
-		down(nil)
+		conn.Close()
+		if detached != "" {
+			down(&DetachedError{Reason: detached})
+		} else {
+			down(connErr(conn, nil))
+		}
 	}()
 	return nil
+}
+
+// pingTimeout is how long a pinging sensor may stay silent before the
+// connection is considered dead (the sensor pings every 15s).
+const pingTimeout = 45 * time.Second
+
+// DetachedError reports that the sensor ended this attachment on purpose,
+// for example because another client took over. Callers must not reconnect
+// automatically.
+type DetachedError struct{ Reason string }
+
+func (e *DetachedError) Error() string { return "detached: " + e.Reason }
+
+// connErr returns the transport's own explanation (ssh stderr) when the conn
+// offers one, else fallback.
+func connErr(c net.Conn, fallback error) error {
+	if e, ok := c.(interface{ Err() error }); ok {
+		if err := e.Err(); err != nil {
+			return err
+		}
+	}
+	return fallback
 }
 
 func (s *Service) down(err error) {
