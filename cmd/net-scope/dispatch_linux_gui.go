@@ -30,6 +30,8 @@ func run() {
 	// ── explicit subcommand ──────────────────────────────────────────────────
 	if len(os.Args) >= 2 {
 		switch os.Args[1] {
+		case "sensor":
+			os.Exit(runSensor(os.Args[2:]))
 		case "cli":
 			os.Args = append(os.Args[:1], os.Args[2:]...)
 			runCLI()
