@@ -18,6 +18,7 @@ type snapDialog interface {
 	raise()
 	close()
 	route(m *scan.ServiceMsg)
+	service() *Service // the sensor this dialog is bound to
 }
 
 // FooterButton is an extra button in a snapshot dialog's footer.
@@ -55,7 +56,8 @@ type SnapshotDialog[T any] struct {
 
 	host *window
 	win  *ui.App
-	svc  *Service
+	svc  *Service // the sensor the dialog was opened from; never changes
+	reg  string   // key in window.dlgs
 
 	rows   []T
 	table  *ui.Table
@@ -71,13 +73,22 @@ type SnapshotDialog[T any] struct {
 	stop     func()
 }
 
-// openSnapshot opens the dialog, or raises the existing one of that kind.
-func openSnapshot[T any](w *window, spec SnapshotSpec[T]) {
-	if d, ok := w.dlgs[spec.Key]; ok {
+// dialogKey identifies a dialog kind on one sensor, so the same table can be
+// open for two hosts at once.
+func dialogKey(key string, svc *Service) string { return key + "@" + svc.Label }
+
+// dialogTitle names the host the dialog shows.
+func dialogTitle(title string, svc *Service) string { return title + " \u2014 " + svc.Label }
+
+// openSnapshot opens the dialog on svc, or raises the existing one of that
+// kind for that sensor.
+func openSnapshot[T any](w *window, svc *Service, spec SnapshotSpec[T]) {
+	reg := dialogKey(spec.Key, svc)
+	if d, ok := w.dlgs[reg]; ok {
 		d.raise()
 		return
 	}
-	d := &SnapshotDialog[T]{Spec: spec, host: w, svc: w.svc}
+	d := &SnapshotDialog[T]{Spec: spec, host: w, svc: svc, reg: reg}
 	d.table = &ui.Table{Columns: spec.Cols, Placeholder: spec.Empty}
 	d.table.Len = func() int { return len(d.rows) }
 	d.table.Cell = func(r, c int) string {
@@ -103,7 +114,7 @@ func openSnapshot[T any](w *window, spec SnapshotSpec[T]) {
 	d.size = size
 
 	win, err := w.app.NewWindow(ui.Config{
-		Title: spec.Title, Size: size, Root: d,
+		Title: dialogTitle(spec.Title, svc), Size: size, Root: d,
 		OnClose:  d.onClose,
 		OnShow:   func() { d.win.Focus(&d.filter) },
 		OnResize: func(s ui.Size) { d.size = s },
@@ -116,13 +127,14 @@ func openSnapshot[T any](w *window, spec SnapshotSpec[T]) {
 	if w.dlgs == nil {
 		w.dlgs = map[string]snapDialog{}
 	}
-	w.dlgs[spec.Key] = d
+	w.dlgs[reg] = d
 	d.stop = win.Every(33*time.Millisecond, d.tick)
 	d.refresh()
 }
 
-func (d *SnapshotDialog[T]) raise() { d.win.Raise() }
-func (d *SnapshotDialog[T]) close() { d.win.Quit() }
+func (d *SnapshotDialog[T]) raise()            { d.win.Raise() }
+func (d *SnapshotDialog[T]) service() *Service { return d.svc }
+func (d *SnapshotDialog[T]) close()            { d.win.Quit() }
 
 // onClose runs under the UI lock when the window is gone: stop streaming,
 // save layout and size, leave the registry.
@@ -139,7 +151,7 @@ func (d *SnapshotDialog[T]) onClose() {
 	if d.size.W > 0 {
 		d.host.dlgState["dlgsize:"+k] = fmt.Sprintf("%dx%d", d.size.W, d.size.H)
 	}
-	delete(d.host.dlgs, k)
+	delete(d.host.dlgs, d.reg)
 }
 
 // refresh restarts the stream; while one is running it is queued instead
@@ -237,10 +249,11 @@ func (d *SnapshotDialog[T]) CopyRow(v T) string {
 	return strings.Join(d.Spec.Cells(v), "\t")
 }
 
-// Confirm opens a modal yes/no question on this window.
+// Confirm opens a modal yes/no question on this window; the text names the
+// host the change applies to.
 func (d *SnapshotDialog[T]) Confirm(title, text, action string, danger bool, do func()) {
 	dlg := &ui.Dialog{
-		Title: title, Body: &msgBody{text: text},
+		Title: title, Body: &msgBody{text: text + "\n\nHost: " + d.svc.Label},
 		Right: []ui.DialogButton{
 			{Label: "Cancel", Cancel: true},
 			{Label: action, Default: !danger, Danger: danger, Do: do},
@@ -261,20 +274,33 @@ func (d *SnapshotDialog[T]) NeedService() bool {
 	if d.svc.Running() {
 		return true
 	}
-	d.Info("Sensor service", "The sensor service is not running.")
+	d.Info("Sensor service", "The sensor service on "+d.svc.Label+" is not running.")
 	return false
 }
 
-// NeedElevated additionally requires administrator rights.
-func (d *SnapshotDialog[T]) NeedElevated() bool {
+// NeedHostChange gates a host-changing action: the sensor must be connected,
+// allow host changes, and, when elevated is set, run with administrator rights.
+func (d *SnapshotDialog[T]) NeedHostChange(elevated bool) bool {
 	if !d.NeedService() {
 		return false
 	}
-	if !d.svc.Elevated() {
-		d.Info("Administrator rights", "This action needs administrator rights. Restart NetScope as administrator.")
+	if msg := hostChangeBlock(d.svc.Label, d.svc.HostChangesAllowed(), d.svc.Elevated(), elevated); msg != "" {
+		d.Info("Host changes", msg)
 		return false
 	}
 	return true
+}
+
+// hostChangeBlock explains why a host change on the sensor called label cannot
+// run, or returns "" when it can.
+func hostChangeBlock(label string, allowed, haveElevated, needElevated bool) string {
+	switch {
+	case !allowed:
+		return "Host changes are disabled on " + label + ". They can be enabled in that sensor's own configuration."
+	case needElevated && !haveElevated:
+		return "This action needs administrator rights on " + label + "."
+	}
+	return ""
 }
 
 // Send sends a write command; the refresh follows the CacheOp result.

@@ -105,10 +105,12 @@ func parseHostsAdd(ip, names string) (string, []string, error) {
 
 // --- window registry glue ---
 
-// routeDialogs hands a service message to every open dialog.
-func (w *window) routeDialogs(m *scan.ServiceMsg) {
+// routeDialogs hands a message from sensor inst to the open dialogs bound to it.
+func (w *window) routeDialogs(inst *Service, m *scan.ServiceMsg) {
 	for _, d := range w.dlgs {
-		d.route(m)
+		if d.service() == inst {
+			d.route(m)
+		}
 	}
 }
 
@@ -128,8 +130,8 @@ func rowItem[T any](d *SnapshotDialog[T], v T) ui.MenuItem {
 
 // --- the six dialogs ---
 
-func (w *window) openARP() {
-	openSnapshot(w, SnapshotSpec[netinfo.ARPResult]{
+func (w *window) openARP(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.ARPResult]{
 		Key: "arp", Title: "ARP Cache", Size: ui.Size{W: 720, H: 460},
 		Cols: []ui.Column{{Title: "IP Address", Width: 140}, {Title: "MAC Address", Width: 150},
 			{Title: "Vendor", Width: 200}, {Title: "Type", Width: 80}, {Title: "Interface", Width: 80}},
@@ -154,7 +156,7 @@ func (w *window) openARP() {
 				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
-					if d.NeedElevated() {
+					if d.NeedHostChange(true) {
 						d.Send(cmdARPDelete(e.IP))
 					}
 				}},
@@ -162,7 +164,7 @@ func (w *window) openARP() {
 		},
 		Footer: func(d *SnapshotDialog[netinfo.ARPResult]) []FooterButton {
 			return []FooterButton{{Label: "Clear All", Do: func() {
-				if !d.NeedElevated() {
+				if !d.NeedHostChange(true) {
 					return
 				}
 				d.Confirm("Clear ARP cache", "Clear all dynamic ARP entries? Static entries are kept.", "Clear All", true,
@@ -172,8 +174,8 @@ func (w *window) openARP() {
 	})
 }
 
-func (w *window) openDNS() {
-	openSnapshot(w, SnapshotSpec[netinfo.DNSCacheEntry]{
+func (w *window) openDNS(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.DNSCacheEntry]{
 		Key: "dns", Title: "DNS Cache", Size: ui.Size{W: 620, H: 460},
 		Cols:  []ui.Column{{Title: "Record Name", Width: 420}, {Title: "Type", Width: 80}},
 		Cells: dnsCells, Empty: "The DNS cache is empty.",
@@ -198,7 +200,7 @@ func (w *window) openDNS() {
 				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
-					if d.NeedService() {
+					if d.NeedHostChange(false) {
 						d.Send(cmdDNSDelete(e.Name))
 					}
 				}},
@@ -212,15 +214,15 @@ func (w *window) openDNS() {
 }
 
 func dnsClear(d *SnapshotDialog[netinfo.DNSCacheEntry]) {
-	if !d.NeedService() {
+	if !d.NeedHostChange(false) {
 		return
 	}
 	d.Confirm("Clear DNS cache", "Flush the entire DNS resolver cache?", "Clear All", true,
 		func() { d.Send(cmdDNSClear()) })
 }
 
-func (w *window) openRoutes() {
-	openSnapshot(w, SnapshotSpec[netinfo.RouteEntry]{
+func (w *window) openRoutes(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.RouteEntry]{
 		Key: "routes", Title: "Route Table", Size: ui.Size{W: 820, H: 460},
 		Cols: []ui.Column{{Title: "Destination", Width: 160}, {Title: "Gateway", Width: 140},
 			{Title: "Interface", Width: 80, Align: ui.AlignRight}, {Title: "Metric", Width: 80, Align: ui.AlignRight},
@@ -246,7 +248,7 @@ func (w *window) openRoutes() {
 				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Route", Do: func() {
-					if !d.NeedElevated() {
+					if !d.NeedHostChange(true) {
 						return
 					}
 					d.Confirm("Delete route", "Delete the route to "+routeDestCIDR(e)+" via "+e.Gateway+"?", "Delete", true,
@@ -257,8 +259,8 @@ func (w *window) openRoutes() {
 	})
 }
 
-func (w *window) openConnections() {
-	openSnapshot(w, SnapshotSpec[netinfo.SocketEntry]{
+func (w *window) openConnections(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.SocketEntry]{
 		Key: "connections", Title: "Active Connections", Size: ui.Size{W: 900, H: 500},
 		Cols: []ui.Column{{Title: "Proto", Width: 60}, {Title: "Local", Width: 200}, {Title: "Remote", Width: 200},
 			{Title: "State", Width: 110}, {Title: "PID", Width: 70, Align: ui.AlignRight}, {Title: "Process", Width: 200}},
@@ -286,8 +288,8 @@ func (w *window) openConnections() {
 	})
 }
 
-func (w *window) openHostsFile() {
-	openSnapshot(w, SnapshotSpec[netinfo.HostsEntry]{
+func (w *window) openHostsFile(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.HostsEntry]{
 		Key: "hostsfile", Title: "Hosts File", Size: ui.Size{W: 760, H: 460},
 		Cols:  []ui.Column{{Title: "IP Address", Width: 160}, {Title: "Hostnames", Width: 320}, {Title: "Comment", Width: 220}},
 		Cells: hostsCells, Empty: "The hosts file has no entries.",
@@ -311,7 +313,7 @@ func (w *window) openHostsFile() {
 				rowItem(d, e),
 				{Separator: true},
 				{Label: "Delete Entry", Do: func() {
-					if !d.NeedService() {
+					if !d.NeedHostChange(false) {
 						return
 					}
 					d.Confirm("Delete hosts entry", "Delete "+e.IP+" "+strings.Join(e.Hostnames, " ")+" from the hosts file?",
@@ -354,7 +356,7 @@ func (b *hostsAddBody) Draw(c *ui.Canvas, r ui.Rect) {
 func (b *hostsAddBody) Event(ui.Event) bool { return false }
 
 func hostsAddDialog(d *SnapshotDialog[netinfo.HostsEntry]) {
-	if !d.NeedService() {
+	if !d.NeedHostChange(false) {
 		return
 	}
 	body := &hostsAddBody{}
@@ -376,8 +378,8 @@ func hostsAddDialog(d *SnapshotDialog[netinfo.HostsEntry]) {
 	dlg.Open(d.Win())
 }
 
-func (w *window) openEventLog() {
-	openSnapshot(w, SnapshotSpec[netinfo.EventLogEntry]{
+func (w *window) openEventLog(svc *Service) {
+	openSnapshot(w, svc, SnapshotSpec[netinfo.EventLogEntry]{
 		Key: "eventlog", Title: "Network Event Log", Size: ui.Size{W: 980, H: 500},
 		Cols: []ui.Column{{Title: "Time", Width: 150}, {Title: "Source", Width: 180}, {Title: "Event ID", Width: 80, Align: ui.AlignRight},
 			{Title: "Level", Width: 90}, {Title: "Summary", Width: 440}},

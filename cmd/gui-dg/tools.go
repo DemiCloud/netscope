@@ -104,6 +104,7 @@ type wolBody struct {
 	result     string
 	isErr      bool
 	w          *window
+	svc        *Service // the sensor that sends the packet
 	focused    bool
 }
 
@@ -138,7 +139,7 @@ func (b *wolBody) send() {
 		return
 	}
 	b.result, b.isErr = "Sending...", false
-	if !b.w.svc.Send(scan.ServiceCmd{Cmd: "wake", WolMAC: mac, WolBroadcast: bcast}) {
+	if !b.svc.Send(scan.ServiceCmd{Cmd: "wake", WolMAC: mac, WolBroadcast: bcast}) {
 		b.result, b.isErr = "Error: sensor service not running.", true
 	}
 }
@@ -173,11 +174,11 @@ func (w *window) openWoL() {
 	if w.wol != nil {
 		return
 	}
-	b := &wolBody{w: w}
+	b := &wolBody{w: w, svc: w.svc}
 	b.mac.Text = w.selectedMAC()
 	b.bcast.Text = defaultBcast
 	b.mac.OnEnter, b.bcast.OnEnter = b.send, b.send
-	dlg := &ui.Dialog{Title: "Wake on LAN", Body: b, BodySize: ui.Size{W: 420, H: 170}}
+	dlg := &ui.Dialog{Title: dialogTitle("Wake on LAN", w.svc), Body: b, BodySize: ui.Size{W: 420, H: 170}}
 	dlg.Right = []ui.DialogButton{
 		{Label: "Close", Cancel: true, Do: func() { w.wol = nil }},
 		{Label: "Wake", Default: true, Keep: true, Do: b.send},

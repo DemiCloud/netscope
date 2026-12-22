@@ -42,8 +42,6 @@ func launchService(exe string, args []string, elevated bool) error {
 	return nil
 }
 
-const dhcpSupported = true
-
 func dhcpCells(e *netinfo.DHCPEvent) []string {
 	return []string{e.Time.Format("15:04:05"), e.Type.String(), e.ClientMAC, e.Hostname,
 		e.ClientIP, e.RequestedIP, e.OfferedIP, e.ServerIP}

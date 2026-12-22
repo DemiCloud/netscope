@@ -32,7 +32,8 @@ type page struct {
 
 type window struct {
 	app     *ui.App
-	svc     *Service
+	svc     *Service // the active sensor: scans, results and the status bar follow it
+	local   *Service // This Computer; the same object as svc unless a remote sensor is selected
 	version string
 	cfg     config.Config
 
@@ -67,6 +68,13 @@ type window struct {
 
 	wol *wolBody // the open Wake on LAN dialog, if any
 
+	// Interfaces of the active sensor (from if-snapshot); the scan target and
+	// the detect button come from these, never from this computer's own.
+	ifs        []netinfo.InterfaceEntry
+	ifLoading  bool
+	subnets    []string
+	autoTarget bool // the target field is still the sensor's detected subnet
+
 	scanning  bool
 	scanID    uint64
 	scanStart time.Time
@@ -74,18 +82,13 @@ type window struct {
 }
 
 // initialTarget picks the pre-filled scan target: the command line, then the
-// configured default, then the first detected local subnet.
+// configured default. Empty means the sensor's own subnet fills it once the
+// sensor reports its interfaces.
 func initialTarget(arg string, cfg config.Config) string {
 	if arg != "" {
 		return arg
 	}
-	if cfg.Scan.DefaultTarget != "" {
-		return cfg.Scan.DefaultTarget
-	}
-	if d := netinfo.DetectLocalSubnets(); len(d) > 0 {
-		return d[0]
-	}
-	return "192.168.1.0/24"
+	return cfg.Scan.DefaultTarget
 }
 
 // fitWidth is the logical width a status cell needs to show s whole.
@@ -112,6 +115,7 @@ func Run(version, target string) {
 	}
 
 	w.target.Text = initialTarget(target, cfg)
+	w.autoTarget = w.target.Text == ""
 	w.target.Placeholder = "Target (CIDR, range or host)"
 	w.target.OnEnter = w.startScan
 	w.find.Placeholder = "Find in table"
@@ -143,28 +147,39 @@ func Run(version, target string) {
 		}
 	})
 
-	w.svc = &Service{
-		OnMsg: func(m scan.ServiceMsg) { w.app.PostAll(func() { w.onMsg(m) }) },
-		OnDown: func(err error) {
-			w.app.Post(func() {
-				w.scanning = false
-				w.status = "sensor service offline"
-				if err != nil {
-					w.status += ": " + err.Error()
-				}
-			})
-		},
-	}
-	if err := w.svc.Start(); err != nil {
+	w.local = w.newService("This Computer", nil)
+	w.svc = w.local
+	if err := w.local.Start(); err != nil {
 		w.status = "service start failed: " + err.Error()
 	}
-	defer w.svc.Shutdown()
+	defer w.local.Shutdown()
 	w.app.Post(w.app.Show)
 	err := w.app.Run()
 	w.saveState(stateDir, state, &winState)
 	if err != nil {
 		fmt.Println("net-scope gui:", err)
 	}
+}
+
+// newService creates a sensor connection for this window. Its messages are
+// tagged with the instance so that dialogs opened from it stay bound to it.
+func (w *window) newService(label string, t Transport) *Service {
+	s := &Service{Label: label, Transport: t}
+	s.OnMsg = func(m scan.ServiceMsg) { w.app.PostAll(func() { w.onMsg(s, m) }) }
+	s.OnDown = func(err error) {
+		w.app.Post(func() {
+			if s != w.svc {
+				return
+			}
+			w.scanning = false
+			w.ifLoading = false
+			w.status = "sensor service offline"
+			if err != nil {
+				w.status += ": " + err.Error()
+			}
+		})
+	}
+	return s
 }
 
 // buildPages creates every tab and orders/restores them from saved state.
@@ -189,7 +204,7 @@ func (w *window) buildPages(state config.State) {
 	w.dhcp = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Type", Width: 90}, {Title: "Client MAC", Width: 140},
 		{Title: "Hostname", Width: 160}, {Title: "Client IP", Width: 120}, {Title: "Requested IP", Width: 120},
 		{Title: "Offered IP", Width: 120}, {Title: "Server IP", Width: 120}},
-		dhcpPlaceholder(), false)
+		dhcpPlaceholder(false), false)
 	w.network = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Source", Width: 90}, {Title: "IP", Width: 120},
 		{Title: "Name", Width: 220}, {Title: "Details", Width: 360}},
 		"No network events yet.", false)
@@ -241,11 +256,13 @@ func (w *window) buildPages(state config.State) {
 	}
 }
 
-func dhcpPlaceholder() string {
-	if dhcpSupported {
+// dhcpPlaceholder is the DHCP tab's empty text; has is whether the active
+// sensor offers DHCP capture.
+func dhcpPlaceholder(has bool) string {
+	if has {
 		return "No DHCP traffic captured (needs administrator rights)."
 	}
-	return "DHCP capture is available on Windows only."
+	return "DHCP capture is not available on this sensor."
 }
 
 // windowKey is the Layouts entry holding the window geometry as JSON.
@@ -293,23 +310,43 @@ func (w *window) flushHosts() {
 
 // --- service messages ---
 
-func (w *window) onMsg(m scan.ServiceMsg) {
+// onMsg handles one message from sensor inst. Dialogs bound to inst always see
+// it; the main window only follows the active sensor.
+func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	now := time.Now()
-	w.routeDialogs(&m)
+	w.routeDialogs(inst, &m)
+	if inst != w.svc {
+		return
+	}
 	switch {
 	case m.Ready:
 		w.status = "sensor ready"
+		w.menu.Menus = w.menus() // capability-gated items
+		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"))
 		if w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
 		}
-		if dhcpSupported && w.svc.Elevated() {
+		if w.svc.Has("dhcp") && w.svc.Elevated() {
 			w.svc.Send(scan.ServiceCmd{Cmd: "dhcp-start"})
+		}
+		w.requestInterfaces()
+	case m.IfEntry != nil:
+		w.ifs = append(w.ifs, *m.IfEntry)
+	case m.IfSnapDone:
+		w.ifLoading = false
+		w.subnets = netinfo.SubnetsFromInterfaces(w.ifs)
+		if w.autoTarget && strings.TrimSpace(w.target.Text) == "" {
+			if len(w.subnets) > 0 {
+				w.target.Text = w.subnets[0]
+			} else {
+				w.status = "no private IPv4 subnet found on the sensor; enter a target"
+			}
 		}
 	case m.BcastReady:
 		switch {
 		case m.BcastErr != "":
 			w.listener = "Not listening \u2014 bind error: " + m.BcastErr
-		case dhcpSupported && w.svc.Elevated():
+		case w.svc.Has("dhcp") && w.svc.Elevated():
 			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP)"
 		default:
 			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD)"
@@ -350,9 +387,7 @@ func (w *window) onMsg(m scan.ServiceMsg) {
 		v := m.WSDView
 		w.wsd.upsert(v.IP, []string{v.IP, v.Types, v.TransportURLs, v.Scopes, v.EndpointUUID}, now)
 	case m.DHCP != nil:
-		if c := dhcpCells(m.DHCP); c != nil {
-			w.dhcp.upsert("", c, now)
-		}
+		w.dhcp.upsert("", dhcpCells(m.DHCP), now)
 	case m.BcastSvc != nil:
 		s := m.BcastSvc
 		w.network.upsert("", []string{now.Format("15:04:05"), strings.ToUpper(s.Source), m.BcastIP, s.Name, s.Type}, now)
@@ -432,33 +467,54 @@ func (w *window) menus() []ui.Menu {
 		{Label: "Edit", Items: []ui.MenuItem{
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
 		}},
-		{Label: "Tools", Items: []ui.MenuItem{
-			{Label: "Hosts...", Disabled: true},
-			{Label: "Services...", Disabled: true},
-			{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
-			{Label: "Wake on LAN...", Do: w.openWoL},
-			{Separator: true},
-			{Label: "Cache", Sub: []ui.MenuItem{
-				{Label: "ARP Cache...", Do: w.openARP},
-				{Label: "Warm ARP Cache...", Disabled: true},
-				{Label: "DNS Cache...", Do: w.openDNS},
-			}},
-			{Label: "Route Table...", Do: w.openRoutes},
-			{Label: "Active Connections...", Do: w.openConnections},
-			{Label: "Hosts File...", Do: w.openHostsFile},
-			{Label: "Local Interfaces...", Disabled: true},
-			{Label: "Network Event Log...", Do: w.openEventLog},
-			{Separator: true},
-			{Label: "Probe...", Disabled: true},
-			{Label: "Port Scan...", Disabled: true},
-			{Label: "Background Workers...", Disabled: true},
-		}},
+		{Label: "Tools", Items: w.toolsMenu()},
 		{Label: "Help", Items: []ui.MenuItem{
 			{Label: "Help / FAQ...", Do: w.openFAQ},
 			{Separator: true},
 			{Label: "Version Info", Do: w.openVersion},
 			{Label: "About", Do: w.openAbout},
 		}},
+	}
+}
+
+// toolsMenu is the Tools menu. Sensor-independent items come first, then one
+// submenu per host whose state can be inspected or changed: This Computer
+// always, and the active sensor when it is a remote one.
+func (w *window) toolsMenu() []ui.MenuItem {
+	items := []ui.MenuItem{
+		{Label: "Hosts...", Disabled: true},
+		{Label: "Services...", Disabled: true},
+		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
+		{Label: "Wake on LAN...", Do: w.openWoL},
+		{Separator: true},
+		{Label: "This Computer", Sub: w.sensorMenu(w.local)},
+	}
+	if w.svc != w.local {
+		items = append(items, ui.MenuItem{Label: "Sensor: " + w.svc.Label, Sub: w.sensorMenu(w.svc)})
+	}
+	return append(items,
+		ui.MenuItem{Separator: true},
+		ui.MenuItem{Label: "Probe...", Disabled: true},
+		ui.MenuItem{Label: "Port Scan...", Disabled: true},
+		ui.MenuItem{Label: "Background Workers...", Disabled: true},
+	)
+}
+
+// hostMenu lists the dialogs that show one host's tables; each is bound to
+// svc, whatever sensor is active when it is used. Items the sensor lacks the
+// capability for are disabled.
+func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
+	return []ui.MenuItem{
+		{Label: "Cache", Sub: []ui.MenuItem{
+			{Label: "ARP Cache...", Do: func() { w.openARP(svc) }},
+			{Label: "Warm ARP Cache...", Disabled: true},
+			{Label: "DNS Cache...", Do: func() { w.openDNS(svc) }},
+		}},
+		{Label: "Route Table...", Do: func() { w.openRoutes(svc) }},
+		{Label: "Active Connections...", Do: func() { w.openConnections(svc) }},
+		{Label: "Hosts File...", Do: func() { w.openHostsFile(svc) }},
+		{Label: "Local Interfaces...", Disabled: true},
+		{Label: "Network Event Log...", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
 	}
 }
 
@@ -573,16 +629,28 @@ func (w *window) setPreset(i int) {
 	}
 }
 
-// detectSubnet fills the target with the local subnet; with several it asks.
+// requestInterfaces asks the active sensor for its interfaces; the scan
+// target is derived from the answer.
+func (w *window) requestInterfaces() {
+	if w.ifLoading {
+		return
+	}
+	w.ifs = nil
+	w.ifLoading = w.svc.Send(scan.ServiceCmd{Cmd: "if-snapshot"})
+}
+
+// detectSubnet fills the target with a subnet of the active sensor; with
+// several it asks. The list is refreshed for the next click.
 func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
-	subnets := netinfo.DetectLocalSubnets()
+	subnets := w.subnets
+	w.requestInterfaces()
 	switch len(subnets) {
 	case 0:
-		w.status = "no private IPv4 interface detected"
+		w.status = "no private IPv4 interface detected on the sensor"
 	case 1:
-		w.target.Text = subnets[0]
+		w.target.Text, w.autoTarget = subnets[0], false
 	default:
-		c.OpenMenu(x, y+c.Px(30), subnets, func(i int) { w.target.Text = subnets[i] })
+		c.OpenMenu(x, y+c.Px(30), subnets, func(i int) { w.target.Text, w.autoTarget = subnets[i], false })
 	}
 }
 
@@ -621,20 +689,30 @@ func (w *window) rebuildView() {
 // elevateSensor restarts the sensor with admin/root rights via the OS prompt.
 func (w *window) elevateSensor() {
 	w.status = "requesting elevation..."
-	if err := w.svc.Elevate(); err != nil {
+	if err := w.local.Elevate(); err != nil {
 		w.status = "elevation failed: " + err.Error()
 	}
 }
 
 // sensorText is the status-bar sensor state.
 func (w *window) sensorText() string {
-	switch {
-	case !w.svc.Running():
+	return sensorStatus(w.svc, w.svc == w.local)
+}
+
+// sensorStatus describes sensor s; local is whether it runs on this computer.
+func sensorStatus(s *Service, local bool) string {
+	if !s.Running() {
 		return "Sensor: starting"
-	case w.svc.Elevated():
-		return "Sensor: ready (Elevated)"
 	}
-	return "Sensor: ready (User)"
+	level := "User"
+	if s.Elevated() {
+		level = "Elevated"
+	}
+	if local {
+		return "Sensor: ready (" + level + ")"
+	}
+	info := s.Info()
+	return fmt.Sprintf("Sensor: %s (%s, %s)", s.Label, info.OS, strings.ToLower(level))
 }
 
 // --- drawing ---
@@ -663,7 +741,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	x += c.Checkbox(x, by, w.activeOnly, "Active only", w.toggleActiveOnly) + c.Px(16)
 	w.preset.Draw(c, x, by, c.Px(110))
 	rx := bar.X + bar.W - c.Px(8)
-	if !w.svc.Elevated() {
+	if w.svc == w.local && !w.local.Elevated() {
 		rx -= c.Px(130)
 		c.Button("Elevate Sensor", rx, by, 0, w.elevateSensor)
 		rx -= c.Px(16)

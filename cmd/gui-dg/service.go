@@ -4,6 +4,8 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
 	"os"
 	"strings"
 	"sync"
@@ -13,10 +15,53 @@ import (
 	"github.com/demicloud/net-scope/internal/scan"
 )
 
-// Service is the sensor-service IPC client: it spawns "net-scope service",
-// accepts its pinned-TLS connection and streams ServiceMsg values to OnMsg.
-// It has no GUI imports. OnMsg and OnDown run on the receive goroutine.
+// Transport opens the connection to a sensor. The protocol is the same over
+// every transport; only how the byte stream is established differs.
+type Transport interface {
+	// Open starts a connection attempt. It returns quickly with an error for
+	// an immediate failure (for example the sensor process cannot be started);
+	// otherwise wait blocks until the connection is up and returns it.
+	// elevated asks for a privileged sensor and is ignored by remote transports.
+	Open(elevated bool) (wait func() (net.Conn, error), err error)
+}
+
+// localTransport spawns "net-scope service" on this computer and accepts its
+// pinned-TLS connection on a loopback listener.
+type localTransport struct{}
+
+func (localTransport) Open(elevated bool) (func() (net.Conn, error), error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	tcpLn, tlsCfg, fingerprint, err := scan.NewServiceTLS()
+	if err != nil {
+		return nil, err
+	}
+	tlsLn := tls.NewListener(tcpLn, tlsCfg)
+	if err := launchService(exe, []string{"service", tcpLn.Addr().String(), fingerprint}, elevated); err != nil {
+		tlsLn.Close()
+		return nil, err
+	}
+	return func() (net.Conn, error) {
+		tcpLn.SetDeadline(time.Now().Add(60 * time.Second))
+		conn, err := tlsLn.Accept()
+		tlsLn.Close()
+		return conn, err
+	}, nil
+}
+
+// Service is the sensor-service IPC client: it connects through a Transport
+// (by default a local "net-scope service" subprocess) and streams ServiceMsg
+// values to OnMsg. It has no GUI imports. OnMsg and OnDown run on the receive
+// goroutine.
 type Service struct {
+	// Label names the sensor in dialog titles and the status bar
+	// ("This Computer", or the saved sensor's name).
+	Label string
+	// Transport opens the connection; nil means a local subprocess.
+	Transport Transport
+
 	OnMsg  func(scan.ServiceMsg)
 	OnDown func(err error)
 
@@ -24,10 +69,11 @@ type Service struct {
 	conn     interface{ Close() error }
 	enc      *json.Encoder
 	elevated bool
-	gen      int // bumped per start; messages from a replaced service are ignored
+	ready    scan.ServiceMsg // the handshake message of the live connection
+	gen      int             // bumped per start; messages from a replaced service are ignored
 }
 
-// Start spawns the service at user level.
+// Start connects at user level.
 func (s *Service) Start() error { return s.start(false) }
 
 // Elevate replaces the running service with an elevated one (UAC on Windows,
@@ -38,20 +84,26 @@ func (s *Service) Elevate() error {
 	return s.start(true)
 }
 
-// start spawns the service and returns once the listener is up; the handshake
-// completes in the background and OnMsg sees the Ready message.
+// checkReady validates the handshake message.
+func checkReady(m scan.ServiceMsg) error {
+	if !m.Ready {
+		return errors.New("service handshake failed")
+	}
+	if m.ProtoVersion != scan.ProtocolVersion {
+		return fmt.Errorf("sensor speaks protocol %d, this GUI speaks %d: update the older side", m.ProtoVersion, scan.ProtocolVersion)
+	}
+	return nil
+}
+
+// start opens the transport and returns once the attempt is under way; the
+// handshake completes in the background and OnMsg sees the Ready message.
 func (s *Service) start(elevated bool) error {
-	exe, err := os.Executable()
-	if err != nil {
-		return err
+	t := s.Transport
+	if t == nil {
+		t = localTransport{}
 	}
-	tcpLn, tlsCfg, fingerprint, err := scan.NewServiceTLS()
+	wait, err := t.Open(elevated)
 	if err != nil {
-		return err
-	}
-	tlsLn := tls.NewListener(tcpLn, tlsCfg)
-	if err := launchService(exe, []string{"service", tcpLn.Addr().String(), fingerprint}, elevated); err != nil {
-		tlsLn.Close()
 		return err
 	}
 	s.mu.Lock()
@@ -68,9 +120,7 @@ func (s *Service) start(elevated bool) error {
 	}
 
 	go func() {
-		tcpLn.SetDeadline(time.Now().Add(60 * time.Second))
-		conn, err := tlsLn.Accept()
-		tlsLn.Close()
+		conn, err := wait()
 		if err != nil {
 			down(err)
 			return
@@ -78,9 +128,14 @@ func (s *Service) start(elevated bool) error {
 		dec := json.NewDecoder(conn)
 		var msg scan.ServiceMsg
 		conn.SetDeadline(time.Now().Add(10 * time.Second))
-		if err := dec.Decode(&msg); err != nil || !msg.Ready {
+		if err := dec.Decode(&msg); err != nil {
 			conn.Close()
 			down(errors.New("service handshake failed"))
+			return
+		}
+		if err := checkReady(msg); err != nil {
+			conn.Close()
+			down(err)
 			return
 		}
 		conn.SetDeadline(time.Time{})
@@ -90,7 +145,7 @@ func (s *Service) start(elevated bool) error {
 			conn.Close()
 			return
 		}
-		s.conn, s.enc, s.elevated = conn, json.NewEncoder(conn), msg.Elevated
+		s.conn, s.enc, s.elevated, s.ready = conn, json.NewEncoder(conn), msg.Elevated, msg
 		s.mu.Unlock()
 		s.OnMsg(msg)
 		for {
@@ -121,6 +176,28 @@ func (s *Service) Running() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.enc != nil
+}
+
+// Has reports whether the connected sensor offers the capability. Features
+// are gated on this, never on the GUI's own OS.
+func (s *Service) Has(capability string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.enc != nil && contains(s.ready.Capabilities, capability)
+}
+
+// HostChangesAllowed reports whether the sensor accepts host-changing commands.
+func (s *Service) HostChangesAllowed() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.enc != nil && s.ready.HostChangesAllowed
+}
+
+// Info returns the handshake message of the live connection (zero if none).
+func (s *Service) Info() scan.ServiceMsg {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ready
 }
 
 // Elevated reports whether the service runs with admin/root rights.
@@ -184,6 +261,6 @@ func (s *Service) Shutdown() {
 	if s.conn != nil {
 		s.conn.Close()
 	}
-	s.conn, s.enc, s.elevated = nil, nil, false
+	s.conn, s.enc, s.elevated, s.ready = nil, nil, false, scan.ServiceMsg{}
 	s.mu.Unlock()
 }

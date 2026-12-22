@@ -45,9 +45,6 @@ func launchService(exe string, args []string, elevated bool) error {
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// dhcpSupported: passive DHCP capture is Windows-only.
-const dhcpSupported = false
-
 func dhcpCells(*netinfo.DHCPEvent) []string { return nil }
 
 func pingCmd(ip string, continuous bool) (string, []string) {
