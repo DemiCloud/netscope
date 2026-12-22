@@ -325,6 +325,9 @@ func main() {
 
 	ctx, cancel := context.WithCancel(sigCtx)
 
+	for _, m := range config.Migrate() {
+		fmt.Fprintln(os.Stderr, m)
+	}
 	scan.InitVendorDB(config.DataDir())
 
 	m := model{

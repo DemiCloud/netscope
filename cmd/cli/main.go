@@ -44,6 +44,9 @@ func init() {
 }
 
 func main() {
+	for _, m := range config.Migrate() {
+		fmt.Fprintln(os.Stderr, m)
+	}
 	scan.InitVendorDB(config.DataDir())
 
 	cfg, cfgPath, err := config.Load()

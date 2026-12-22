@@ -7,7 +7,6 @@
 package guiwin
 
 import (
-	"path/filepath"
 	"runtime"
 	"unsafe"
 
@@ -69,7 +68,7 @@ func Run(v, target string) {
 	}
 	noConfigFile = (cfgPath == "")
 	if cfgPath != "" {
-		stateDirPath = filepath.Dir(cfgPath)
+		stateDirPath = config.StateDir()
 		appState = config.LoadState(stateDirPath)
 	}
 

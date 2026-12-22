@@ -5,10 +5,10 @@ package guidg
 import (
 	"bytes"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"image/png"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -96,7 +96,7 @@ func fitWidth(c *ui.Canvas, s string) float64 {
 // Run opens the window and blocks until it closes.
 func Run(version, target string) {
 	w := &window{version: version, byIP: map[string]int{}, status: "starting sensor service..."}
-	cfg, cfgPath, _ := config.Load()
+	cfg, _, _ := config.Load()
 	w.cfg = cfg
 	w.proxyOn = cfg.Scan.SOCKSProxy != ""
 	w.listener = "Listener starting\u2026"
@@ -104,11 +104,12 @@ func Run(version, target string) {
 		w.listener = "Not listening (proxy mode)"
 	}
 	w.preset = ui.Combo{Items: presetLabels, Selected: presetIndex(cfg.Scan.ThrottlePreset), OnChange: w.setPreset}
-	stateDir := ""
-	if cfgPath != "" {
-		stateDir = filepath.Dir(cfgPath)
-	}
+	stateDir := config.StateDir() // state and window geometry are always saved
 	state := config.LoadState(stateDir)
+	var winState ui.WindowState
+	if s := state.Layouts[windowKey]; s != "" {
+		_ = json.Unmarshal([]byte(s), &winState)
+	}
 
 	w.target.Text = initialTarget(target, cfg)
 	w.target.Placeholder = "Target (CIDR, range or host)"
@@ -129,7 +130,7 @@ func Run(version, target string) {
 	w.menu.Menus = w.menus()
 
 	icon, _ := png.Decode(bytes.NewReader(iconPNG))
-	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, Root: w})
+	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w})
 	w.app.FollowSystem(ui.DarkTheme(), ui.LightTheme())
 
 	// At most one table refresh per frame, however many results arrived.
@@ -160,7 +161,7 @@ func Run(version, target string) {
 	defer w.svc.Shutdown()
 	w.app.Post(w.app.Show)
 	err := w.app.Run()
-	w.saveState(stateDir, state)
+	w.saveState(stateDir, state, &winState)
 	if err != nil {
 		fmt.Println("net-scope gui:", err)
 	}
@@ -247,7 +248,10 @@ func dhcpPlaceholder() string {
 	return "DHCP capture is available on Windows only."
 }
 
-func (w *window) saveState(dir string, state config.State) {
+// windowKey is the Layouts entry holding the window geometry as JSON.
+const windowKey = "window"
+
+func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 	state.TabOrder = state.TabOrder[:0]
 	state.Layouts = map[string]string{}
 	for _, p := range w.pages {
@@ -256,6 +260,9 @@ func (w *window) saveState(dir string, state config.State) {
 	}
 	for k, v := range w.dlgState { // dialogs record theirs when they close
 		state.Layouts[k] = v
+	}
+	if b, err := json.Marshal(ws); err == nil {
+		state.Layouts[windowKey] = string(b)
 	}
 	if len(w.pages) > 0 {
 		state.ActiveView = w.pages[w.tabs.Selected].key
