@@ -1,0 +1,72 @@
+package config
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestScanFormRoundTrip(t *testing.T) {
+	c := Default()
+	c.Sensors = []SensorConfig{{Name: "a", SSH: "host"}}
+	c.DefaultMode = "gui"
+	c.Scan.ProtocolHandlers = map[string]string{"ssh": "x %s"}
+	got, err := c.Apply(NewScanForm(c))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, c) {
+		t.Fatalf("round trip changed config:\n%+v\n%+v", got, c)
+	}
+}
+
+func TestApplyKeepsUnrelatedAndEdits(t *testing.T) {
+	c := Default()
+	c.Sensors = []SensorConfig{{Name: "a", SSH: "host"}}
+	f := NewScanForm(c)
+	f.Timeout, f.Concurrency, f.Ports = " 500ms ", "64", "22, 80,,443"
+	f.AllPorts, f.PingFirst = true, false
+	f.ServiceMinConfidence = ""
+	got, err := c.Apply(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Scan.Timeout != "500ms" || got.Scan.Concurrency != 64 || !reflect.DeepEqual(got.Scan.Ports, []int{22, 80, 443}) {
+		t.Errorf("bad scan: %+v", got.Scan)
+	}
+	if !got.Scan.AllPorts || got.Scan.PingFirst || got.Scan.ServiceMinConfidence != 60 {
+		t.Errorf("bad flags: %+v", got.Scan)
+	}
+	if len(got.Sensors) != 1 {
+		t.Error("sensors lost")
+	}
+}
+
+func TestApplyRejects(t *testing.T) {
+	cases := map[string]func(*ScanForm){
+		"Timeout":     func(f *ScanForm) { f.Timeout = "fast" },
+		"Concurrency": func(f *ScanForm) { f.Concurrency = "0" },
+		"Ports":       func(f *ScanForm) { f.Ports = "80, 70000" },
+		"Broadcast":   func(f *ScanForm) { f.BroadcastListen = "x" },
+		"SOCKS5":      func(f *ScanForm) { f.SOCKSProxy = "no-port" },
+		"confidence":  func(f *ScanForm) { f.ServiceMinConfidence = "100" },
+	}
+	for want, mut := range cases {
+		c := Default()
+		f := NewScanForm(c)
+		mut(&f)
+		if _, err := c.Apply(f); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v", want, err)
+		}
+	}
+}
+
+func TestWithProtocolHandlers(t *testing.T) {
+	c := Default().WithProtocolHandlers(map[string]string{"ssh": " putty %s ", "rdp": "  "})
+	if !reflect.DeepEqual(c.Scan.ProtocolHandlers, map[string]string{"ssh": "putty %s"}) {
+		t.Errorf("got %v", c.Scan.ProtocolHandlers)
+	}
+	if c = c.WithProtocolHandlers(nil); c.Scan.ProtocolHandlers != nil {
+		t.Error("empty set should be nil")
+	}
+}
