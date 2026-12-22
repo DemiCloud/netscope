@@ -100,9 +100,9 @@ func (m tuiModel) View() string {
 	b.WriteByte('\n')
 
 	if !m.finished && m.total > 0 {
-		pct := m.done * 40 / m.total
+		pct := tuiClamp(m.done*40/m.total, 0, 40) // done can exceed total when discovery adds hosts
 		bar := strings.Repeat("█", pct) + strings.Repeat("░", 40-pct)
-		pctVal := m.done * 100 / m.total
+		pctVal := tuiClamp(m.done*100/m.total, 0, 100)
 		b.WriteString(tuiStyleProgress.Render(fmt.Sprintf(" [%s] %d%%", bar, pctVal)))
 		b.WriteByte('\n')
 	}
