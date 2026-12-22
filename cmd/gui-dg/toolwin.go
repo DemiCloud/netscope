@@ -109,9 +109,9 @@ func newLogArea() *logArea {
 	return &logArea{area: a}
 }
 
-func (l *logArea) add(s string)  { l.lines = append(l.lines, s); l.dirty = true }
-func (l *logArea) reset()        { l.lines, l.dirty = nil, true }
-func (l *logArea) text() string  { return strings.Join(l.lines, "\n") }
+func (l *logArea) add(s string) { l.lines = append(l.lines, s); l.dirty = true }
+func (l *logArea) reset()       { l.lines, l.dirty = nil, true }
+func (l *logArea) text() string { return strings.Join(l.lines, "\n") }
 func (l *logArea) flush() {
 	if !l.dirty {
 		return

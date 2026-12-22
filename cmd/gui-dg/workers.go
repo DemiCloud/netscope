@@ -129,9 +129,9 @@ func (w *window) openWorkers(svc *Service) {
 	w.openTool(svc, "workers", "Background Workers", ui.Size{W: 620, H: 520}, func(t *toolWin) tool {
 		d := &workersWin{toolWin: t, st: st}
 		d.workers = &ui.Table{
-			Columns: []ui.Column{{Title: "Worker", Width: 200}, {Title: "State", Width: 90}, {Title: "Detail", Width: 280}},
-			Len:     func() int { return len(st.order) },
-			Cell:    func(r, c int) string { return workerCells(st.workers[st.order[r]])[c] },
+			Columns:     []ui.Column{{Title: "Worker", Width: 200}, {Title: "State", Width: 90}, {Title: "Detail", Width: 280}},
+			Len:         func() int { return len(st.order) },
+			Cell:        func(r, c int) string { return workerCells(st.workers[st.order[r]])[c] },
 			Placeholder: "No workers reported.",
 		}
 		d.workers.OnMenu = func(row int) []ui.MenuItem {
