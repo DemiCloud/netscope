@@ -151,6 +151,12 @@ type Result struct {
 	Services     []ServiceInfo // mDNS, SSDP discoveries
 }
 
+// Final reports whether r is the last result Scan emits for its host. A live
+// host is sent twice (a Partial liveness result, then the deep-probed one) and
+// broadcast-discovered hosts only ever send Partial results, so progress
+// counters must count Final results only or they exceed the host total.
+func (r Result) Final() bool { return !r.Partial }
+
 // String returns a human-readable summary of the result.
 func (r Result) String() string {
 	if !r.Alive {

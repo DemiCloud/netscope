@@ -183,6 +183,9 @@ func runCLI() {
 	found := 0
 
 	for r := range ch {
+		if !r.Final() {
+			continue // liveness-only update; the final result follows
+		}
 		done++
 		if r.Alive {
 			found++

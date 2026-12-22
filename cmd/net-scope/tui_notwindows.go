@@ -74,6 +74,9 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tuiResultMsg:
 		r := scan.Result(msg)
+		if !r.Final() {
+			break // liveness-only update; the final result for the host follows
+		}
 		m.done++
 		if r.Alive {
 			m.found++

@@ -190,6 +190,9 @@ func main() {
 	found := 0
 
 	for r := range ch {
+		if !r.Final() {
+			continue
+		}
 		done++
 		if r.Alive {
 			found++

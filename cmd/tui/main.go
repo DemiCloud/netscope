@@ -79,6 +79,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case resultMsg:
 		r := scan.Result(msg)
+		if !r.Final() {
+			break
+		}
 		m.done++
 		if r.Alive {
 			m.found++
