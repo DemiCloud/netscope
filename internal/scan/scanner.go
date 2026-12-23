@@ -76,29 +76,29 @@ func resolveThrottle(preset string) throttleSettings {
 	switch preset {
 	case ThrottleAggressive:
 		return throttleSettings{
-			MaxConcurrency:    0,
-			MaxRatePerSec:     0,
-			JitterMs:          0,
-			RandomiseOrder:    false,
-			ForceNoRawSockets: false,
+			MaxConcurrency:     0,
+			MaxRatePerSec:      0,
+			JitterMs:           0,
+			RandomiseOrder:     false,
+			ForceNoRawSockets:  false,
 			MaxPortConcurrency: 2000,
 		}
 	case ThrottlePolite:
 		return throttleSettings{
-			MaxConcurrency:    20,
-			MaxRatePerSec:     50,
-			JitterMs:          50,
-			RandomiseOrder:    true,
-			ForceNoRawSockets: true,
+			MaxConcurrency:     20,
+			MaxRatePerSec:      50,
+			JitterMs:           50,
+			RandomiseOrder:     true,
+			ForceNoRawSockets:  true,
 			MaxPortConcurrency: 100,
 		}
 	default: // "balanced" or ""
 		return throttleSettings{
-			MaxConcurrency:    128,
-			MaxRatePerSec:     0,
-			JitterMs:          0,
-			RandomiseOrder:    false,
-			ForceNoRawSockets: false,
+			MaxConcurrency:     128,
+			MaxRatePerSec:      0,
+			JitterMs:           0,
+			RandomiseOrder:     false,
+			ForceNoRawSockets:  false,
 			MaxPortConcurrency: 500,
 		}
 	}
@@ -109,9 +109,9 @@ type Config struct {
 	Timeout         time.Duration
 	Concurrency     int
 	Ports           []int
-	PingFirst       bool   // fall back to ICMP if ARP misses a host
-	SNMPCommunity   string // "" disables SNMP
-	Interface       string // "" = auto-detect from routing table
+	PingFirst       bool          // fall back to ICMP if ARP misses a host
+	SNMPCommunity   string        // "" disables SNMP
+	Interface       string        // "" = auto-detect from routing table
 	BroadcastListen time.Duration // how long to listen for mDNS/SSDP; 0 = disabled
 	BannerGrab      bool          // grab service banners from open ports
 	NetBIOS         bool          // query NetBIOS names (UDP 137)
@@ -214,7 +214,7 @@ func PingSweep(ctx context.Context, target string, timeout time.Duration) {
 //  3. Per-host goroutine (all hosts concurrently):
 //     a. Liveness check (ARP hit, ICMP, TCP fallback) — emits Partial:true immediately
 //     b. Deep inspection inline (no phase barrier) — emits final result with
-//        whatever broadcast services are already known
+//     whatever broadcast services are already known
 //  4. Hosts seen only via broadcast are emitted after the listener finishes
 func (s *Scanner) Scan(ctx context.Context, target string) (<-chan Result, error) {
 	if s.Config.SOCKSProxy != "" {
@@ -257,6 +257,12 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 		}
 	} else if len(hosts) > 0 {
 		iface, _ = findInterface(hosts[0])
+	}
+	// Local interface the scan runs on; empty through a proxy, where the
+	// egress interface is not ours to know.
+	ifName := ""
+	if iface != nil && dial == nil {
+		ifName = iface.Name
 	}
 
 	// --- 2. Broadcast discovery (streaming, concurrent with ARP + host sweep) ---
@@ -304,7 +310,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 				copy(svcs, broadcastMap[ipStr])
 				broadcastMu.Unlock()
 				select {
-				case out <- Result{IP: ip4, Alive: true, Partial: true, Services: svcs}:
+				case out <- Result{IP: ip4, Interface: ifName, Alive: true, Partial: true, Services: svcs}:
 				case <-ctx.Done():
 				}
 			}
@@ -441,6 +447,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 			defer func() { _ = recover() }()
 
 			r := s.liveCheck(ctx, ip, macMap, dial)
+			r.Interface = ifName
 
 			if !r.Alive {
 				select {
@@ -596,7 +603,7 @@ func (s *Scanner) liveCheck(ctx context.Context, ip net.IP, macMap map[string]ne
 	// SOCKS proxy. The full port enumeration runs later in deepProbe.
 	if !r.Alive {
 		livePorts := []int{80, 443, 22, 3389, 8080}
-			open := scanPorts(ctx, ip, livePorts, s.Config.Timeout, dial, 0)
+		open := scanPorts(ctx, ip, livePorts, s.Config.Timeout, dial, 0)
 		if len(open) > 0 {
 			r.Alive = true
 			if r.MAC == nil && dial == nil {

@@ -8,7 +8,8 @@ import (
 )
 
 // SNMPInfo holds device identity fields retrieved via SNMP.
-type SNMPInfo struct {	SysDescr    string // often contains model number and firmware version
+type SNMPInfo struct {
+	SysDescr    string // often contains model number and firmware version
 	SysName     string
 	SysLocation string
 	SysContact  string
@@ -36,10 +37,10 @@ type ServiceInfo struct {
 type WorkItemState string
 
 const (
-	WorkQueued   WorkItemState = "queued"   // waiting for a scanner slot
-	WorkRunning  WorkItemState = "running"  // liveness + deep probe in progress
-	WorkDone     WorkItemState = "done"     // probe complete, host alive
-	WorkDead     WorkItemState = "dead"     // probe complete, host did not respond
+	WorkQueued  WorkItemState = "queued"  // waiting for a scanner slot
+	WorkRunning WorkItemState = "running" // liveness + deep probe in progress
+	WorkDone    WorkItemState = "done"    // probe complete, host alive
+	WorkDead    WorkItemState = "dead"    // probe complete, host did not respond
 )
 
 // WorkItem describes the current state of a single host in the scan queue.
@@ -53,8 +54,8 @@ type WorkItem struct {
 // PTR resolver, port scanner).  The service emits one message each time a
 // worker starts or stops so the GUI can display a live process list.
 type WorkerStatus struct {
-	Name    string `json:"worker_name"`    // human-readable worker name
-	Running bool   `json:"running"`        // true = active, false = idle/stopped
+	Name    string `json:"worker_name"`      // human-readable worker name
+	Running bool   `json:"running"`          // true = active, false = idle/stopped
 	Detail  string `json:"detail,omitempty"` // optional: error message or context
 }
 
@@ -87,12 +88,12 @@ type DerivedClaim struct {
 // the same Service object. A Service is never cleared by a scan — it persists
 // and accumulates evidence for the lifetime of the session.
 type Service struct {
-	ID           string                  `json:"id"`               // stable UUID v4
+	ID           string                  `json:"id"` // stable UUID v4
 	IP           string                  `json:"ip"`
-	Port         int                     `json:"port,omitempty"`   // 0 for discovery-only services
-	Name         string                  `json:"name"`             // human-readable service/protocol name
+	Port         int                     `json:"port,omitempty"` // 0 for discovery-only services
+	Name         string                  `json:"name"`           // human-readable service/protocol name
 	Version      string                  `json:"version,omitempty"`
-	Confidence   uint8                   `json:"conf,omitempty"`   // 0–100, accumulative across sources
+	Confidence   uint8                   `json:"conf,omitempty"` // 0–100, accumulative across sources
 	FirstSeen    time.Time               `json:"first_seen"`
 	LastSeen     time.Time               `json:"last_seen"`
 	Obs          []Observation           `json:"obs,omitempty"`
@@ -129,8 +130,9 @@ type PortService struct {
 
 // Result holds everything discovered about a single host.
 type Result struct {
-	IP          net.IP
-	Alive       bool
+	IP        net.IP
+	Interface string // local interface the host was reached on ("" = unknown or proxied)
+	Alive     bool
 	// Partial is true when only liveness data is available (phase 1 discovery);
 	// deepProbe has not yet run. A subsequent Result for the same IP with
 	// Partial: false replaces this one.
@@ -139,7 +141,7 @@ type Result struct {
 	Vendor       string // OUI vendor from MAC
 	OpenPorts    []int
 	Hostname     string
-	NetBIOS      string        // NetBIOS workstation name (Windows hosts)
+	NetBIOS      string // NetBIOS workstation name (Windows hosts)
 	Latency      time.Duration
 	TTL          uint8         // ICMP TTL as received (0 = unknown)
 	OS           OSHint        // best-guess OS

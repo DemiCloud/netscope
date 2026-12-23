@@ -121,7 +121,7 @@
 
 - [ ] **Record receiving interface per observation** — when a passive listener (ARP, mDNS, DHCP, SSDP, etc.) receives a packet, tag the resulting observation with the local interface name; store as an `Observation` field on the relevant host/service entry
 - [ ] **Subnet-based VLAN inference** — where the interface is bound to a specific subnet, label the host's inferred VLAN/segment in the host detail view (e.g. "likely VLAN 10 — 192.168.10.0/24"); no switch credentials required
-- [ ] **Interface column in Scanner tab** — optional column (hidden by default) showing which interface the host was reached on, derived from the receiving-interface tag; useful in multi-homed machines or machines with multiple NICs
+- [x] **Interface column in Scanner tab** — done in the DemiGlass GUI: `scan.Result.Interface` is the scan's local interface (empty through a proxy), shown in a hidden-by-default Hosts column; per-packet tagging of passive observations is still open above. Original goal: optional column (hidden by default) showing which interface the host was reached on, derived from the receiving-interface tag; useful in multi-homed machines or machines with multiple NICs
 
 ## Protocol-Aware UDP Probing
 

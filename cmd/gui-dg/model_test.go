@@ -16,6 +16,23 @@ func res(ip string, alive, partial bool) scan.Result {
 	return scan.Result{IP: net.ParseIP(ip), Alive: alive, Partial: partial}
 }
 
+func TestInterfaceColumn(t *testing.T) {
+	if !hostCols[hcInterface].Hidden {
+		t.Error("Interface column must be hidden by default")
+	}
+	r := res("192.0.2.1", true, false)
+	if got := hostCell(r, hcInterface); got != "—" {
+		t.Errorf("unknown interface = %q, want dash", got)
+	}
+	r.Interface = "eth0"
+	if got := hostCell(r, hcInterface); got != "eth0" {
+		t.Errorf("interface cell = %q, want eth0", got)
+	}
+	if h := toHostJSON(r); h.Interface != "eth0" {
+		t.Errorf("json interface = %q, want eth0", h.Interface)
+	}
+}
+
 func TestHostStyle(t *testing.T) {
 	alive, dead, pend := res("192.0.2.1", true, false), res("192.0.2.2", false, false), res("192.0.2.3", false, true)
 	if hostStyle(alive, hcStatus).Dot != colGreen || hostStyle(alive, hcIP).Fg.A != 0 {

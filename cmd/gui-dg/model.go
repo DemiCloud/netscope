@@ -29,7 +29,7 @@ var hostCols = []ui.Column{
 	{Title: "●", Width: 40}, {Title: "IP Address", Width: 120}, {Title: "Hostname", Width: 170},
 	{Title: "MAC", Width: 140}, {Title: "Vendor", Width: 160}, {Title: "OS", Width: 110},
 	{Title: "Latency", Width: 90, Align: ui.AlignRight}, {Title: "Ports", Width: 140}, {Title: "Banners / SNMP", Width: 240},
-	{Title: "Services", Width: 200},
+	{Title: "Services", Width: 200}, {Title: "Interface", Width: 100, Hidden: true},
 }
 
 const (
@@ -43,6 +43,7 @@ const (
 	hcPorts
 	hcBanner
 	hcServices
+	hcInterface
 )
 
 type hostKind int
@@ -182,6 +183,8 @@ func hostCell(r scan.Result, col int) string {
 		return dash(bannerText(r))
 	case hcServices:
 		return dash(servicesText(r))
+	case hcInterface:
+		return dash(r.Interface)
 	}
 	return ""
 }
@@ -216,20 +219,21 @@ func hostLess(col int, a, b scan.Result) bool {
 // --- export ---
 
 type hostJSON struct {
-	Status   string `json:"status"`
-	IP       string `json:"ip"`
-	Hostname string `json:"hostname"`
-	MAC      string `json:"mac"`
-	Vendor   string `json:"vendor"`
-	OS       string `json:"os"`
-	Latency  string `json:"latency"`
-	Ports    []int  `json:"ports"`
-	Banner   string `json:"banner"`
-	Services string `json:"services"`
+	Status    string `json:"status"`
+	IP        string `json:"ip"`
+	Hostname  string `json:"hostname"`
+	MAC       string `json:"mac"`
+	Vendor    string `json:"vendor"`
+	OS        string `json:"os"`
+	Latency   string `json:"latency"`
+	Ports     []int  `json:"ports"`
+	Banner    string `json:"banner"`
+	Services  string `json:"services"`
+	Interface string `json:"interface,omitempty"`
 }
 
 func toHostJSON(r scan.Result) hostJSON {
-	h := hostJSON{Status: hostStatus(r), IP: r.IP.String(), Hostname: r.Hostname, Vendor: r.Vendor,
+	h := hostJSON{Status: hostStatus(r), IP: r.IP.String(), Hostname: r.Hostname, Vendor: r.Vendor, Interface: r.Interface,
 		OS: string(r.OS), Ports: append([]int{}, r.OpenPorts...), Banner: bannerText(r), Services: servicesText(r)}
 	if h.Hostname == "" {
 		h.Hostname = r.NetBIOS
