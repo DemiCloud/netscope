@@ -1,5 +1,5 @@
-github.com/DemiCloud/DemiBase v0.5.0 h1:NGdhnXEwCoV9nasjRroaJ7ukiR7TOseePNYBbSwdP9U=
-github.com/DemiCloud/DemiBase v0.5.0/go.mod h1:U1AtFW1tryk10BXLjCZ8VWjqwsx91GMmGn/kDd6B/6k=
+github.com/DemiCloud/DemiBase v0.6.0 h1:wpKb/iGy/8mGycPlRqVLv6lXSOsfYoat1/qp5G86ykE=
+github.com/DemiCloud/DemiBase v0.6.0/go.mod h1:IBQs2YzGXNwsQBxPNL/4avb8h5iMby5BmkCzxGbHJ50=
 github.com/aymanbagabas/go-osc52/v2 v2.0.1 h1:HwpRHbFMcZLEVr42D4p7XBqjyuxQH5SMiErDT4WkJ2k=
 github.com/aymanbagabas/go-osc52/v2 v2.0.1/go.mod h1:uYgXzlJ7ZpABp8OJ+exZzJJhRNQ2ASbcXHWsFqH8hp8=
 github.com/cenkalti/backoff v2.2.1+incompatible h1:tNowT99t7UNflLxfYYSlKYsBpXdEet03Pg2g16Swow4=

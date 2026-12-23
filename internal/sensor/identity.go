@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"math/big"
 	"os"
-	"runtime"
 	"time"
 
 	demibase "github.com/DemiCloud/DemiBase"
@@ -43,10 +42,8 @@ func LoadOrCreateKey(path string) (*ecdsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	if runtime.GOOS != "windows" {
-		if fi, err := os.Stat(path); err == nil && fi.Mode().Perm()&0o077 != 0 {
-			return nil, fmt.Errorf("%s is accessible by other users (mode %04o); chmod 600 it", path, fi.Mode().Perm())
-		}
+	if err := demibase.CheckPrivate(path); err != nil {
+		return nil, fmt.Errorf("%s is accessible by other users (chmod 600 it): %w", path, err)
 	}
 	blk, _ := pem.Decode(data)
 	if blk == nil {
