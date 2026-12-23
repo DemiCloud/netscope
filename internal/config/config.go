@@ -33,6 +33,11 @@ type Config struct {
 	// default: GUI on Windows, CLI elsewhere).
 	DefaultMode string `toml:"default_mode"`
 
+	// CloseSensor is what closing the GUI does to the local sensor daemon:
+	// "keep" leaves it running (the next launch reattaches), "stop" ends it,
+	// "" or "ask" asks each time.
+	CloseSensor string `toml:"close_sensor"`
+
 	// Sensors are the saved remote sensors shown in the GUI sensor picker.
 	// They hold no secrets: SSH authentication is left to the system ssh client
 	// and a TLS sensor is identified by its public-key pin; the client private

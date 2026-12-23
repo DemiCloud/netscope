@@ -141,7 +141,7 @@ func Run(version, target string) {
 	w.menu.Menus = w.menus()
 
 	icon, _ := png.Decode(bytes.NewReader(iconPNG))
-	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w})
+	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w, OnCloseRequest: w.onCloseRequest})
 	w.app.FollowSystem(ui.DarkTheme(), ui.LightTheme())
 
 	// At most one table refresh per frame, however many results arrived.
@@ -156,7 +156,7 @@ func Run(version, target string) {
 
 	w.local = w.newService("This Computer", &daemonTransport{})
 	w.svc = w.local
-	defer w.local.Shutdown()
+	defer w.endLocal()
 	// Start inside the loop: PostAll drops messages until the window has
 	// joined its group, which would lose the Ready handshake.
 	w.app.Post(func() {
@@ -505,7 +505,7 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Export All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
 			{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
 			{Separator: true},
-			{Label: "Quit", Do: func() { w.app.Quit() }},
+			{Label: "Quit", Do: w.quit},
 		}},
 		{Label: "Edit", Items: []ui.MenuItem{
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
