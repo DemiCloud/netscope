@@ -13,13 +13,13 @@ type ServiceAction struct {
 
 // allServiceActions is the ordered list of action entries shown in menus.
 var allServiceActions = []ServiceAction{
-	{Label: "Open in Browser (HTTP)",  Scheme: "http",   Port: 80},
-	{Label: "Open in Browser (HTTPS)", Scheme: "https",  Port: 443},
-	{Label: "SSH",                     Scheme: "ssh",    Port: 22},
-	{Label: "Remote Desktop (RDP)",    Scheme: "rdp",    Port: 3389},
-	{Label: "FTP",                     Scheme: "ftp",    Port: 21},
-	{Label: "SMB / File Share",        Scheme: "smb",    Port: 445},
-	{Label: "Telnet",                  Scheme: "telnet", Port: 23},
+	{Label: "Open in Browser (HTTP)", Scheme: "http", Port: 80},
+	{Label: "Open in Browser (HTTPS)", Scheme: "https", Port: 443},
+	{Label: "SSH", Scheme: "ssh", Port: 22},
+	{Label: "Remote Desktop (RDP)", Scheme: "rdp", Port: 3389},
+	{Label: "FTP", Scheme: "ftp", Port: 21},
+	{Label: "SMB / File Share", Scheme: "smb", Port: 445},
+	{Label: "Telnet", Scheme: "telnet", Port: 23},
 }
 
 // actionMenuBase is the first WM_COMMAND ID reserved for allServiceActions

@@ -26,9 +26,9 @@ import "regexp"
 //   - If Source and Key are both empty, the matcher is a port-only check:
 //     pass when len(Ports) == 0 OR Service.Port is in Ports.
 //   - Otherwise look up obs[Source][Key]:
-//     - If Absent: pass when the value is empty/missing.
-//     - If compiled != nil: pass when the regex matches the value.
-//     - Otherwise: pass when the value is non-empty.
+//   - If Absent: pass when the value is empty/missing.
+//   - If compiled != nil: pass when the regex matches the value.
+//   - Otherwise: pass when the value is non-empty.
 //   - When both Key and Ports are set the port list is checked in addition
 //     to the obs condition (both must pass).
 type matcher struct {

@@ -225,18 +225,18 @@ func runTUI() {
 	fs := pflag.NewFlagSet("net-scope", pflag.ContinueOnError)
 	fs.SortFlags = false
 
-	timeout     := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
+	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
 	concurrency := fs.IntP("concurrency", "c", cfg.Scan.Concurrency, "maximum concurrent probes")
-	portsFlag   := fs.StringP("ports", "p", "", "comma-separated TCP ports (overrides config)")
-	noPing      := fs.Bool("no-ping", !cfg.Scan.PingFirst, "skip ICMP pre-check")
-	noSNMP      := fs.Bool("no-snmp", false, "disable SNMP probing")
+	portsFlag := fs.StringP("ports", "p", "", "comma-separated TCP ports (overrides config)")
+	noPing := fs.Bool("no-ping", !cfg.Scan.PingFirst, "skip ICMP pre-check")
+	noSNMP := fs.Bool("no-snmp", false, "disable SNMP probing")
 	noBroadcast := fs.Bool("no-broadcast", false, "disable mDNS/SSDP discovery")
-	noBanner    := fs.Bool("no-banner", false, "disable service banner grabbing")
-	noNetBIOS   := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
+	noBanner := fs.Bool("no-banner", false, "disable service banner grabbing")
+	noNetBIOS := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-			fmt.Fprintf(os.Stderr, "Usage: net-scope --tui [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: net-scope --tui [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24)\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
@@ -247,7 +247,7 @@ func runTUI() {
 		os.Exit(2)
 	}
 	if *showVersion {
-			fmt.Printf("net-scope %s (tui)\n", version)
+		fmt.Printf("net-scope %s (tui)\n", version)
 		os.Exit(0)
 	}
 	if fs.NArg() != 1 {

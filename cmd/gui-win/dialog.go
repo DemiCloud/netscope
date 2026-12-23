@@ -5,6 +5,8 @@ package guiwin
 import (
 	"bytes"
 	"fmt"
+	"github.com/demicloud/net-scope/internal/config"
+	"github.com/demicloud/net-scope/internal/scan"
 	"image/color"
 	"image/png"
 	"os"
@@ -14,8 +16,6 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/scan"
 )
 
 // ---------------------------------------------------------------------------
@@ -262,21 +262,21 @@ func applySettings(hwnd HWND) bool {
 
 	cfg := config.Config{
 		Scan: config.ScanConfig{
-			Timeout:          timeout,
-			Concurrency:      concur,
-			Ports:            ports,
-			PingFirst:        pingFirst,
-			BroadcastListen:  bcast,
-			SNMPCommunity:    snmp,
-			Interface:        iface,
-			BannerGrab:       bannerGrab,
-			NetBIOS:          netBIOS,
-			DefaultTarget:    defaultTarget,
-			SOCKSProxy:            socksProxy,
-			ServiceMinConfidence:  svcConf,
-			ProtocolHandlers:      appConfig.Scan.ProtocolHandlers, // edited separately
-			ThrottlePreset:        appConfig.Scan.ThrottlePreset,   // set via toolbar dropdown
-			AllPorts:              allPorts,
+			Timeout:              timeout,
+			Concurrency:          concur,
+			Ports:                ports,
+			PingFirst:            pingFirst,
+			BroadcastListen:      bcast,
+			SNMPCommunity:        snmp,
+			Interface:            iface,
+			BannerGrab:           bannerGrab,
+			NetBIOS:              netBIOS,
+			DefaultTarget:        defaultTarget,
+			SOCKSProxy:           socksProxy,
+			ServiceMinConfidence: svcConf,
+			ProtocolHandlers:     appConfig.Scan.ProtocolHandlers, // edited separately
+			ThrottlePreset:       appConfig.Scan.ThrottlePreset,   // set via toolbar dropdown
+			AllPorts:             allPorts,
 		},
 	}
 
@@ -382,7 +382,7 @@ func showConfigLocationDialog(parent HWND, appDataPath, exePath string) string {
 	y := int32(14)
 
 	createCtrl("STATIC",
-				"No config file found. Choose where NetScope should save its settings.",
+		"No config file found. Choose where NetScope should save its settings.",
 		WS_CHILD|WS_VISIBLE, 14, y, dlgW-28, 20, dlg, 0, inst)
 	y += 30
 
@@ -446,13 +446,13 @@ var versionWndProc = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr)
 	case WM_CREATE:
 		inst := getModuleHandle()
 		const (
-			pad   int32 = 14
-			cW    int32 = 430
+			pad    int32 = 14
+			cW     int32 = 430
 			titleH int32 = 20
-			bodyH int32 = 168
-			sepY  int32 = pad + titleH + 6  // 40: below title
-			bodyY int32 = sepY + 10         // 50: below separator
-			btnY  int32 = bodyY + bodyH + pad // 232
+			bodyH  int32 = 168
+			sepY   int32 = pad + titleH + 6    // 40: below title
+			bodyY  int32 = sepY + 10           // 50: below separator
+			btnY   int32 = bodyY + bodyH + pad // 232
 		)
 
 		// Title and separator instead of coloured banner.
@@ -506,7 +506,7 @@ func showVersionDialog(parent HWND) {
 		pad     int32 = 14
 		cW      int32 = 430
 		bodyH   int32 = 168
-		bodyY   int32 = pad + 20 + 6 + 10  // 50
+		bodyY   int32 = pad + 20 + 6 + 10   // 50
 		btnY    int32 = bodyY + bodyH + pad // 232
 		clientH int32 = btnY + 26 + pad     // 272
 	)
@@ -785,12 +785,12 @@ func copyIconToClipboard(owner HWND, sz int) {
 					buf[off], buf[off+1], buf[off+2], buf[off+3] = byte(v), byte(v>>8), byte(v>>16), byte(v>>24)
 				}
 				pu16 := func(off int, v uint16) { buf[off], buf[off+1] = byte(v), byte(v>>8) }
-				pu32(0, 40)                   // biSize
-				pu32(4, uint32(sz))           // biWidth
-				pu32(8, uint32(-int32(sz)))   // biHeight (negative = top-down)
-				pu16(12, 1)                   // biPlanes
-				pu16(14, 32)                  // biBitCount
-				pu32(20, uint32(sz*sz*4))     // biSizeImage
+				pu32(0, 40)                 // biSize
+				pu32(4, uint32(sz))         // biWidth
+				pu32(8, uint32(-int32(sz))) // biHeight (negative = top-down)
+				pu16(12, 1)                 // biPlanes
+				pu16(14, 32)                // biBitCount
+				pu32(20, uint32(sz*sz*4))   // biSizeImage
 				off := hdrSize
 				for row := 0; row < sz; row++ {
 					for col := 0; col < sz; col++ {
@@ -1130,4 +1130,3 @@ func showConnHandlersDialog(parent HWND) {
 	setFontAllChildren(dlg, appFont)
 	runModal(dlg, parent)
 }
-

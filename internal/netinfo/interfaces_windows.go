@@ -98,12 +98,12 @@ func enrichInterfaceEntries(entries []InterfaceEntry) {
 		var row windows.MibIfRow2
 		row.InterfaceLuid = cur.Luid
 		if err := windows.GetIfEntry2Ex(windows.MibIfEntryNormal, &row); err == nil {
-			entries[i].RXBytes   = row.InOctets
-			entries[i].TXBytes   = row.OutOctets
+			entries[i].RXBytes = row.InOctets
+			entries[i].TXBytes = row.OutOctets
 			entries[i].RXPackets = row.InUcastPkts + row.InNUcastPkts
 			entries[i].TXPackets = row.OutUcastPkts + row.OutNUcastPkts
-			entries[i].RXErrors  = row.InErrors
-			entries[i].TXErrors  = row.OutErrors
+			entries[i].RXErrors = row.InErrors
+			entries[i].TXErrors = row.OutErrors
 			entries[i].RXDropped = row.InDiscards
 			entries[i].TXDropped = row.OutDiscards
 		}

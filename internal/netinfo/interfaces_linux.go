@@ -40,13 +40,13 @@ func enrichInterfaceEntries(entries []InterfaceEntry) {
 
 		// Traffic counters.
 		if s, ok := devStats[name]; ok {
-			entries[i].RXBytes   = s[0]
+			entries[i].RXBytes = s[0]
 			entries[i].RXPackets = s[1]
-			entries[i].RXErrors  = s[2]
+			entries[i].RXErrors = s[2]
 			entries[i].RXDropped = s[3]
-			entries[i].TXBytes   = s[4]
+			entries[i].TXBytes = s[4]
 			entries[i].TXPackets = s[5]
-			entries[i].TXErrors  = s[6]
+			entries[i].TXErrors = s[6]
 			entries[i].TXDropped = s[7]
 		}
 	}

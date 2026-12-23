@@ -71,47 +71,47 @@ import "unsafe"
 // ---------------------------------------------------------------------------
 
 const (
-	WM_SCAN_RESULT   = WM_APP + 1  // scan goroutine: single host result ready
-	WM_SCAN_COMPLETE = WM_APP + 2  // scan goroutine: scan finished
-	WM_SCAN_STATS    = WM_APP + 3  // scan goroutine: progress stats
-	WM_BCAST_SVC     = WM_APP + 4  // broadcast listener: ServiceInfo arrived
-	WM_FIRST_RUN     = WM_APP + 5  // trigger first-run config-location dialog
-	WM_SERVICE_UP    = WM_APP + 6  // sensor service connected and ready
-	WM_SERVICE_DOWN  = WM_APP + 7  // sensor service disconnected
-	WM_DHCP_EVENT    = WM_APP + 8  // DHCP packet from elevated service
-	WM_HOST_ENRICH   = WM_APP + 9  // background enrichment: NetBIOS / ARP arrived
-	WM_PROBE_RESULT  = WM_APP + 10 // host detail dialog: on-demand probe finished
-	WM_PROXY_VALID   = WM_APP + 11 // proxy connectivity test succeeded
-	WM_PROXY_FAIL    = WM_APP + 12 // proxy connectivity test failed (wParam = error index)
-	WM_LISTENER_STATUS = WM_APP + 13 // broadcast listener probe result (wParam = msg index)
-	WM_HOST_REFRESH    = WM_APP + 14 // request full host-list repaint (no payload)
-	WM_RESOLVE_HOST    = WM_APP + 15 // hostname→IP resolution finished (wParam = index into pendingResolveHosts)
-	WM_OUI_FAIL        = WM_APP + 20 // OUI download failed (posted to active databases dialog)
-	WM_OUI_SUCCESS     = WM_APP + 21 // OUI download succeeded (posted to active databases dialog)
-	WM_HOST_RESCAN     = WM_APP + 22 // host detail dialog: re-scan a single host without clearing the Scanner tab
-	WM_SVC_UPDATE      = WM_APP + 23 // sensor service: unified Service registry update (SvcUpdate message)
-	WM_WORK_UPDATE     = WM_APP + 24 // sensor service: host probe work-item state change (WorkUpdate message)
-	WM_WORKER_STATUS   = WM_APP + 25 // sensor service: named background worker started or stopped
-	WM_WORK_EXPIRE     = WM_APP + 26 // timer: remove a finished scan-queue item after its display window
-	WM_ARP_SNAP_ENTRY  = WM_APP + 27 // sensor service: one ARP snapshot entry arrived
-	WM_ARP_SNAP_DONE   = WM_APP + 28 // sensor service: ARP snapshot stream complete
-	WM_DNS_SNAP_ENTRY  = WM_APP + 29 // sensor service: one DNS cache entry arrived
-	WM_DNS_SNAP_DONE   = WM_APP + 30 // sensor service: DNS snapshot stream complete
-	WM_CACHE_OP        = WM_APP + 31 // sensor service: cache operation result (arp-delete/clear, dns-delete/clear, route-delete)
-	WM_ROUTE_SNAP_ENTRY = WM_APP + 32 // sensor service: one routing-table entry arrived
-	WM_ROUTE_SNAP_DONE  = WM_APP + 33 // sensor service: route-snapshot stream complete
-	WM_SOCKET_SNAP_ENTRY = WM_APP + 34 // sensor service: one socket entry arrived
-	WM_SOCKET_SNAP_DONE  = WM_APP + 35 // sensor service: socket-snapshot stream complete
-	WM_HOSTS_SNAP_ENTRY  = WM_APP + 36 // sensor service: one hosts-file entry arrived
-	WM_HOSTS_SNAP_DONE   = WM_APP + 37 // sensor service: hosts-snapshot stream complete
-	WM_IF_SNAP_ENTRY     = WM_APP + 38 // sensor service: one local-interface entry arrived
-	WM_IF_SNAP_DONE      = WM_APP + 39 // sensor service: interface-snapshot stream complete
-	WM_PROBE_EVENT       = WM_APP + 40 // probe dialog: streaming text line from a deep probe run
-	WM_PROBE_DONE        = WM_APP + 41 // probe dialog: deep probe run finished (wParam = error flag)
-	WM_PROBE_HOST        = WM_APP + 42 // probe dialog: successful probe → add IP to Hosts tab
-	WM_WOL_RESULT        = WM_APP + 43 // sensor service: Wake-on-LAN send result
-	WM_EVT_SNAP_ENTRY    = WM_APP + 44 // sensor service: one event-log entry arrived
-	WM_EVT_SNAP_DONE     = WM_APP + 45 // sensor service: event-log snapshot stream complete
+	WM_SCAN_RESULT        = WM_APP + 1  // scan goroutine: single host result ready
+	WM_SCAN_COMPLETE      = WM_APP + 2  // scan goroutine: scan finished
+	WM_SCAN_STATS         = WM_APP + 3  // scan goroutine: progress stats
+	WM_BCAST_SVC          = WM_APP + 4  // broadcast listener: ServiceInfo arrived
+	WM_FIRST_RUN          = WM_APP + 5  // trigger first-run config-location dialog
+	WM_SERVICE_UP         = WM_APP + 6  // sensor service connected and ready
+	WM_SERVICE_DOWN       = WM_APP + 7  // sensor service disconnected
+	WM_DHCP_EVENT         = WM_APP + 8  // DHCP packet from elevated service
+	WM_HOST_ENRICH        = WM_APP + 9  // background enrichment: NetBIOS / ARP arrived
+	WM_PROBE_RESULT       = WM_APP + 10 // host detail dialog: on-demand probe finished
+	WM_PROXY_VALID        = WM_APP + 11 // proxy connectivity test succeeded
+	WM_PROXY_FAIL         = WM_APP + 12 // proxy connectivity test failed (wParam = error index)
+	WM_LISTENER_STATUS    = WM_APP + 13 // broadcast listener probe result (wParam = msg index)
+	WM_HOST_REFRESH       = WM_APP + 14 // request full host-list repaint (no payload)
+	WM_RESOLVE_HOST       = WM_APP + 15 // hostname→IP resolution finished (wParam = index into pendingResolveHosts)
+	WM_OUI_FAIL           = WM_APP + 20 // OUI download failed (posted to active databases dialog)
+	WM_OUI_SUCCESS        = WM_APP + 21 // OUI download succeeded (posted to active databases dialog)
+	WM_HOST_RESCAN        = WM_APP + 22 // host detail dialog: re-scan a single host without clearing the Scanner tab
+	WM_SVC_UPDATE         = WM_APP + 23 // sensor service: unified Service registry update (SvcUpdate message)
+	WM_WORK_UPDATE        = WM_APP + 24 // sensor service: host probe work-item state change (WorkUpdate message)
+	WM_WORKER_STATUS      = WM_APP + 25 // sensor service: named background worker started or stopped
+	WM_WORK_EXPIRE        = WM_APP + 26 // timer: remove a finished scan-queue item after its display window
+	WM_ARP_SNAP_ENTRY     = WM_APP + 27 // sensor service: one ARP snapshot entry arrived
+	WM_ARP_SNAP_DONE      = WM_APP + 28 // sensor service: ARP snapshot stream complete
+	WM_DNS_SNAP_ENTRY     = WM_APP + 29 // sensor service: one DNS cache entry arrived
+	WM_DNS_SNAP_DONE      = WM_APP + 30 // sensor service: DNS snapshot stream complete
+	WM_CACHE_OP           = WM_APP + 31 // sensor service: cache operation result (arp-delete/clear, dns-delete/clear, route-delete)
+	WM_ROUTE_SNAP_ENTRY   = WM_APP + 32 // sensor service: one routing-table entry arrived
+	WM_ROUTE_SNAP_DONE    = WM_APP + 33 // sensor service: route-snapshot stream complete
+	WM_SOCKET_SNAP_ENTRY  = WM_APP + 34 // sensor service: one socket entry arrived
+	WM_SOCKET_SNAP_DONE   = WM_APP + 35 // sensor service: socket-snapshot stream complete
+	WM_HOSTS_SNAP_ENTRY   = WM_APP + 36 // sensor service: one hosts-file entry arrived
+	WM_HOSTS_SNAP_DONE    = WM_APP + 37 // sensor service: hosts-snapshot stream complete
+	WM_IF_SNAP_ENTRY      = WM_APP + 38 // sensor service: one local-interface entry arrived
+	WM_IF_SNAP_DONE       = WM_APP + 39 // sensor service: interface-snapshot stream complete
+	WM_PROBE_EVENT        = WM_APP + 40 // probe dialog: streaming text line from a deep probe run
+	WM_PROBE_DONE         = WM_APP + 41 // probe dialog: deep probe run finished (wParam = error flag)
+	WM_PROBE_HOST         = WM_APP + 42 // probe dialog: successful probe → add IP to Hosts tab
+	WM_WOL_RESULT         = WM_APP + 43 // sensor service: Wake-on-LAN send result
+	WM_EVT_SNAP_ENTRY     = WM_APP + 44 // sensor service: one event-log entry arrived
+	WM_EVT_SNAP_DONE      = WM_APP + 45 // sensor service: event-log snapshot stream complete
 	WM_PORT_SCAN_ENTRY    = WM_APP + 46 // port scan dialog: one open port found
 	WM_PORT_SCAN_DONE     = WM_APP + 47 // port scan dialog: scan complete
 	WM_PORT_SCAN_PROGRESS = WM_APP + 48 // port scan dialog: periodic progress snapshot
@@ -133,21 +133,21 @@ const (
 // ---------------------------------------------------------------------------
 
 const (
-	IDC_TARGET       = 101
-	IDC_SCAN         = 103
-	IDC_STOP         = 104 // kept for compat; no longer a visible button
-	IDC_LIST         = 105
-	IDC_STATUS       = 106
-	IDC_TABS         = 107
-	IDC_LIST_MDNS    = 108
-	IDC_LIST_SSDP    = 110
-	IDC_LIST_WSD     = 116
-	IDC_LIST_DHCP    = 111
-	IDC_ELEV_LABEL   = 112 // service status strip
-	IDC_SERVICE_BTN  = 113 // "Elevate Sensor" button
-	IDC_LIST_NETWORK    = 114 // Network tab header pane
-	IDC_NET_EVENTLOG    = 122 // Network tab event-log ListView
-	IDC_DETECT          = 115 // detect local subnet button
+	IDC_TARGET        = 101
+	IDC_SCAN          = 103
+	IDC_STOP          = 104 // kept for compat; no longer a visible button
+	IDC_LIST          = 105
+	IDC_STATUS        = 106
+	IDC_TABS          = 107
+	IDC_LIST_MDNS     = 108
+	IDC_LIST_SSDP     = 110
+	IDC_LIST_WSD      = 116
+	IDC_LIST_DHCP     = 111
+	IDC_ELEV_LABEL    = 112 // service status strip
+	IDC_SERVICE_BTN   = 113 // "Elevate Sensor" button
+	IDC_LIST_NETWORK  = 114 // Network tab header pane
+	IDC_NET_EVENTLOG  = 122 // Network tab event-log ListView
+	IDC_DETECT        = 115 // detect local subnet button
 	IDC_PROXY_CHECK   = 117 // "Proxy Mode" checkbox in global options bar
 	IDC_ACTIVE_ONLY   = 118 // "Active only" checkbox in scan bar
 	IDC_SEARCH_EDIT   = 119 // Ctrl+F find bar — text input

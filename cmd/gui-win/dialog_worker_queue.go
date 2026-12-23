@@ -46,7 +46,7 @@ var (
 	// Named worker state — persists across dialog open/close; UI thread only.
 	wqWorkerMu     sync.Mutex
 	wqWorkerStatus map[string]scan.WorkerStatus // name → latest status
-	wqWorkerOrder  []string                      // stable insertion order for display
+	wqWorkerOrder  []string                     // stable insertion order for display
 
 	// Per-host scan queue state — persists across dialog open/close.
 	wqMu    sync.Mutex
@@ -445,5 +445,3 @@ func wqStateLabel(s scan.WorkItemState) string {
 		return string(s)
 	}
 }
-
-

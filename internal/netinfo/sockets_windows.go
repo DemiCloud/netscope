@@ -14,9 +14,9 @@ import (
 var (
 	procGetExtendedTcpTable        = iphlpapi.NewProc("GetExtendedTcpTable")
 	procGetExtendedUdpTable        = iphlpapi.NewProc("GetExtendedUdpTable")
-	procOpenProcess                 = kernel32DLL.NewProc("OpenProcess")
-	procQueryFullProcessImageNameW  = kernel32DLL.NewProc("QueryFullProcessImageNameW")
-	procCloseHandle                 = kernel32DLL.NewProc("CloseHandle")
+	procOpenProcess                = kernel32DLL.NewProc("OpenProcess")
+	procQueryFullProcessImageNameW = kernel32DLL.NewProc("QueryFullProcessImageNameW")
+	procCloseHandle                = kernel32DLL.NewProc("CloseHandle")
 )
 
 // ---------------------------------------------------------------------------
@@ -219,7 +219,7 @@ func ReadSockets() []SocketEntry {
 			out = append(out, SocketEntry{
 				Proto: "UDP", LocalAddr: ip4FromLE(r.LocalAddr).String(),
 				LocalPort: winPortHost(r.LocalPort),
-				PID: r.OwningPID, Process: getName(r.OwningPID),
+				PID:       r.OwningPID, Process: getName(r.OwningPID),
 			})
 		}
 	}
@@ -237,7 +237,7 @@ func ReadSockets() []SocketEntry {
 			out = append(out, SocketEntry{
 				Proto: "UDP6", LocalAddr: networkIPv6(r.LocalAddr),
 				LocalPort: winPortHost(r.LocalPort),
-				PID: r.OwningPID, Process: getName(r.OwningPID),
+				PID:       r.OwningPID, Process: getName(r.OwningPID),
 			})
 		}
 	}

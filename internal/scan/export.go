@@ -52,9 +52,9 @@ func WriteJSON(w io.Writer, results []Result) error {
 		LatencyMs    int64             `json:"latency_ms,omitempty"`
 		TTL          uint8             `json:"ttl,omitempty"`
 		Banner       *jsonBanner       `json:"banner,omitempty"`
-		PortServices []jsonPortService  `json:"port_services,omitempty"`
+		PortServices []jsonPortService `json:"port_services,omitempty"`
 		SNMP         *jsonSNMP         `json:"snmp,omitempty"`
-		Services     []jsonService      `json:"services,omitempty"`
+		Services     []jsonService     `json:"services,omitempty"`
 	}
 
 	out := make([]jsonResult, len(results))

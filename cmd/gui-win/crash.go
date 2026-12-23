@@ -49,7 +49,7 @@ func writeCrashLog(hwnd HWND, recovered any) {
 	}
 
 	msg := fmt.Sprintf(
-			"NetScope encountered an unexpected error:\n\n%v\n\nDetails saved to:\n%s",
+		"NetScope encountered an unexpected error:\n\n%v\n\nDetails saved to:\n%s",
 		recovered, path,
 	)
 	showError(hwnd, ErrCrash, msg, "NetScope — Unexpected Error")

@@ -129,8 +129,8 @@ func TestGuessOS_SYNProbe(t *testing.T) {
 		opts string
 		want OSHint
 	}{
-		{64240, "MSS(1460) NOP NOP SACK NOP WScale(8)", OSWindows}, // Windows 10/11
-		{29200, "MSS(1460) SACK TS NOP WScale(7)", OSLinux},        // Linux 3.12+
+		{64240, "MSS(1460) NOP NOP SACK NOP WScale(8)", OSWindows},  // Windows 10/11
+		{29200, "MSS(1460) SACK TS NOP WScale(7)", OSLinux},         // Linux 3.12+
 		{65535, "MSS(1460) NOP WScale(6) NOP NOP TS SACK", OSMacOS}, // macOS
 		{65535, "MSS(1460) SACK", OSUnknown},                        // 65535 without TS → not confident
 		{8192, "MSS(1460)", OSUnknown},                              // ambiguous

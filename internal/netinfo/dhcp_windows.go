@@ -15,8 +15,8 @@ import (
 // ---------------------------------------------------------------------------
 
 const (
-	sioRcvall     = syscall.IOC_IN | syscall.IOC_VENDOR | 1 // 0x98000001
-	rcvallOn      = uint32(1)
+	sioRcvall = syscall.IOC_IN | syscall.IOC_VENDOR | 1 // 0x98000001
+	rcvallOn  = uint32(1)
 )
 
 // ListenDHCP opens a promiscuous raw IP socket on the first non-loopback

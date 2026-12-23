@@ -61,23 +61,23 @@ func main() {
 	fs := pflag.NewFlagSet("net-scope", pflag.ContinueOnError)
 	fs.SortFlags = false
 
-	timeout     := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
+	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
 	concurrency := fs.IntP("concurrency", "c", cfg.Scan.Concurrency, "maximum concurrent probes")
-	format      := fs.StringP("format", "f", "text", "output format: text, json, csv")
-	output      := fs.StringP("output", "o", "", "write output to `file` (default: stdout)")
-	portsFlag   := fs.StringP("ports", "p", "", "comma-separated TCP ports to scan (overrides config)")
-	noPing      := fs.Bool("no-ping", !cfg.Scan.PingFirst, "scan all IPs without ICMP pre-check")
-	noSNMP      := fs.Bool("no-snmp", false, "disable SNMP probing")
+	format := fs.StringP("format", "f", "text", "output format: text, json, csv")
+	output := fs.StringP("output", "o", "", "write output to `file` (default: stdout)")
+	portsFlag := fs.StringP("ports", "p", "", "comma-separated TCP ports to scan (overrides config)")
+	noPing := fs.Bool("no-ping", !cfg.Scan.PingFirst, "scan all IPs without ICMP pre-check")
+	noSNMP := fs.Bool("no-snmp", false, "disable SNMP probing")
 	noBroadcast := fs.Bool("no-broadcast", false, "disable mDNS/SSDP discovery")
-	noBanner    := fs.Bool("no-banner", false, "disable service banner grabbing")
-	noNetBIOS   := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
-	iface       := fs.StringP("interface", "i", cfg.Scan.Interface, "network interface for ARP (auto-detect if empty)")
-	snmpComm    := fs.String("snmp-community", cfg.Scan.SNMPCommunity, "SNMP v2c community string")
-	showDown    := fs.Bool("show-down", false, "include non-responding hosts in text output")
+	noBanner := fs.Bool("no-banner", false, "disable service banner grabbing")
+	noNetBIOS := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
+	iface := fs.StringP("interface", "i", cfg.Scan.Interface, "network interface for ARP (auto-detect if empty)")
+	snmpComm := fs.String("snmp-community", cfg.Scan.SNMPCommunity, "SNMP v2c community string")
+	showDown := fs.Bool("show-down", false, "include non-responding hosts in text output")
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-			fmt.Fprintf(os.Stderr, "Usage: net-scope [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: net-scope [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24, 10.0.0.5)\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
@@ -90,7 +90,7 @@ func main() {
 	}
 
 	if *showVersion {
-			fmt.Printf("net-scope %s\n", version)
+		fmt.Printf("net-scope %s\n", version)
 		os.Exit(0)
 	}
 
@@ -332,4 +332,3 @@ func parsePorts(s string) []int {
 	}
 	return ports
 }
-

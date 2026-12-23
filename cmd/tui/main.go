@@ -33,13 +33,13 @@ type errMsg struct{ err error }
 // ---------------------------------------------------------------------------
 
 var (
-	styleHeader  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
-	styleAlive   = lipgloss.NewStyle().Foreground(lipgloss.Color("82"))
-	styleDim     = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	styleBanner  = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
-	styleDivider = lipgloss.NewStyle().Foreground(lipgloss.Color("237"))
-	styleDone    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("46"))
-	styleErr     = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
+	styleHeader   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("39"))
+	styleAlive    = lipgloss.NewStyle().Foreground(lipgloss.Color("82"))
+	styleDim      = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	styleBanner   = lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
+	styleDivider  = lipgloss.NewStyle().Foreground(lipgloss.Color("237"))
+	styleDone     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("46"))
+	styleErr      = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
 	styleProgress = lipgloss.NewStyle().Foreground(lipgloss.Color("39"))
 )
 
@@ -241,18 +241,18 @@ func main() {
 	fs := pflag.NewFlagSet("net-scope-tui", pflag.ContinueOnError)
 	fs.SortFlags = false
 
-	timeout     := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
+	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
 	concurrency := fs.IntP("concurrency", "c", cfg.Scan.Concurrency, "maximum concurrent probes")
-	portsFlag   := fs.StringP("ports", "p", "", "comma-separated TCP ports (overrides config)")
-	noPing      := fs.Bool("no-ping", !cfg.Scan.PingFirst, "skip ICMP pre-check")
-	noSNMP      := fs.Bool("no-snmp", false, "disable SNMP probing")
+	portsFlag := fs.StringP("ports", "p", "", "comma-separated TCP ports (overrides config)")
+	noPing := fs.Bool("no-ping", !cfg.Scan.PingFirst, "skip ICMP pre-check")
+	noSNMP := fs.Bool("no-snmp", false, "disable SNMP probing")
 	noBroadcast := fs.Bool("no-broadcast", false, "disable mDNS/SSDP discovery")
-	noBanner    := fs.Bool("no-banner", false, "disable service banner grabbing")
-	noNetBIOS   := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
+	noBanner := fs.Bool("no-banner", false, "disable service banner grabbing")
+	noNetBIOS := fs.Bool("no-netbios", false, "disable NetBIOS name queries")
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-			fmt.Fprintf(os.Stderr, "Usage: net-scope-tui [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: net-scope-tui [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24)\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
@@ -264,7 +264,7 @@ func main() {
 	}
 
 	if *showVersion {
-			fmt.Printf("net-scope-tui %s\n", version)
+		fmt.Printf("net-scope-tui %s\n", version)
 		os.Exit(0)
 	}
 
@@ -369,4 +369,3 @@ func parsePorts(s string) []int {
 	}
 	return ports
 }
-

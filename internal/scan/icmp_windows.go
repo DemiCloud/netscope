@@ -11,18 +11,18 @@ import (
 )
 
 var (
-	modIphlpapi        = syscall.NewLazyDLL("iphlpapi.dll")
-	procIcmpCreateFile = modIphlpapi.NewProc("IcmpCreateFile")
+	modIphlpapi         = syscall.NewLazyDLL("iphlpapi.dll")
+	procIcmpCreateFile  = modIphlpapi.NewProc("IcmpCreateFile")
 	procIcmpCloseHandle = modIphlpapi.NewProc("IcmpCloseHandle")
-	procIcmpSendEcho   = modIphlpapi.NewProc("IcmpSendEcho")
+	procIcmpSendEcho    = modIphlpapi.NewProc("IcmpSendEcho")
 )
 
 // icmpEchoReply mirrors the Windows ICMP_ECHO_REPLY structure (64-bit layout).
 // https://docs.microsoft.com/en-us/windows/win32/api/ipexport/ns-ipexport-icmp_echo_reply
 type icmpEchoReply struct {
-	Address       uint32  // replying IPv4 address
-	Status        uint32  // 0 = IP_SUCCESS
-	RoundTripTime uint32  // round-trip time in milliseconds
+	Address       uint32 // replying IPv4 address
+	Status        uint32 // 0 = IP_SUCCESS
+	RoundTripTime uint32 // round-trip time in milliseconds
 	DataSize      uint16
 	Reserved      uint16
 	Data          uintptr // pointer into reply buffer

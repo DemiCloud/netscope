@@ -141,14 +141,14 @@ func parseICO(data []byte) (images [][]byte, grpIconDir []byte, err error) {
 	images = make([][]byte, count)
 	for i := 0; i < count; i++ {
 		e := data[6+i*16:]
-		bWidth      := e[0]
-		bHeight     := e[1]
+		bWidth := e[0]
+		bHeight := e[1]
 		bColorCount := e[2]
-		bReserved   := e[3]
-		wPlanes     := le.Uint16(e[4:])
-		wBitCount   := le.Uint16(e[6:])
-		byteCount   := le.Uint32(e[8:])
-		imgOffset   := le.Uint32(e[12:])
+		bReserved := e[3]
+		wPlanes := le.Uint16(e[4:])
+		wBitCount := le.Uint16(e[6:])
+		byteCount := le.Uint32(e[8:])
+		imgOffset := le.Uint32(e[12:])
 
 		end := int(imgOffset) + int(byteCount)
 		if end > len(data) {
@@ -183,17 +183,17 @@ func buildVSVersionInfo(info versionJSON) []byte {
 	// VS_FIXEDFILEINFO (52 bytes, binary, magic 0xFEEF04BD)
 	fixed := make([]byte, 52)
 	le := binary.LittleEndian
-	le.PutUint32(fixed[0:], 0xFEEF04BD)                        // dwSignature
-	le.PutUint32(fixed[4:], 0x00010000)                        // dwStrucVersion
-	le.PutUint32(fixed[8:], hiLo(fv.Major, fv.Minor))          // dwFileVersionMS
-	le.PutUint32(fixed[12:], hiLo(fv.Patch, fv.Build))         // dwFileVersionLS
-	le.PutUint32(fixed[16:], hiLo(pv.Major, pv.Minor))         // dwProductVersionMS
-	le.PutUint32(fixed[20:], hiLo(pv.Patch, pv.Build))         // dwProductVersionLS
-	le.PutUint32(fixed[24:], 0x3F)                             // dwFileFlagsMask
-	le.PutUint32(fixed[28:], 0x00)                             // dwFileFlags
-	le.PutUint32(fixed[32:], 0x00040004)                       // dwFileOS  (VOS__WINDOWS32)
-	le.PutUint32(fixed[36:], 0x00000001)                       // dwFileType (VFT_APP)
-	le.PutUint32(fixed[40:], 0x00000000)                       // dwFileSubtype
+	le.PutUint32(fixed[0:], 0xFEEF04BD)                // dwSignature
+	le.PutUint32(fixed[4:], 0x00010000)                // dwStrucVersion
+	le.PutUint32(fixed[8:], hiLo(fv.Major, fv.Minor))  // dwFileVersionMS
+	le.PutUint32(fixed[12:], hiLo(fv.Patch, fv.Build)) // dwFileVersionLS
+	le.PutUint32(fixed[16:], hiLo(pv.Major, pv.Minor)) // dwProductVersionMS
+	le.PutUint32(fixed[20:], hiLo(pv.Patch, pv.Build)) // dwProductVersionLS
+	le.PutUint32(fixed[24:], 0x3F)                     // dwFileFlagsMask
+	le.PutUint32(fixed[28:], 0x00)                     // dwFileFlags
+	le.PutUint32(fixed[32:], 0x00040004)               // dwFileOS  (VOS__WINDOWS32)
+	le.PutUint32(fixed[36:], 0x00000001)               // dwFileType (VFT_APP)
+	le.PutUint32(fixed[40:], 0x00000000)               // dwFileSubtype
 
 	si := info.StringFileInfo
 	stringPairs := [][2]string{
@@ -345,10 +345,11 @@ const (
 // buildCOFF packs resource entries into a minimal COFF .syso file.
 //
 // The .rsrc section contains a three-level resource directory tree:
-//   Level 1  — resource type  (e.g. RT_ICON=3, RT_VERSION=16)
-//   Level 2  — resource name/ID (e.g. 1 for first icon, 1 for version)
-//   Level 3  — language  (always 0x0409 English here)
-//   DataEntry — points to the raw resource blob via an ADDR32NB relocation
+//
+//	Level 1  — resource type  (e.g. RT_ICON=3, RT_VERSION=16)
+//	Level 2  — resource name/ID (e.g. 1 for first icon, 1 for version)
+//	Level 3  — language  (always 0x0409 English here)
+//	DataEntry — points to the raw resource blob via an ADDR32NB relocation
 //
 // Entries are sorted by (typeID, nameID, langID) before building.
 // One RT_ICON entry per icon image size plus one RT_GROUP_ICON is the norm;
@@ -489,31 +490,31 @@ func buildCOFF(entries []resEntry) []byte {
 		strTabSize  = 4
 	)
 	secDataFileOff := coffHdrSize + sectHdrSize
-	relocFileOff   := secDataFileOff + sectionSize
-	symTabFileOff  := relocFileOff + numData*relocSize
+	relocFileOff := secDataFileOff + sectionSize
+	symTabFileOff := relocFileOff + numData*relocSize
 
 	var out bytes.Buffer
 	w := &out
 
 	// COFF header
 	binary.Write(w, binary.LittleEndian, imageMachineAMD64)
-	binary.Write(w, binary.LittleEndian, uint16(1))               // NumberOfSections
-	binary.Write(w, binary.LittleEndian, uint32(0))               // TimeDateStamp
-	binary.Write(w, binary.LittleEndian, uint32(symTabFileOff))   // PointerToSymbolTable
-	binary.Write(w, binary.LittleEndian, uint32(numSyms))         // NumberOfSymbols
-	binary.Write(w, binary.LittleEndian, uint16(0))               // SizeOfOptionalHeader
-	binary.Write(w, binary.LittleEndian, uint16(0))               // Characteristics
+	binary.Write(w, binary.LittleEndian, uint16(1))             // NumberOfSections
+	binary.Write(w, binary.LittleEndian, uint32(0))             // TimeDateStamp
+	binary.Write(w, binary.LittleEndian, uint32(symTabFileOff)) // PointerToSymbolTable
+	binary.Write(w, binary.LittleEndian, uint32(numSyms))       // NumberOfSymbols
+	binary.Write(w, binary.LittleEndian, uint16(0))             // SizeOfOptionalHeader
+	binary.Write(w, binary.LittleEndian, uint16(0))             // Characteristics
 
 	// Section header (.rsrc)
 	out.Write([]byte{'.', 'r', 's', 'r', 'c', 0, 0, 0})
-	binary.Write(w, binary.LittleEndian, uint32(0))               // VirtualSize
-	binary.Write(w, binary.LittleEndian, uint32(0))               // VirtualAddress
-	binary.Write(w, binary.LittleEndian, uint32(sectionSize))     // SizeOfRawData
-	binary.Write(w, binary.LittleEndian, uint32(secDataFileOff))  // PointerToRawData
-	binary.Write(w, binary.LittleEndian, uint32(relocFileOff))    // PointerToRelocations
-	binary.Write(w, binary.LittleEndian, uint32(0))               // PointerToLinenumbers
-	binary.Write(w, binary.LittleEndian, uint16(numData))         // NumberOfRelocations
-	binary.Write(w, binary.LittleEndian, uint16(0))               // NumberOfLinenumbers
+	binary.Write(w, binary.LittleEndian, uint32(0))              // VirtualSize
+	binary.Write(w, binary.LittleEndian, uint32(0))              // VirtualAddress
+	binary.Write(w, binary.LittleEndian, uint32(sectionSize))    // SizeOfRawData
+	binary.Write(w, binary.LittleEndian, uint32(secDataFileOff)) // PointerToRawData
+	binary.Write(w, binary.LittleEndian, uint32(relocFileOff))   // PointerToRelocations
+	binary.Write(w, binary.LittleEndian, uint32(0))              // PointerToLinenumbers
+	binary.Write(w, binary.LittleEndian, uint16(numData))        // NumberOfRelocations
+	binary.Write(w, binary.LittleEndian, uint16(0))              // NumberOfLinenumbers
 	binary.Write(w, binary.LittleEndian, rsrcCharacteristics)
 
 	// Section data
@@ -521,16 +522,16 @@ func buildCOFF(entries []resEntry) []byte {
 
 	// Relocations: one IMAGE_RELOCATION per DataEntry
 	for i := range entries {
-		binary.Write(w, binary.LittleEndian, uint32(deOffs[i]))    // VirtualAddress (site in section)
-		binary.Write(w, binary.LittleEndian, uint32(0))            // SymbolTableIndex (.rsrc symbol)
+		binary.Write(w, binary.LittleEndian, uint32(deOffs[i])) // VirtualAddress (site in section)
+		binary.Write(w, binary.LittleEndian, uint32(0))         // SymbolTableIndex (.rsrc symbol)
 		binary.Write(w, binary.LittleEndian, imageRelAMD64Addr32NB)
 	}
 
 	// Symbol table: section symbol + auxiliary record (18 bytes each)
 	out.Write([]byte{'.', 'r', 's', 'r', 'c', 0, 0, 0}) // ShortName[8]
-	binary.Write(w, binary.LittleEndian, uint32(0))      // Value
-	binary.Write(w, binary.LittleEndian, uint16(1))      // SectionNumber (1-based)
-	binary.Write(w, binary.LittleEndian, uint16(0))      // Type
+	binary.Write(w, binary.LittleEndian, uint32(0))     // Value
+	binary.Write(w, binary.LittleEndian, uint16(1))     // SectionNumber (1-based)
+	binary.Write(w, binary.LittleEndian, uint16(0))     // Type
 	out.WriteByte(imageSymClassStatic)
 	out.WriteByte(1) // NumberOfAuxSymbols
 
@@ -541,7 +542,7 @@ func buildCOFF(entries []resEntry) []byte {
 	binary.Write(w, binary.LittleEndian, uint32(0))           // CheckSum
 	binary.Write(w, binary.LittleEndian, uint16(1))           // Number (section index)
 	out.WriteByte(0)                                          // Selection
-	out.Write([]byte{0, 0, 0})                               // Padding → 18 bytes total
+	out.Write([]byte{0, 0, 0})                                // Padding → 18 bytes total
 
 	// String table (empty — just the size field)
 	binary.Write(w, binary.LittleEndian, uint32(strTabSize))

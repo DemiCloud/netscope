@@ -274,7 +274,7 @@ func probePJL(_ context.Context, ip string, port int, dial scan.DialFunc, emit f
 	}
 
 	// Also query firmware version.
-	conn.SetDeadline(time.Now().Add(3 * time.Second)) //nolint:errcheck
+	conn.SetDeadline(time.Now().Add(3 * time.Second))                           //nolint:errcheck
 	fmt.Fprintf(conn, "\x1B%%-12345X@PJL\r\n@PJL INFO STATUS\r\n\x1B%%-12345X") //nolint:errcheck
 	for sc.Scan() {
 		l := strings.TrimSpace(sc.Text())

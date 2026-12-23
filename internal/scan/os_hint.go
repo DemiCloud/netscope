@@ -254,5 +254,3 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 	}
 	return winner, conf
 }
-
-

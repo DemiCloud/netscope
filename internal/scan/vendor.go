@@ -259,7 +259,6 @@ func DownloadOUIDB(dataDir string) (string, error) {
 	ouiDB, ouiFrom = parseOUIJSON(dest)
 	ouiMu.Unlock()
 
-
 	return dest, nil
 }
 
@@ -411,4 +410,3 @@ func parseOUIFile(path string) ([]ouiRecord, error) {
 	sort.Slice(db, func(i, j int) bool { return ouiKeyCmp(db[i].key, db[j].key) < 0 })
 	return db, scanner.Err()
 }
-

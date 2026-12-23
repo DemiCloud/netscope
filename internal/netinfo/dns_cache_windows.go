@@ -9,7 +9,7 @@ import (
 )
 
 var (
-	dnsapiDLL                      = syscall.NewLazyDLL("dnsapi.dll")
+	dnsapiDLL                       = syscall.NewLazyDLL("dnsapi.dll")
 	kernel32DLL                     = syscall.NewLazyDLL("kernel32.dll")
 	procDnsGetCacheDataTable        = dnsapiDLL.NewProc("DnsGetCacheDataTable")
 	procDnsFlushResolverCache       = dnsapiDLL.NewProc("DnsFlushResolverCache")

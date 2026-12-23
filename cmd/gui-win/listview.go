@@ -464,8 +464,8 @@ func mdnsNotes(txt map[string]string) string {
 		"ve", "srcvers", "txtvers", "protovers",
 		// AirPlay/_airplay._tcp protocol internals — opaque hex, bitmasks, or internal state
 		"features", "flags", "rsf", "gcgl", "acl", "fex", "at", "gid", "deviceid",
-		"btaddr",  // Bluetooth MAC — internal Apple pairing detail
-		"osvers",  // OS version (e.g. tvOS build); no clean label available
+		"btaddr", // Bluetooth MAC — internal Apple pairing detail
+		"osvers", // OS version (e.g. tvOS build); no clean label available
 		// RAOP/_raop._tcp codec/protocol boilerplate (not useful to display)
 		"cn",  // codec numbers (e.g. 0,1,2,3)
 		"da",  // digest auth enabled flag
@@ -479,12 +479,12 @@ func mdnsNotes(txt map[string]string) string {
 		"vv",  // AirPlay internal version flag
 		"igl", // in-group-lead flag
 		// HAP/_hap._tcp pairing internals
-		"c#",  // configuration number (internal counter)
-		"ci",  // category identifier (HAP device class)
-		"s#",  // state number (internal counter)
-		"ff",  // feature flags bitmask
-		"pv",  // pairing protocol version (boilerplate)
-		"sh",  // setup hash (opaque base64 blob)
+		"c#", // configuration number (internal counter)
+		"ci", // category identifier (HAP device class)
+		"s#", // state number (internal counter)
+		"ff", // feature flags bitmask
+		"pv", // pairing protocol version (boilerplate)
+		"sh", // setup hash (opaque base64 blob)
 		// opaque identifiers / binary blobs
 		"pdl", "urf", "uuid", "pk", "psi", "ic", "ca", "bs",
 		"id", "cd", "rm", "nf", "pi", "st",
@@ -712,8 +712,6 @@ func getSSDPRawText(ip string) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-
-
 // listViewAddWSDRow appends a single WS-Discovery device entry, deduplicating
 // by IP. Columns: IP | Types | Transport URLs | Scopes | Endpoint UUID
 func listViewAddWSDRow(hwnd HWND, ip string, svc scan.ServiceInfo) {
@@ -792,8 +790,8 @@ func mdnsEntryMatchesFilter(ip string, svc scan.ServiceInfo, filter string) bool
 func repopulateMDNS(hwnd HWND, filter string) {
 	filter = strings.ToLower(filter)
 	sendMessage(hwnd, LVM_DELETEALLITEMS, 0, 0)
-	mdnsRaw = map[int32][]string{}  // row indices change — reset
-	mdnsSeen = map[string]int32{}   // row indices change — reset
+	mdnsRaw = map[int32][]string{} // row indices change — reset
+	mdnsSeen = map[string]int32{}  // row indices change — reset
 	inRepopulate = true
 	defer func() { inRepopulate = false }()
 	for _, e := range mdnsBackup {
@@ -903,8 +901,6 @@ func getWSDRawText(ip string) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
-
-
 // Columns: Time | Type | Client MAC | Hostname | Client IP | Requested IP | Offered IP | Server IP
 func listViewAddDHCPRow(hwnd HWND, evt netinfo.DHCPEvent) {
 	ts := evt.Time.Format("15:04:05")
@@ -942,7 +938,6 @@ func listViewAddDHCPRow(hwnd HWND, evt netinfo.DHCPEvent) {
 	}
 	setSubItem(hwnd, row, 7, srv)
 }
-
 
 func parseTXTMap(records []string) map[string]string {
 	m := make(map[string]string, len(records))
@@ -1405,7 +1400,7 @@ var hostsColKeys = []string{
 
 var mdnsColKeys = []string{"ip", "name", "service", "device_model", "capabilities", "notes", "last_seen"}
 var ssdpColKeys = []string{"ip", "server", "type", "services", "location", "last_seen"}
-var wsdColKeys  = []string{"ip", "types", "transport_urls", "scopes", "endpoint_uuid", "last_seen"}
+var wsdColKeys = []string{"ip", "types", "transport_urls", "scopes", "endpoint_uuid", "last_seen"}
 var dhcpColKeys = []string{"time", "type", "client_mac", "hostname", "client_ip", "requested_ip", "offered_ip", "server_ip"}
 var issuesColKeys = []string{"severity", "category", "description", "address", "detail", "time"}
 

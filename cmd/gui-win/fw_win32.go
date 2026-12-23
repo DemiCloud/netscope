@@ -105,8 +105,8 @@ const (
 
 	// Monitor validation
 	MONITOR_DEFAULTTONULL = 0x00000000
-	COLOR_WINDOW  = 5
-	COLOR_BTNFACE = 15 // system dialog/button background (light gray)
+	COLOR_WINDOW          = 5
+	COLOR_BTNFACE         = 15 // system dialog/button background (light gray)
 
 	// Window messages
 	WM_NULL           = 0x0000
@@ -147,16 +147,16 @@ const (
 	SWP_NOMOVE     = 0x0002
 
 	// MessageBox flags and return values
-	MB_OK               = 0x00000000
-	MB_YESNO            = 0x00000004
-	MB_ICONWARNING      = 0x00000030
-	MB_ICONQUESTION     = 0x00000020
-	MB_ICONERROR        = 0x00000010
-	MB_ICONINFORMATION  = 0x00000040
-	IDYES               = 6
-	IDNO                = 7
+	MB_OK              = 0x00000000
+	MB_YESNO           = 0x00000004
+	MB_ICONWARNING     = 0x00000030
+	MB_ICONQUESTION    = 0x00000020
+	MB_ICONERROR       = 0x00000010
+	MB_ICONINFORMATION = 0x00000040
+	IDYES              = 6
+	IDNO               = 7
 
-	WM_DRAWITEM         = 0x002B // owner-draw control/menu needs painting
+	WM_DRAWITEM = 0x002B // owner-draw control/menu needs painting
 
 	// Owner-draw / custom-draw
 	NM_CUSTOMDRAW       = uint32(0xFFFFFFF4) // NM_FIRST(0) - 12
@@ -177,24 +177,24 @@ const (
 	DT_NOPREFIX   = 0x00000800
 
 	// ComboBox styles and messages
-	CBS_SIMPLE       = 0x0001
-	CBS_DROPDOWN     = 0x0002
-	CBS_DROPDOWNLIST = 0x0003
-	CBS_AUTOHSCROLL  = 0x0040
-	CBS_SORT         = 0x0100
-	CB_ADDSTRING     = 0x0143
-	CB_RESETCONTENT  = 0x014B
-	CB_GETCURSEL     = 0x0147
-	CB_GETLBTEXT     = 0x0148
-	CB_GETLBTEXTLEN  = 0x0149
-	CB_SETCURSEL     = 0x014E
+	CBS_SIMPLE         = 0x0001
+	CBS_DROPDOWN       = 0x0002
+	CBS_DROPDOWNLIST   = 0x0003
+	CBS_AUTOHSCROLL    = 0x0040
+	CBS_SORT           = 0x0100
+	CB_ADDSTRING       = 0x0143
+	CB_RESETCONTENT    = 0x014B
+	CB_GETCURSEL       = 0x0147
+	CB_GETLBTEXT       = 0x0148
+	CB_GETLBTEXTLEN    = 0x0149
+	CB_SETCURSEL       = 0x014E
 	CB_FINDSTRINGEXACT = 0x0158
-	CBN_SELCHANGE    = 1
+	CBN_SELCHANGE      = 1
 
 	// GDI
-	SRCCOPY          = 0x00CC0020
-	TRANSPARENT      = 1
-	OPAQUE           = 2
+	SRCCOPY     = 0x00CC0020
+	TRANSPARENT = 1
+	OPAQUE      = 2
 
 	// File open dialog (GetSaveFileNameW)
 	OFN_OVERWRITEPROMPT = 0x00000002
@@ -204,24 +204,24 @@ const (
 	TOKEN_QUERY = 0x0008
 
 	// System cursors / icons
-	IDC_ARROW        = 32512
-	IDI_APPLICATION  = 32512
-	LR_DEFAULTCOLOR  = 0x00000000
+	IDC_ARROW       = 32512
+	IDI_APPLICATION = 32512
+	LR_DEFAULTCOLOR = 0x00000000
 
 	// Common controls init flags
 	ICC_LISTVIEW_CLASSES = 0x00000001
 	ICC_BAR_CLASSES      = 0x00000004
 
 	// ListView
-	WC_LISTVIEW          = "SysListView32"
-	LVS_REPORT           = 0x0001
-	LVS_SINGLESEL        = 0x0004
-	LVS_SHOWSELALWAYS    = 0x0008
-	LVS_EX_FULLROWSELECT  = 0x00000020
-	LVS_EX_GRIDLINES      = 0x00000001
-	LVS_EX_DOUBLEBUFFER   = 0x00010000
-	LVS_EX_HEADERDRAGDROP = 0x00000010
-	LVS_EX_MARQUEESELECT  = 0x00008000
+	WC_LISTVIEW                  = "SysListView32"
+	LVS_REPORT                   = 0x0001
+	LVS_SINGLESEL                = 0x0004
+	LVS_SHOWSELALWAYS            = 0x0008
+	LVS_EX_FULLROWSELECT         = 0x00000020
+	LVS_EX_GRIDLINES             = 0x00000001
+	LVS_EX_DOUBLEBUFFER          = 0x00010000
+	LVS_EX_HEADERDRAGDROP        = 0x00000010
+	LVS_EX_MARQUEESELECT         = 0x00008000
 	LVM_FIRST                    = 0x1000
 	LVM_INSERTCOLUMN             = LVM_FIRST + 97
 	LVM_SETCOLUMN                = LVM_FIRST + 96
@@ -234,11 +234,11 @@ const (
 	LVM_GETITEMTEXT              = LVM_FIRST + 115
 	LVM_GETNEXTITEM              = LVM_FIRST + 12
 	LVM_GETITEMCOUNT             = LVM_FIRST + 4
-	LVM_GETHEADER               = LVM_FIRST + 31
-	LVM_SETCOLUMNWIDTH          = LVM_FIRST + 30
-	LVM_GETCOLUMNWIDTH          = LVM_FIRST + 29
-	LVSCW_AUTOSIZE              = uintptr(0xFFFFFFFF) // -1: fit widest item text
-	LVSCW_AUTOSIZE_USEHEADER    = uintptr(0xFFFFFFFE) // -2: fit header text
+	LVM_GETHEADER                = LVM_FIRST + 31
+	LVM_SETCOLUMNWIDTH           = LVM_FIRST + 30
+	LVM_GETCOLUMNWIDTH           = LVM_FIRST + 29
+	LVSCW_AUTOSIZE               = uintptr(0xFFFFFFFF) // -1: fit widest item text
+	LVSCW_AUTOSIZE_USEHEADER     = uintptr(0xFFFFFFFE) // -2: fit header text
 	LVNI_SELECTED                = 0x0002
 	LVM_GETITEMRECT              = LVM_FIRST + 14
 	LVM_SETITEMSTATE             = LVM_FIRST + 43
@@ -246,7 +246,7 @@ const (
 	LVIS_FOCUSED                 = 0x0001
 	LVIS_SELECTED                = 0x0002
 	LVIR_BOUNDS                  = 0
-	LVHT_ONITEM                  = 0x000E // LVHT_ONITEMICON | LVHT_ONITEMLABEL | LVHT_ONITEMSTATEICON
+	LVHT_ONITEM                  = 0x000E             // LVHT_ONITEMICON | LVHT_ONITEMLABEL | LVHT_ONITEMSTATEICON
 	LVN_KEYDOWN                  = uint32(0xFFFFFF65) // LVN_FIRST - 55
 	LVN_ITEMCHANGED              = uint32(0xFFFFFF9B) // LVN_FIRST - 1
 	LVCF_FMT                     = 0x0001
@@ -328,18 +328,18 @@ const (
 	MF_ENABLED   = 0x00000000
 
 	// Track popup menu flags
-	TPM_LEFTALIGN  = 0x0000
-	TPM_TOPALIGN   = 0x0000
-	TPM_RIGHTALIGN = 0x0004
+	TPM_LEFTALIGN   = 0x0000
+	TPM_TOPALIGN    = 0x0000
+	TPM_RIGHTALIGN  = 0x0004
 	TPM_RIGHTBUTTON = 0x0002
-	TPM_RETURNCMD  = 0x0100
+	TPM_RETURNCMD   = 0x0100
 
 	// Font / GDI
 	FW_NORMAL         = 400
 	CLEARTYPE_QUALITY = 5
 
 	// DrawIconEx flags
-	DI_NORMAL    = 0x0003
+	DI_NORMAL = 0x0003
 
 	// Clipboard formats
 	CF_DIB = 8
@@ -348,9 +348,9 @@ const (
 	GMEM_MOVEABLE = 0x0002
 
 	// Registry
-	HKEY_CLASSES_ROOT  uintptr = 0x80000000
-	HKEY_CURRENT_USER  uintptr = 0x80000001
-	KEY_READ                   = 0x20019
+	HKEY_CLASSES_ROOT uintptr = 0x80000000
+	HKEY_CURRENT_USER uintptr = 0x80000001
+	KEY_READ                  = 0x20019
 
 	// Edit Columns dialog control IDs (used by fw_listview.go)
 	IDC_EDITCOLS_OK       = 451
@@ -412,10 +412,10 @@ type DRAWITEMSTRUCT struct {
 	ItemAction uint32
 	ItemState  uint32
 	// Go aligns the next pointer-sized field to 8 bytes automatically (4-byte gap here on 64-bit).
-	HwndItem   HWND
-	HDC        uintptr
-	RcItem     RECT
-	ItemData   uintptr
+	HwndItem HWND
+	HDC      uintptr
+	RcItem   RECT
+	ItemData uintptr
 }
 
 // TCITEM is used to insert/query tab control items.
@@ -493,8 +493,8 @@ type NMLISTVIEW struct {
 // NMHEADER is sent with HDN_* Header notifications (e.g. HDN_ITEMCLICKW).
 type NMHEADER struct {
 	Hdr     NMHDR
-	IItem   int32  // column index that was clicked
-	IButton int32  // 0=left, 1=right, 2=middle
+	IItem   int32   // column index that was clicked
+	IButton int32   // 0=left, 1=right, 2=middle
 	PItem   uintptr // *HDITEM (often NULL; do not dereference unless non-zero)
 }
 
@@ -538,11 +538,11 @@ type LVHITTESTINFO struct {
 // Used with GetWindowPlacement to capture the normal (restore) rect even when
 // the window is currently maximized or minimized.
 type WINDOWPLACEMENT struct {
-	Length          uint32
-	Flags           uint32
-	ShowCmd         uint32
-	PtMinPosition   POINT
-	PtMaxPosition   POINT
+	Length           uint32
+	Flags            uint32
+	ShowCmd          uint32
+	PtMinPosition    POINT
+	PtMaxPosition    POINT
 	RcNormalPosition RECT
 }
 
@@ -614,79 +614,79 @@ var (
 	modComdlg32 = syscall.NewLazyDLL("comdlg32.dll")
 	modAdvapi32 = syscall.NewLazyDLL("advapi32.dll")
 
-	procRegisterClassExW             = modUser32.NewProc("RegisterClassExW")
-	procCreateWindowExW              = modUser32.NewProc("CreateWindowExW")
-	procDefWindowProcW               = modUser32.NewProc("DefWindowProcW")
-	procGetMessageW                  = modUser32.NewProc("GetMessageW")
-	procTranslateMessage             = modUser32.NewProc("TranslateMessage")
-	procDispatchMessageW             = modUser32.NewProc("DispatchMessageW")
-	procPostQuitMessage              = modUser32.NewProc("PostQuitMessage")
-	procLoadCursorW                  = modUser32.NewProc("LoadCursorW")
-	procShowWindow                   = modUser32.NewProc("ShowWindow")
-	procUpdateWindow                 = modUser32.NewProc("UpdateWindow")
-	procGetClientRect                = modUser32.NewProc("GetClientRect")
-	procAdjustWindowRectEx           = modUser32.NewProc("AdjustWindowRectEx")
-	procMoveWindow                   = modUser32.NewProc("MoveWindow")
-	procSendMessageW                 = modUser32.NewProc("SendMessageW")
-	procPostMessageW                 = modUser32.NewProc("PostMessageW")
-	procGetWindowTextLengthW         = modUser32.NewProc("GetWindowTextLengthW")
-	procGetWindowTextW               = modUser32.NewProc("GetWindowTextW")
-	procSetWindowTextW               = modUser32.NewProc("SetWindowTextW")
-	procEnableWindow                 = modUser32.NewProc("EnableWindow")
-	procIsWindowEnabled              = modUser32.NewProc("IsWindowEnabled")
-	procMessageBoxW                  = modUser32.NewProc("MessageBoxW")
-	procGetKeyState                  = modUser32.NewProc("GetKeyState")
-	procGetAsyncKeyState             = modUser32.NewProc("GetAsyncKeyState")
-	procSetWindowPos                 = modUser32.NewProc("SetWindowPos")
+	procRegisterClassExW              = modUser32.NewProc("RegisterClassExW")
+	procCreateWindowExW               = modUser32.NewProc("CreateWindowExW")
+	procDefWindowProcW                = modUser32.NewProc("DefWindowProcW")
+	procGetMessageW                   = modUser32.NewProc("GetMessageW")
+	procTranslateMessage              = modUser32.NewProc("TranslateMessage")
+	procDispatchMessageW              = modUser32.NewProc("DispatchMessageW")
+	procPostQuitMessage               = modUser32.NewProc("PostQuitMessage")
+	procLoadCursorW                   = modUser32.NewProc("LoadCursorW")
+	procShowWindow                    = modUser32.NewProc("ShowWindow")
+	procUpdateWindow                  = modUser32.NewProc("UpdateWindow")
+	procGetClientRect                 = modUser32.NewProc("GetClientRect")
+	procAdjustWindowRectEx            = modUser32.NewProc("AdjustWindowRectEx")
+	procMoveWindow                    = modUser32.NewProc("MoveWindow")
+	procSendMessageW                  = modUser32.NewProc("SendMessageW")
+	procPostMessageW                  = modUser32.NewProc("PostMessageW")
+	procGetWindowTextLengthW          = modUser32.NewProc("GetWindowTextLengthW")
+	procGetWindowTextW                = modUser32.NewProc("GetWindowTextW")
+	procSetWindowTextW                = modUser32.NewProc("SetWindowTextW")
+	procEnableWindow                  = modUser32.NewProc("EnableWindow")
+	procIsWindowEnabled               = modUser32.NewProc("IsWindowEnabled")
+	procMessageBoxW                   = modUser32.NewProc("MessageBoxW")
+	procGetKeyState                   = modUser32.NewProc("GetKeyState")
+	procGetAsyncKeyState              = modUser32.NewProc("GetAsyncKeyState")
+	procSetWindowPos                  = modUser32.NewProc("SetWindowPos")
 	procSetProcessDpiAwarenessContext = modUser32.NewProc("SetProcessDpiAwarenessContext")
-	procGetDpiForWindow              = modUser32.NewProc("GetDpiForWindow")
-	procGetDpiForSystem              = modUser32.NewProc("GetDpiForSystem")
-	procCreateMenu                   = modUser32.NewProc("CreateMenu")
-	procCreatePopupMenu              = modUser32.NewProc("CreatePopupMenu")
-	procAppendMenuW                  = modUser32.NewProc("AppendMenuW")
-	procSetMenu                      = modUser32.NewProc("SetMenu")
-	procDrawMenuBar                  = modUser32.NewProc("DrawMenuBar")
-	procTrackPopupMenu               = modUser32.NewProc("TrackPopupMenu")
-	procGetCursorPos                 = modUser32.NewProc("GetCursorPos")
-	procDestroyMenu                  = modUser32.NewProc("DestroyMenu")
-	procScreenToClient               = modUser32.NewProc("ScreenToClient")
-	procClientToScreen               = modUser32.NewProc("ClientToScreen")
-	procGetFocus                     = modUser32.NewProc("GetFocus")
-	procGetSysColorBrush             = modUser32.NewProc("GetSysColorBrush")
-	procFillRect                     = modUser32.NewProc("FillRect")
-	procDrawTextW                    = modUser32.NewProc("DrawTextW")
-	procInvalidateRect               = modUser32.NewProc("InvalidateRect")
-	procEnumChildWindows             = modUser32.NewProc("EnumChildWindows")
-	procLoadIconW                    = modUser32.NewProc("LoadIconW")
-	procCreateIconFromResourceEx     = modUser32.NewProc("CreateIconFromResourceEx")
-	procGetWindowRect                = modUser32.NewProc("GetWindowRect")
-	procDestroyWindow                = modUser32.NewProc("DestroyWindow")
-	procSetForegroundWindow          = modUser32.NewProc("SetForegroundWindow")
-	procSetFocus                     = modUser32.NewProc("SetFocus")
-	procGetParent                    = modUser32.NewProc("GetParent")
-	procIsWindow                     = modUser32.NewProc("IsWindow")
-	procIsChild                      = modUser32.NewProc("IsChild")
-	procBeginPaint                   = modUser32.NewProc("BeginPaint")
-	procEndPaint                     = modUser32.NewProc("EndPaint")
-	procGetDC                        = modUser32.NewProc("GetDC")
-	procReleaseDC                    = modUser32.NewProc("ReleaseDC")
-	procDrawIconEx                   = modUser32.NewProc("DrawIconEx")
-	procDestroyIcon                  = modUser32.NewProc("DestroyIcon")
+	procGetDpiForWindow               = modUser32.NewProc("GetDpiForWindow")
+	procGetDpiForSystem               = modUser32.NewProc("GetDpiForSystem")
+	procCreateMenu                    = modUser32.NewProc("CreateMenu")
+	procCreatePopupMenu               = modUser32.NewProc("CreatePopupMenu")
+	procAppendMenuW                   = modUser32.NewProc("AppendMenuW")
+	procSetMenu                       = modUser32.NewProc("SetMenu")
+	procDrawMenuBar                   = modUser32.NewProc("DrawMenuBar")
+	procTrackPopupMenu                = modUser32.NewProc("TrackPopupMenu")
+	procGetCursorPos                  = modUser32.NewProc("GetCursorPos")
+	procDestroyMenu                   = modUser32.NewProc("DestroyMenu")
+	procScreenToClient                = modUser32.NewProc("ScreenToClient")
+	procClientToScreen                = modUser32.NewProc("ClientToScreen")
+	procGetFocus                      = modUser32.NewProc("GetFocus")
+	procGetSysColorBrush              = modUser32.NewProc("GetSysColorBrush")
+	procFillRect                      = modUser32.NewProc("FillRect")
+	procDrawTextW                     = modUser32.NewProc("DrawTextW")
+	procInvalidateRect                = modUser32.NewProc("InvalidateRect")
+	procEnumChildWindows              = modUser32.NewProc("EnumChildWindows")
+	procLoadIconW                     = modUser32.NewProc("LoadIconW")
+	procCreateIconFromResourceEx      = modUser32.NewProc("CreateIconFromResourceEx")
+	procGetWindowRect                 = modUser32.NewProc("GetWindowRect")
+	procDestroyWindow                 = modUser32.NewProc("DestroyWindow")
+	procSetForegroundWindow           = modUser32.NewProc("SetForegroundWindow")
+	procSetFocus                      = modUser32.NewProc("SetFocus")
+	procGetParent                     = modUser32.NewProc("GetParent")
+	procIsWindow                      = modUser32.NewProc("IsWindow")
+	procIsChild                       = modUser32.NewProc("IsChild")
+	procBeginPaint                    = modUser32.NewProc("BeginPaint")
+	procEndPaint                      = modUser32.NewProc("EndPaint")
+	procGetDC                         = modUser32.NewProc("GetDC")
+	procReleaseDC                     = modUser32.NewProc("ReleaseDC")
+	procDrawIconEx                    = modUser32.NewProc("DrawIconEx")
+	procDestroyIcon                   = modUser32.NewProc("DestroyIcon")
 	procIsWindowVisible               = modUser32.NewProc("IsWindowVisible")
-	procSetWindowLongPtrW            = modUser32.NewProc("SetWindowLongPtrW")
-	procCallWindowProcW              = modUser32.NewProc("CallWindowProcW")
-	procSetCapture                   = modUser32.NewProc("SetCapture")
-	procReleaseCapture               = modUser32.NewProc("ReleaseCapture")
-	procOpenClipboard                = modUser32.NewProc("OpenClipboard")
-	procCloseClipboard               = modUser32.NewProc("CloseClipboard")
-	procEmptyClipboard               = modUser32.NewProc("EmptyClipboard")
-	procSetClipboardData             = modUser32.NewProc("SetClipboardData")
-	procRegisterClipboardFormatW     = modUser32.NewProc("RegisterClipboardFormatW")
-	procSetTimer                     = modUser32.NewProc("SetTimer")
-	procKillTimer                    = modUser32.NewProc("KillTimer")
-	procGetWindowPlacement           = modUser32.NewProc("GetWindowPlacement")
-	procMonitorFromRect              = modUser32.NewProc("MonitorFromRect")
-	procIsDialogMessageW             = modUser32.NewProc("IsDialogMessageW")
+	procSetWindowLongPtrW             = modUser32.NewProc("SetWindowLongPtrW")
+	procCallWindowProcW               = modUser32.NewProc("CallWindowProcW")
+	procSetCapture                    = modUser32.NewProc("SetCapture")
+	procReleaseCapture                = modUser32.NewProc("ReleaseCapture")
+	procOpenClipboard                 = modUser32.NewProc("OpenClipboard")
+	procCloseClipboard                = modUser32.NewProc("CloseClipboard")
+	procEmptyClipboard                = modUser32.NewProc("EmptyClipboard")
+	procSetClipboardData              = modUser32.NewProc("SetClipboardData")
+	procRegisterClipboardFormatW      = modUser32.NewProc("RegisterClipboardFormatW")
+	procSetTimer                      = modUser32.NewProc("SetTimer")
+	procKillTimer                     = modUser32.NewProc("KillTimer")
+	procGetWindowPlacement            = modUser32.NewProc("GetWindowPlacement")
+	procMonitorFromRect               = modUser32.NewProc("MonitorFromRect")
+	procIsDialogMessageW              = modUser32.NewProc("IsDialogMessageW")
 
 	procShellExecuteW = modShell32.NewProc("ShellExecuteW")
 
@@ -700,14 +700,14 @@ var (
 
 	procGetSaveFileNameW = modComdlg32.NewProc("GetSaveFileNameW")
 
-	procGlobalAlloc      = modKernel32.NewProc("GlobalAlloc")
-	procGlobalLock       = modKernel32.NewProc("GlobalLock")
-	procGlobalUnlock     = modKernel32.NewProc("GlobalUnlock")
-	procRtlMoveMemory    = modKernel32.NewProc("RtlMoveMemory")
-	procGetModuleHandleW = modKernel32.NewProc("GetModuleHandleW")
+	procGlobalAlloc       = modKernel32.NewProc("GlobalAlloc")
+	procGlobalLock        = modKernel32.NewProc("GlobalLock")
+	procGlobalUnlock      = modKernel32.NewProc("GlobalUnlock")
+	procRtlMoveMemory     = modKernel32.NewProc("RtlMoveMemory")
+	procGetModuleHandleW  = modKernel32.NewProc("GetModuleHandleW")
 	procGetCurrentProcess = modKernel32.NewProc("GetCurrentProcess")
-	procCloseHandle      = modKernel32.NewProc("CloseHandle")
-	procGetConsoleWindow = modKernel32.NewProc("GetConsoleWindow")
+	procCloseHandle       = modKernel32.NewProc("CloseHandle")
+	procGetConsoleWindow  = modKernel32.NewProc("GetConsoleWindow")
 
 	procOpenProcessToken    = modAdvapi32.NewProc("OpenProcessToken")
 	procGetTokenInformation = modAdvapi32.NewProc("GetTokenInformation")

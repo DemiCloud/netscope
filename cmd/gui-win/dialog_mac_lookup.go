@@ -23,9 +23,9 @@ const (
 var (
 	hwndMACLookupDlg HWND // UI-thread tracking var for the modeless dialog
 
-	hwndMACEdit      HWND
-	hwndMACResult    HWND
-	macEditOrigProc  uintptr
+	hwndMACEdit     HWND
+	hwndMACResult   HWND
+	macEditOrigProc uintptr
 )
 
 // macEditSubclassCb intercepts VK_ESCAPE so pressing Escape closes the dialog.

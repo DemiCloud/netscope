@@ -8,11 +8,11 @@ import (
 )
 
 var (
-	modAdvapi32Sw        = syscall.NewLazyDLL("advapi32.dll")
+	modAdvapi32Sw          = syscall.NewLazyDLL("advapi32.dll")
 	procOpenProcessTokenSw = modAdvapi32Sw.NewProc("OpenProcessToken")
-	procGetTokenInfoSw   = modAdvapi32Sw.NewProc("GetTokenInformation")
-	procCloseHandleSw    = syscall.NewLazyDLL("kernel32.dll").NewProc("CloseHandle")
-	procGetCurrentProcSw = syscall.NewLazyDLL("kernel32.dll").NewProc("GetCurrentProcess")
+	procGetTokenInfoSw     = modAdvapi32Sw.NewProc("GetTokenInformation")
+	procCloseHandleSw      = syscall.NewLazyDLL("kernel32.dll").NewProc("CloseHandle")
+	procGetCurrentProcSw   = syscall.NewLazyDLL("kernel32.dll").NewProc("GetCurrentProcess")
 )
 
 // IsElevated reports whether the current process has administrator privileges.

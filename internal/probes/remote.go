@@ -61,7 +61,7 @@ func probeSSH(_ context.Context, ip string, port int, dial scan.DialFunc, emit f
 	if strings.HasPrefix(banner, "SSH-") {
 		parts := strings.SplitN(banner, "-", 3)
 		if len(parts) == 3 {
-			version := parts[1] // e.g. "2.0"
+			version := parts[1]  // e.g. "2.0"
 			software := parts[2] // e.g. "OpenSSH_9.3p2 Ubuntu-1"
 			emit("Protocol version: SSH-" + version)
 			emit("Software:         " + software)
@@ -307,7 +307,7 @@ func probeRsync(_ context.Context, ip string, port int, dial scan.DialFunc, emit
 
 	// Request module list.
 	conn.SetDeadline(time.Now().Add(3 * time.Second)) //nolint:errcheck
-	fmt.Fprintln(conn, "#list") //nolint:errcheck
+	fmt.Fprintln(conn, "#list")                       //nolint:errcheck
 	emit("Requesting module list…")
 	var modules []string
 	for sc.Scan() {

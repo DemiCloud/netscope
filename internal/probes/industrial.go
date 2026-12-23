@@ -27,11 +27,11 @@ var modbusRequest = []byte{
 	0x00, 0x01, // Transaction ID
 	0x00, 0x00, // Protocol ID (Modbus = 0)
 	0x00, 0x05, // Length = 5 bytes follow
-	0x01,       // Unit ID
-	0x2B,       // Function code: Read Device Identification (MEI)
-	0x0E,       // MEI type: Read Device Identification
-	0x01,       // ReadDevId code: stream (basic)
-	0x00,       // Object ID: first (VendorName)
+	0x01, // Unit ID
+	0x2B, // Function code: Read Device Identification (MEI)
+	0x0E, // MEI type: Read Device Identification
+	0x01, // ReadDevId code: stream (basic)
+	0x00, // Object ID: first (VendorName)
 }
 
 func probeModbus(_ context.Context, ip string, port int, dial scan.DialFunc, emit func(string)) ([]scan.Observation, error) {

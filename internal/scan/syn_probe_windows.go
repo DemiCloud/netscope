@@ -156,4 +156,3 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 		return SYNProbeInfo{}
 	}
 }
-

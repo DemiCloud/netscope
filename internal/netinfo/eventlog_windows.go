@@ -14,11 +14,11 @@ import (
 // ---------------------------------------------------------------------------
 
 var (
-	modWevtapi      = syscall.NewLazyDLL("wevtapi.dll")
-	procEvtQuery    = modWevtapi.NewProc("EvtQuery")
-	procEvtNext     = modWevtapi.NewProc("EvtNext")
-	procEvtRender   = modWevtapi.NewProc("EvtRender")
-	procEvtClose    = modWevtapi.NewProc("EvtClose")
+	modWevtapi    = syscall.NewLazyDLL("wevtapi.dll")
+	procEvtQuery  = modWevtapi.NewProc("EvtQuery")
+	procEvtNext   = modWevtapi.NewProc("EvtNext")
+	procEvtRender = modWevtapi.NewProc("EvtRender")
+	procEvtClose  = modWevtapi.NewProc("EvtClose")
 )
 
 // Flags for EvtQuery.
@@ -38,8 +38,8 @@ const errNoMoreItems = 259
 // ---------------------------------------------------------------------------
 
 type evtXML struct {
-	XMLName  xml.Name  `xml:"Event"`
-	System   evtSystem `xml:"System"`
+	XMLName   xml.Name  `xml:"Event"`
+	System    evtSystem `xml:"System"`
 	EventData struct {
 		Data []struct {
 			Name  string `xml:"Name,attr"`
@@ -174,8 +174,8 @@ func evtQueryLog(channel, xpath string) []EventLogEntry {
 			hQuery,
 			1, // fetch one event at a time
 			uintptr(unsafe.Pointer(&hEvent)),
-			0,   // timeout = 0: return immediately
-			0,   // flags
+			0, // timeout = 0: return immediately
+			0, // flags
 			uintptr(unsafe.Pointer(&returned)),
 		)
 		if ret == 0 {

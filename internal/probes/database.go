@@ -196,10 +196,10 @@ func probeMongoDB(_ context.Context, ip string, port int, dial scan.DialFunc, em
 	helloBSON := []byte{
 		// BSON document: {"hello": 1}
 		0x12, 0x00, 0x00, 0x00, // doc length = 18
-		0x10,                   // type: int32
+		0x10,                               // type: int32
 		0x68, 0x65, 0x6C, 0x6C, 0x6F, 0x00, // key "hello\0"
 		0x01, 0x00, 0x00, 0x00, // value: 1
-		0x00,                   // trailing null
+		0x00, // trailing null
 	}
 	sectionLen := 1 + len(helloBSON) // type byte + doc
 	msgBodyLen := 4 + sectionLen     // flagBits + section
@@ -210,7 +210,7 @@ func probeMongoDB(_ context.Context, ip string, port int, dial scan.DialFunc, em
 		0x00, 0x00, 0x00, 0x00, // responseTo
 		0xDD, 0x07, 0x00, 0x00, // opCode = OP_MSG (2013)
 		0x00, 0x00, 0x00, 0x00, // flagBits
-		0x00,                   // section type = body
+		0x00, // section type = body
 	}
 	msg := append(header, helloBSON...)
 	emit("Sending hello command…")

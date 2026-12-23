@@ -91,8 +91,8 @@ func buildSYNPacket(srcIP, dstIP net.IP, srcPort, dstPort uint16, seqNum uint32)
 	binary.BigEndian.PutUint16(tcp[2:4], dstPort)
 	binary.BigEndian.PutUint32(tcp[4:8], seqNum)
 	// [8:12] ack = 0
-	tcp[12] = 0xA0 // data offset = 10 (40 bytes total TCP)
-	tcp[13] = 0x02 // SYN
+	tcp[12] = 0xA0                                // data offset = 10 (40 bytes total TCP)
+	tcp[13] = 0x02                                // SYN
 	binary.BigEndian.PutUint16(tcp[14:16], 65535) // window
 	// [16:18] checksum computed below
 	// [18:20] urgent = 0

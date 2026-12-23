@@ -23,11 +23,11 @@ import "context"
 
 // DeepProbeRunner is the function signature all deep probes must implement.
 //
-//   ctx   – cancelled when the parent service connection closes or the user stops the run.
-//   ip    – target IP address string (never a hostname).
-//   port  – target port, already resolved from ProbeSpec.Port or DeepProbe.DefaultPort.
-//   dial  – optional SOCKS5 proxy dial function; nil means direct connection.
-//   emit  – called with each human-readable output line as the probe executes.
+//	ctx   – cancelled when the parent service connection closes or the user stops the run.
+//	ip    – target IP address string (never a hostname).
+//	port  – target port, already resolved from ProbeSpec.Port or DeepProbe.DefaultPort.
+//	dial  – optional SOCKS5 proxy dial function; nil means direct connection.
+//	emit  – called with each human-readable output line as the probe executes.
 //
 // The probe should call emit() for every significant step so the GUI stays
 // responsive during slow or multi-step exchanges. Returned observations are

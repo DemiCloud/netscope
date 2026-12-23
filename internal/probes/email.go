@@ -162,7 +162,6 @@ func tlsVersionName(v uint16) string {
 	}
 }
 
-
 func probeIMAP(_ context.Context, ip string, port int, dial scan.DialFunc, emit func(string)) ([]scan.Observation, error) {
 	emit(fmt.Sprintf("Connecting to %s (IMAP)…", joinHost(ip, port)))
 	conn, err := dialTCP(context.Background(), dial, ip, port, 5*time.Second)

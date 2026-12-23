@@ -153,16 +153,16 @@ func mdnsNotes(txt map[string]string) string {
 		"btaddr", // Bluetooth MAC — internal Apple pairing detail
 		"osvers", // OS version (e.g. tvOS build); no clean label available
 		// RAOP/_raop._tcp codec/protocol boilerplate (not useful to display)
-		"cn", // codec numbers (e.g. 0,1,2,3)
-		"da", // digest auth enabled flag
-		"et", // encryption types
-		"ft", // feature flags (hex bitmask pair)
-		"ov", // OS version (same as osvers, used in RAOP)
-		"sf", // status flags bitmask (HAP and RAOP)
-		"tp", // transport (always UDP)
-		"vn", // version integer (65537 = 1.1)
-		"vs", // AirTunes server version string
-		"vv", // AirPlay internal version flag
+		"cn",  // codec numbers (e.g. 0,1,2,3)
+		"da",  // digest auth enabled flag
+		"et",  // encryption types
+		"ft",  // feature flags (hex bitmask pair)
+		"ov",  // OS version (same as osvers, used in RAOP)
+		"sf",  // status flags bitmask (HAP and RAOP)
+		"tp",  // transport (always UDP)
+		"vn",  // version integer (65537 = 1.1)
+		"vs",  // AirTunes server version string
+		"vv",  // AirPlay internal version flag
 		"igl", // in-group-lead flag
 		// HAP/_hap._tcp pairing internals
 		"c#", // configuration number (internal counter)

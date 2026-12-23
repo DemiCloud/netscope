@@ -48,44 +48,44 @@ var proxyEnabled bool
 // pendingProxyErrors carries error strings from proxy connectivity test goroutines
 // back to the UI thread via WM_PROXY_FAIL.
 var (
-	pendingProxyErrors  []string
-	pendingProxyErrMu   sync.Mutex
+	pendingProxyErrors []string
+	pendingProxyErrMu  sync.Mutex
 )
 
 var (
-	appFont        HFONT // Segoe UI 9pt — shared by main window and all dialogs
-	hwndMain       HWND
-	headerHwnd     HWND  // header control of hwndList, for right-click detection
+	appFont    HFONT // Segoe UI 9pt — shared by main window and all dialogs
+	hwndMain   HWND
+	headerHwnd HWND // header control of hwndList, for right-click detection
 	// Global options bar (top strip, replaces old elevation bar)
-	hwndServiceBtn  HWND // "Elevate Sensor" button (disabled once service reports it is elevated)
-	hwndProxyCheck  HWND // "Proxy Mode" checkbox
+	hwndServiceBtn HWND // "Elevate Sensor" button (disabled once service reports it is elevated)
+	hwndProxyCheck HWND // "Proxy Mode" checkbox
 	// Scan bar (shown only when Hosts tab is active)
-	hwndTargetLabel     HWND // "Target:" static label
-	hwndTarget          HWND
-	hwndDetect          HWND // "⟲" detect local subnet button
-	hwndScan            HWND // toggle: "Scan" at rest, "Stop" while scanning
-	hwndActiveOnly      HWND // "Active only" filter checkbox
-	hwndThrottle        HWND // scan throttle preset dropdown
+	hwndTargetLabel HWND // "Target:" static label
+	hwndTarget      HWND
+	hwndDetect      HWND // "⟲" detect local subnet button
+	hwndScan        HWND // toggle: "Scan" at rest, "Stop" while scanning
+	hwndActiveOnly  HWND // "Active only" filter checkbox
+	hwndThrottle    HWND // scan throttle preset dropdown
 	// Content panes
-	hwndList            HWND
-	hwndListPlaceholder HWND // empty-state overlay for Scanner tab
-	hwndMDNSPlaceholder HWND // empty-state overlay for mDNS tab
-	hwndSSDPPlaceholder HWND // empty-state overlay for SSDP tab
-	hwndWSDPlaceholder  HWND // empty-state overlay for WSD tab
-	hwndDHCPPlaceholder HWND // empty-state overlay for DHCP tab
-	hwndListMDNS   HWND // mDNS tab
-	hwndListSSDP   HWND // SSDP tab
-	hwndListWSD    HWND // WS-Discovery tab
-	hwndListDHCP   HWND // DHCP tab
-	netView    infoView // Network tab — stats header + event-log ListView
-	healthView infoView // Scan Report tab — stats header only
-	hwndListServices       HWND // Services tab
-	hwndServicesPlaceholder HWND // empty-state overlay for Services tab
-	hwndListIssues HWND // Issues tab
-	scanEverCompleted     bool // true once the first scan has completed
-	hwndTabCtrl      HWND
-	hwndScanStatus   HWND // inline scan status label on the scan bar
-	hwndStatus       HWND // bottom status bar (2 parts: listener | service)
+	hwndList                HWND
+	hwndListPlaceholder     HWND     // empty-state overlay for Scanner tab
+	hwndMDNSPlaceholder     HWND     // empty-state overlay for mDNS tab
+	hwndSSDPPlaceholder     HWND     // empty-state overlay for SSDP tab
+	hwndWSDPlaceholder      HWND     // empty-state overlay for WSD tab
+	hwndDHCPPlaceholder     HWND     // empty-state overlay for DHCP tab
+	hwndListMDNS            HWND     // mDNS tab
+	hwndListSSDP            HWND     // SSDP tab
+	hwndListWSD             HWND     // WS-Discovery tab
+	hwndListDHCP            HWND     // DHCP tab
+	netView                 infoView // Network tab — stats header + event-log ListView
+	healthView              infoView // Scan Report tab — stats header only
+	hwndListServices        HWND     // Services tab
+	hwndServicesPlaceholder HWND     // empty-state overlay for Services tab
+	hwndListIssues          HWND     // Issues tab
+	scanEverCompleted       bool     // true once the first scan has completed
+	hwndTabCtrl             HWND
+	hwndScanStatus          HWND // inline scan status label on the scan bar
+	hwndStatus              HWND // bottom status bar (2 parts: listener | service)
 	// Find bar (Ctrl+F): a floating edit + dismiss button, one instance shared
 	// across all tabs.  Both are direct children of the main window.
 	hwndSearchEdit  HWND
@@ -117,7 +117,7 @@ var (
 
 	// ipRowMap maps IP string → row index in hwndList.
 	// Written on the UI thread (startScan), read on the UI thread (WM_SCAN_RESULT).
-	ipRowMap    map[string]int32
+	ipRowMap map[string]int32
 	// rowResultMap maps ListView row index → scan Result, for right-click menus.
 	rowResultMap map[int32]scan.Result
 	// allScanResults holds every result received in the current scan (by IP),
@@ -177,12 +177,12 @@ var (
 	// Read/written only on the UI thread.
 	bcastServiceActive bool
 	bcastCount         int // total services received since app start
-	bcastMDNS      int // mDNS entries
-	bcastSSDP      int // SSDP entries
-	bcastWSD       int // WSD entries
-	bcastDHCP      int // DHCP entries
-	pendingBcast   []bcastEntry
-	pendingBcastMu sync.Mutex
+	bcastMDNS          int // mDNS entries
+	bcastSSDP          int // SSDP entries
+	bcastWSD           int // WSD entries
+	bcastDHCP          int // DHCP entries
+	pendingBcast       []bcastEntry
+	pendingBcastMu     sync.Mutex
 
 	// Listener status messages: probe goroutine appends, UI thread reads via WM_LISTENER_STATUS.
 	pendingListenerMsgs   []string
@@ -232,8 +232,8 @@ var (
 
 	// pendingCacheOps carries cache operation results (arp-delete/clear,
 	// dns-delete/clear, route-delete) from the service to the relevant dialog via WM_CACHE_OP.
-	pendingCacheOps   []scan.CacheOpResult
-	pendingCacheOpMu  sync.Mutex
+	pendingCacheOps  []scan.CacheOpResult
+	pendingCacheOpMu sync.Mutex
 
 	// routeSnapMailbox carries routing-table entries from the sensor service
 	// to the Route Table dialog via WM_ROUTE_SNAP_ENTRY.
@@ -346,13 +346,13 @@ type enrichEvent struct {
 
 // hostEntry is the persistent record for a host seen across any source.
 type hostEntry struct {
-	IP           string
-	FirstSeen    time.Time
-	LastSeen     time.Time
-	Result       scan.Result      // latest scan data (zero-value for broadcast-only hosts)
-	HasResult    bool              // true once a scan result has been recorded
-	DHCPEvents   []netinfo.DHCPEvent // all DHCP packets observed for this IP
-	ExtraServices []scan.ServiceInfo // broadcast services not yet in Result.Services
+	IP            string
+	FirstSeen     time.Time
+	LastSeen      time.Time
+	Result        scan.Result         // latest scan data (zero-value for broadcast-only hosts)
+	HasResult     bool                // true once a scan result has been recorded
+	DHCPEvents    []netinfo.DHCPEvent // all DHCP packets observed for this IP
+	ExtraServices []scan.ServiceInfo  // broadcast services not yet in Result.Services
 	// ProbeResults accumulates on-demand probe results for the session.
 	// Persists across host-detail dialog close/reopen until the host is forgotten.
 	ProbeResults []scan.ProbeResult
@@ -441,11 +441,11 @@ func stopARPPoll() {
 // ---------------------------------------------------------------------------
 
 const (
-	toolbarH  = 38 // legacy constant (kept for dialogs that reference it)
-	optionsBarH = 32 // global options bar at very top (Elevate Sensor + Proxy Mode)
+	toolbarH    = 38          // legacy constant (kept for dialogs that reference it)
+	optionsBarH = 32          // global options bar at very top (Elevate Sensor + Proxy Mode)
 	elevBarH    = optionsBarH // alias kept so WM_SIZE calculations compile unchanged
-	scanBarH  = 36 // scan controls bar (shown only on Hosts tab)
-	tabCtrlH  = 26 // height of the tab row
+	scanBarH    = 36          // scan controls bar (shown only on Hosts tab)
+	tabCtrlH    = 26          // height of the tab row
 )
 
 // ---------------------------------------------------------------------------
@@ -966,7 +966,7 @@ var wndProcCallback = syscall.NewCallback(func(hwnd, msg, wParam, lParam uintptr
 				// which may be delayed (especially for service scans).
 				isScanning = false
 				setWindowText(hwndScan, "Scan")
-		setWindowText(hwndScanStatus, "Stopped")
+				setWindowText(hwndScanStatus, "Stopped")
 			} else {
 				startScan(HWND(hwnd))
 			}
@@ -2235,7 +2235,7 @@ func resizeControls(hwnd HWND, lParam uintptr) {
 	// Scan bar (right-anchored): [Target stretches][⟲][Scan status 160px][Active only][Throttle][Scan]
 	scanBarY := scale(elevBarH + tabCtrlH)
 	scanX := width - scale(108)
-	throttleX := scanX - scale(128) // 120px combo + 8px gap
+	throttleX := scanX - scale(128)   // 120px combo + 8px gap
 	activeX := throttleX - scale(118) // 110px checkbox + 8px gap
 	statusX := activeX - scale(168)
 	detectX := statusX - scale(42) // 34px button + 8px gap from status
@@ -2303,7 +2303,7 @@ func listViewDeleteRowAndFixMaps(row int32) {
 			newIPMap[ip] = r
 		case r > row:
 			newIPMap[ip] = r - 1
-		// r == row: omit (deleted)
+			// r == row: omit (deleted)
 		}
 	}
 	ipRowMap = newIPMap
@@ -2315,7 +2315,7 @@ func listViewDeleteRowAndFixMaps(row int32) {
 			newResMap[r] = res
 		case r > row:
 			newResMap[r-1] = res
-		// r == row: omit (deleted)
+			// r == row: omit (deleted)
 		}
 	}
 	rowResultMap = newResMap
@@ -2650,8 +2650,6 @@ func applyProxyMode(hwnd HWND, enable bool) {
 	}
 }
 
-
-
 // hostEntryToResult converts a hostEntry to a scan.Result for export,
 // merging ExtraServices that are not already present in Result.Services.
 func hostEntryToResult(en *hostEntry) scan.Result {
@@ -2825,7 +2823,10 @@ func updateNetworkTab() {
 	fmt.Fprintf(&b, "  %-12s  %7s   %s\r\n", "Source", "Events", "Last Seen")
 	fmt.Fprintf(&b, "  ────────────     ───────   ──────────────────\r\n")
 
-	type srcRow struct{ name, key string; n int }
+	type srcRow struct {
+		name, key string
+		n         int
+	}
 	rows := []srcRow{
 		{"mDNS", "mdns", bcastMDNS},
 		{"SSDP", "ssdp", bcastSSDP},
@@ -3005,7 +3006,10 @@ func updateHealthTab(stats scan.ScanStats, duration time.Duration) {
 			}
 			vendorCount[v]++
 		}
-		type kv struct{ k string; v int }
+		type kv struct {
+			k string
+			v int
+		}
 		vendors := make([]kv, 0, len(vendorCount))
 		for k, v := range vendorCount {
 			vendors = append(vendors, kv{k, v})
@@ -3348,8 +3352,8 @@ func copyToClipboard(hwnd HWND, text string) {
 // The returned HMENU is owned by menu and must not be destroyed separately.
 func appendCopyAsSubmenu(menu HMENU) {
 	hSub := createPopupMenu()
-	appendMenu(hSub, MF_STRING, IDM_COPY_AS_TSV,  "Tab Delimited")
-	appendMenu(hSub, MF_STRING, IDM_COPY_AS_CSV,  "CSV")
+	appendMenu(hSub, MF_STRING, IDM_COPY_AS_TSV, "Tab Delimited")
+	appendMenu(hSub, MF_STRING, IDM_COPY_AS_CSV, "CSV")
 	appendMenu(hSub, MF_STRING, IDM_COPY_AS_JSON, "JSON")
 	appendMenu(menu, MF_POPUP, uintptr(hSub), "Copy as\u2026")
 }
@@ -3394,21 +3398,21 @@ func showHostContextMenu(parent HWND, r scan.Result, x, y int32) {
 
 	// ── Connect submenu ──────────────────────────────────────────────────────
 	hConn := createPopupMenu()
-	menuItem(hConn, IDM_CTX_OPEN_HTTP,   "HTTP (port 80)",   portOpen(r, 80))
-	menuItem(hConn, IDM_CTX_OPEN_HTTPS,  "HTTPS (port 443)", portOpen(r, 443))
+	menuItem(hConn, IDM_CTX_OPEN_HTTP, "HTTP (port 80)", portOpen(r, 80))
+	menuItem(hConn, IDM_CTX_OPEN_HTTPS, "HTTPS (port 443)", portOpen(r, 443))
 	appendMenu(hConn, MF_SEPARATOR, 0, "")
-	menuItem(hConn, IDM_CTX_OPEN_SSH,    "SSH (port 22)",    portOpen(r, 22))
-	menuItem(hConn, IDM_CTX_OPEN_RDP,    "RDP (port 3389)",  portOpen(r, 3389))
+	menuItem(hConn, IDM_CTX_OPEN_SSH, "SSH (port 22)", portOpen(r, 22))
+	menuItem(hConn, IDM_CTX_OPEN_RDP, "RDP (port 3389)", portOpen(r, 3389))
 	appendMenu(hConn, MF_SEPARATOR, 0, "")
-	menuItem(hConn, IDM_CTX_OPEN_FTP,    "FTP (port 21)",    portOpen(r, 21))
+	menuItem(hConn, IDM_CTX_OPEN_FTP, "FTP (port 21)", portOpen(r, 21))
 	menuItem(hConn, IDM_CTX_OPEN_TELNET, "Telnet (port 23)", portOpen(r, 23))
-	menuItem(hConn, IDM_CTX_OPEN_SMB,    "File Share / SMB (port 445)", portOpen(r, 445))
+	menuItem(hConn, IDM_CTX_OPEN_SMB, "File Share / SMB (port 445)", portOpen(r, 445))
 
 	appendMenu(menu, MF_POPUP, uintptr(hConn), "Connect")
 	appendMenu(menu, MF_SEPARATOR, 0, "")
 
 	// ── Ping ─────────────────────────────────────────────────────────────────
-	menuItem(menu, IDM_CTX_PING,      "Ping once",     true)
+	menuItem(menu, IDM_CTX_PING, "Ping once", true)
 	menuItem(menu, IDM_CTX_PING_CONT, "Ping -t (continuous)", true)
 	appendMenu(menu, MF_SEPARATOR, 0, "")
 
@@ -3490,4 +3494,3 @@ func handleCacheOpResult(hwnd HWND, op scan.CacheOpResult) {
 		hostsDialogRefresh()
 	}
 }
-

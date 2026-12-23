@@ -579,4 +579,3 @@ func svcDetailRows(d map[string]string) [][2]string {
 	}
 	return rows
 }
-

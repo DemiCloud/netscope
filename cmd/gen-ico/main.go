@@ -69,7 +69,7 @@ func main() {
 		if sz == 256 {
 			w, h = 0, 0 // 0 means 256 in the ICO spec
 		}
-		f.Write([]byte{w, h, 0, 0}) // width, height, colorCount=0, reserved=0
+		f.Write([]byte{w, h, 0, 0})                                       // width, height, colorCount=0, reserved=0
 		_ = binary.Write(f, binary.LittleEndian, uint16(1))               // planes
 		_ = binary.Write(f, binary.LittleEndian, uint16(32))              // bit depth
 		_ = binary.Write(f, binary.LittleEndian, uint32(len(pngData[i]))) // bytes
@@ -94,11 +94,11 @@ func drawIcon(size int) *image.RGBA {
 	R := cx - 0.5             // bounding circle radius
 
 	// Palette
-	bg     := color.RGBA{10, 20, 40, 255}   // deep navy
-	colS   := color.RGBA{30, 96, 130, 80}   // scope boundary ring (faint)
-	col1   := color.RGBA{0, 212, 180, 255}  // outer ring — bright teal
-	col2   := color.RGBA{0, 158, 138, 210}  // mid ring
-	col3   := color.RGBA{0, 96, 104, 160}   // inner ring — dim
+	bg := color.RGBA{10, 20, 40, 255}       // deep navy
+	colS := color.RGBA{30, 96, 130, 80}     // scope boundary ring (faint)
+	col1 := color.RGBA{0, 212, 180, 255}    // outer ring — bright teal
+	col2 := color.RGBA{0, 158, 138, 210}    // mid ring
+	col3 := color.RGBA{0, 96, 104, 160}     // inner ring — dim
 	colSpk := color.RGBA{0, 160, 148, 120}  // inter-ring spokes
 	colHub := color.RGBA{0, 80, 80, 100}    // centre glow
 	colFoc := color.RGBA{60, 240, 210, 255} // focal anchor — bright teal-white
@@ -110,7 +110,7 @@ func drawIcon(size int) *image.RGBA {
 		r2 = 0.54 // mid ring
 		r3 = 0.32 // inner ring
 	)
-	ht  := math.Max(0.5, R*0.018) // ring half-thickness
+	ht := math.Max(0.5, R*0.018)  // ring half-thickness
 	hsp := math.Max(0.5, R*0.016) // spoke half-width
 	nr1 := math.Max(1.0, R*0.065) // node radius — outer
 	nr2 := math.Max(1.0, R*0.056) // node radius — mid
@@ -118,9 +118,9 @@ func drawIcon(size int) *image.RGBA {
 
 	// Node angles — deliberately asymmetric (not perfect n-fold symmetry).
 	// Small offsets prevent the "radar screen" read.
-	nodes1 := [6]float64{2, 70, 128, 188, 252, 310}  // outer (was 0,60,120,180,240,300)
-	nodes2 := [4]float64{22, 118, 212, 298}           // mid   (was 30,120,210,300)
-	nodes3 := [3]float64{88, 206, 334}                // inner (was 90,210,330)
+	nodes1 := [6]float64{2, 70, 128, 188, 252, 310} // outer (was 0,60,120,180,240,300)
+	nodes2 := [4]float64{22, 118, 212, 298}         // mid   (was 30,120,210,300)
+	nodes3 := [3]float64{88, 206, 334}              // inner (was 90,210,330)
 
 	// Two spokes at non-symmetric positions — avoid the cardinal-pair read.
 	// Each spoke connects a node on one ring to the nearest node on the next.

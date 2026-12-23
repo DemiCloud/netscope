@@ -26,9 +26,9 @@ import (
 type PortScanSpec struct {
 	// Mode is one of "default" (DefaultConfig().Ports), "specific" (the Ports
 	// list below), or "all" (all TCP ports 1–65535).
-	Mode  string `json:"mode"`
+	Mode string `json:"mode"`
 	// Ports is the explicit port list for "specific" mode.
-	Ports []int  `json:"ports,omitempty"`
+	Ports []int `json:"ports,omitempty"`
 	// RunID is a client-assigned token echoed in every PortScanEntry so the
 	// dialog can discard stale results from a superseded run.
 	RunID string `json:"run_id"`
@@ -52,7 +52,7 @@ type PortScanEntry struct {
 	Open  bool   `json:"open,omitempty"`
 	// Total is the total number of ports that were checked; set only on the
 	// final (done) message bundled with PortScanDone=true.
-	Total int    `json:"total,omitempty"`
+	Total int `json:"total,omitempty"`
 }
 
 // ServiceCmd is sent by the GUI to the service.
@@ -69,27 +69,27 @@ type ServiceCmd struct {
 	// "eventlog-snapshot",
 	// "wake",
 	// "netbios", "proxy-test", "oui-update", "shutdown"
-	Cmd        string     `json:"cmd"`
-	Target     string     `json:"target,omitempty"`
-	Config     *Config    `json:"config,omitempty"`
+	Cmd    string  `json:"cmd"`
+	Target string  `json:"target,omitempty"`
+	Config *Config `json:"config,omitempty"`
 	// ScanID is echoed back in every Result and Done message for this scan.
 	// The GUI uses it to discard results from superseded scans.
-	ScanID     uint64     `json:"scan_id,omitempty"`
+	ScanID uint64 `json:"scan_id,omitempty"`
 	// Probe is set for the "probe" command.
-	Probe      *ProbeSpec `json:"probe,omitempty"`
+	Probe *ProbeSpec `json:"probe,omitempty"`
 	// PortScan is set for the "port-scan" command.
-	PortScan   *PortScanSpec `json:"port_scan,omitempty"`
+	PortScan *PortScanSpec `json:"port_scan,omitempty"`
 	// SOCKSProxy is the SOCKS5 address to use for the probe (empty = direct).
 	// Also used for "proxy-test".
-	SOCKSProxy string     `json:"socks_proxy,omitempty"`
+	SOCKSProxy string `json:"socks_proxy,omitempty"`
 	// BcastListen is the Go duration string for the broadcast window ("bcast-start").
-	BcastListen string    `json:"bcast_listen,omitempty"`
+	BcastListen string `json:"bcast_listen,omitempty"`
 	// DataDir is the filesystem path for outputs that need it ("oui-update").
-	DataDir     string    `json:"data_dir,omitempty"`
+	DataDir string `json:"data_dir,omitempty"`
 	// HostsAdd carries parameters for the "hosts-add" command.
-	HostsAdd    *HostsAddParams `json:"hosts_add,omitempty"`
+	HostsAdd *HostsAddParams `json:"hosts_add,omitempty"`
 	// WolMAC is the target MAC for the "wake" command (e.g. "aa:bb:cc:dd:ee:ff").
-	WolMAC       string `json:"wol_mac,omitempty"`
+	WolMAC string `json:"wol_mac,omitempty"`
 	// WolBroadcast is the UDP broadcast address for the "wake" command.
 	// Defaults to "255.255.255.255" when empty.
 	WolBroadcast string `json:"wol_broadcast,omitempty"`
@@ -99,8 +99,8 @@ type ServiceCmd struct {
 type ServiceMsg struct {
 	// Ready is sent once after connection is established.
 	// Elevated reports whether the service process is running as admin.
-	Ready    bool         `json:"ready,omitempty"`
-	Elevated bool         `json:"elevated,omitempty"`
+	Ready    bool `json:"ready,omitempty"`
+	Elevated bool `json:"elevated,omitempty"`
 	// ProtoVersion, AppVersion, SensorID, Hostname, OS, Arch, Capabilities and
 	// HostChangesAllowed extend the Ready message (see ProtocolVersion).
 	ProtoVersion       int      `json:"proto_version,omitempty"`
@@ -123,30 +123,30 @@ type ServiceMsg struct {
 	// automatically.
 	Detached string `json:"detached,omitempty"`
 	// Result carries a single scanned host; ScanID identifies the scan.
-	Result   *Result      `json:"result,omitempty"`
+	Result *Result `json:"result,omitempty"`
 	// Done marks end of a scan; Stats is populated; ScanID identifies the scan.
-	Done     bool         `json:"done,omitempty"`
-	Stats    *ScanStats   `json:"stats,omitempty"`
+	Done  bool       `json:"done,omitempty"`
+	Stats *ScanStats `json:"stats,omitempty"`
 	// ScanID is the value from the matching ServiceCmd.ScanID.
-	ScanID   uint64       `json:"scan_id,omitempty"`
+	ScanID uint64 `json:"scan_id,omitempty"`
 	// DHCP carries a single passively-observed DHCP packet.
-	DHCP     *netinfo.DHCPEvent   `json:"dhcp,omitempty"`
+	DHCP *netinfo.DHCPEvent `json:"dhcp,omitempty"`
 	// ProbeResult carries the result of a single on-demand host probe (simple path).
 	ProbeResult *ProbeResult `json:"probe_result,omitempty"`
 	// ProbeEvent carries one streaming line from a deep probe run (ExtProbeID path).
 	// The dialog receives N ProbeEvent messages, the last of which has Done=true.
 	ProbeEvent *ProbeEvent `json:"probe_event,omitempty"`
 	// Err carries a human-readable error string.
-	Err      string       `json:"err,omitempty"`
+	Err string `json:"err,omitempty"`
 
 	// BcastReady is sent once when the broadcast listener starts (BcastErr
 	// is empty on success, non-empty if multicast binding failed).
-	BcastReady bool         `json:"bcast_ready,omitempty"`
-	BcastErr   string       `json:"bcast_err,omitempty"`
+	BcastReady bool   `json:"bcast_ready,omitempty"`
+	BcastErr   string `json:"bcast_err,omitempty"`
 	// BcastSvc carries a single passive-discovery event (mDNS / SSDP / WSD),
 	// unresolved — used for the raw Network-tab event log and counters.
-	BcastSvc   *ServiceInfo `json:"bcast_svc,omitempty"`
-	BcastIP    string       `json:"bcast_ip,omitempty"`
+	BcastSvc *ServiceInfo `json:"bcast_svc,omitempty"`
+	BcastIP  string       `json:"bcast_ip,omitempty"`
 
 	// MDNSView/SSDPView/WSDView carry the resolved, display-ready view of a
 	// broadcast-discovery event — name cleanup, TXT decoding, and (for
@@ -162,47 +162,47 @@ type ServiceMsg struct {
 	ARPEntry    *netinfo.ARPResult `json:"arp_entry,omitempty"`
 	ARPSnapshot bool               `json:"arp_snapshot,omitempty"`
 	// ARPSnapDone signals the end of an "arp-snapshot" stream.
-	ARPSnapDone bool               `json:"arp_snap_done,omitempty"`
+	ARPSnapDone bool `json:"arp_snap_done,omitempty"`
 	// DNSEntry carries a single DNS resolver cache entry ("dns-snapshot" stream).
-	DNSEntry    *netinfo.DNSCacheEntry `json:"dns_entry,omitempty"`
+	DNSEntry *netinfo.DNSCacheEntry `json:"dns_entry,omitempty"`
 	// DNSSnapDone signals the end of a "dns-snapshot" stream.
-	DNSSnapDone bool                   `json:"dns_snap_done,omitempty"`
+	DNSSnapDone bool `json:"dns_snap_done,omitempty"`
 	// CacheOp carries the result of an "arp-delete", "arp-clear", "dns-delete",
 	// "dns-clear", or "route-delete" command.
-	CacheOp    *CacheOpResult `json:"cache_op,omitempty"`
+	CacheOp *CacheOpResult `json:"cache_op,omitempty"`
 	// RouteEntry carries a single routing-table entry ("route-snapshot" stream).
-	RouteEntry    *netinfo.RouteEntry `json:"route_entry,omitempty"`
+	RouteEntry *netinfo.RouteEntry `json:"route_entry,omitempty"`
 	// RouteSnapDone signals the end of a "route-snapshot" stream.
-	RouteSnapDone bool                `json:"route_snap_done,omitempty"`
+	RouteSnapDone bool `json:"route_snap_done,omitempty"`
 	// SocketEntry carries a single socket from a "socket-snapshot" stream.
-	SocketEntry    *netinfo.SocketEntry `json:"socket_entry,omitempty"`
+	SocketEntry *netinfo.SocketEntry `json:"socket_entry,omitempty"`
 	// SocketSnapDone signals the end of a "socket-snapshot" stream.
-	SocketSnapDone bool                 `json:"socket_snap_done,omitempty"`
+	SocketSnapDone bool `json:"socket_snap_done,omitempty"`
 	// HostsEntry carries a single hosts-file entry from a "hosts-snapshot" stream.
-	HostsEntry    *netinfo.HostsEntry `json:"hosts_entry,omitempty"`
+	HostsEntry *netinfo.HostsEntry `json:"hosts_entry,omitempty"`
 	// HostsSnapDone signals the end of a "hosts-snapshot" stream.
-	HostsSnapDone bool                `json:"hosts_snap_done,omitempty"`
+	HostsSnapDone bool `json:"hosts_snap_done,omitempty"`
 	// IfEntry carries a single local network interface from an "if-snapshot" stream.
-	IfEntry    *netinfo.InterfaceEntry `json:"if_entry,omitempty"`
+	IfEntry *netinfo.InterfaceEntry `json:"if_entry,omitempty"`
 	// IfSnapDone signals the end of an "if-snapshot" stream.
-	IfSnapDone bool                    `json:"if_snap_done,omitempty"`
+	IfSnapDone bool `json:"if_snap_done,omitempty"`
 	// EventLogEntry carries a single Windows Event Log entry from an "eventlog-snapshot" stream.
-	EventLogEntry    *netinfo.EventLogEntry `json:"eventlog_entry,omitempty"`
+	EventLogEntry *netinfo.EventLogEntry `json:"eventlog_entry,omitempty"`
 	// EventLogSnapDone signals the end of an "eventlog-snapshot" stream.
-	EventLogSnapDone bool                   `json:"eventlog_snap_done,omitempty"`
+	EventLogSnapDone bool `json:"eventlog_snap_done,omitempty"`
 	// Netbios carries the result of a NetBIOS name query.
-	Netbios    *NetBIOSMsg  `json:"netbios,omitempty"`
+	Netbios *NetBIOSMsg `json:"netbios,omitempty"`
 
 	// ProxyOK / ProxyErr carry the result of a "proxy-test" command.
-	ProxyOK    bool         `json:"proxy_ok,omitempty"`
-	ProxyErr   string       `json:"proxy_err,omitempty"`
+	ProxyOK  bool   `json:"proxy_ok,omitempty"`
+	ProxyErr string `json:"proxy_err,omitempty"`
 
 	// OUIComplete / OUIErr carry the result of an "oui-update" command.
-	OUIComplete bool         `json:"oui_complete,omitempty"`
-	OUIErr      string       `json:"oui_err,omitempty"`
+	OUIComplete bool   `json:"oui_complete,omitempty"`
+	OUIErr      string `json:"oui_err,omitempty"`
 
 	// PTRUpdate carries a background reverse-DNS enrichment for a previously-scanned IP.
-	PTRUpdate   *PTRResult   `json:"ptr_update,omitempty"`
+	PTRUpdate *PTRResult `json:"ptr_update,omitempty"`
 	// ProbeHost announces that a manual deep probe succeeded; the GUI should
 	// ensure this IP appears in the Hosts tab. PTR enrichment arrives separately.
 	ProbeHost *ProbeHostResult `json:"probe_host,omitempty"`

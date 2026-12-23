@@ -32,7 +32,7 @@ func registerGaming() {
 // A2S_INFO request payload.
 var a2sInfoRequest = []byte{
 	0xFF, 0xFF, 0xFF, 0xFF, // header
-	0x54,                   // T = A2S_INFO
+	0x54, // T = A2S_INFO
 	0x53, 0x6F, 0x75, 0x72, 0x63, 0x65, 0x20, 0x45, 0x6E, 0x67, 0x69, 0x6E, 0x65,
 	0x20, 0x51, 0x75, 0x65, 0x72, 0x79, 0x00, // "Source Engine Query\0"
 }
@@ -150,7 +150,7 @@ func probeMinecraft(_ context.Context, ip string, port int, dial scan.DialFunc, 
 	hostBytes := []byte(ip)
 	hostLen := varInt(len(hostBytes))
 
-	handshakeData := []byte{0x00} // packet ID 0x00
+	handshakeData := []byte{0x00}               // packet ID 0x00
 	handshakeData = append(handshakeData, 0x00) // protocol version = 0 (ping only)
 	handshakeData = append(handshakeData, hostLen...)
 	handshakeData = append(handshakeData, hostBytes...)
@@ -163,8 +163,8 @@ func probeMinecraft(_ context.Context, ip string, port int, dial scan.DialFunc, 
 	statusReq := []byte{0x01, 0x00} // length=1, id=0x00
 
 	emit("Sending Minecraft handshake + status request…")
-	conn.Write(pkt)           //nolint:errcheck
-	conn.Write(statusReq)     //nolint:errcheck
+	conn.Write(pkt)       //nolint:errcheck
+	conn.Write(statusReq) //nolint:errcheck
 
 	// Read response: VarInt length, VarInt packet ID (0x00), VarInt string length, JSON.
 	buf := make([]byte, 4096)

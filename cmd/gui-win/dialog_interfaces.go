@@ -248,9 +248,9 @@ func resizeIfControls(hwnd HWND) {
 }
 
 func ifSumColWidths(total int32) []int32 {
-	typeW  := int32(70)
+	typeW := int32(70)
 	stateW := int32(55)
-	macW   := int32(135)
+	macW := int32(135)
 	rem := total - typeW - stateW - macW - 4
 	if rem < 140 {
 		rem = 140
@@ -598,4 +598,3 @@ func closeIfDialog() {
 	hwndIfLoadingHint = 0
 	ifAllRows = nil
 }
-

@@ -72,9 +72,9 @@ const (
 	idHostDiagnostics = 632
 
 	// Diagnostics sub-dialog.
-	idDiagPing    = 652
+	idDiagPing     = 652
 	idDiagPingCont = 653
-	idDiagTracert = 654
+	idDiagTracert  = 654
 
 	// Observations listview context menu (TPM_RETURNCMD; not WM_COMMAND).
 	idObsCtxCopy   = 660
@@ -84,18 +84,18 @@ const (
 // Dialog-local handles (valid while dialog is open).
 var (
 	// Host detail dialog controls.
-	hwndHostDetailDlg    HWND // UI-thread tracking var for the modeless dialog
-	hwndHostStatus       HWND // one-line status: sources + freshness + completeness
-	hwndHostSummary      HWND
-	hwndHostProbeList    HWND // observations listview
-	hwndHostObsHint      HWND // empty-state hint label
-	hwndHostCopyBtn      HWND // «Copy ▾» footer dropdown button
-	hwndHostCloseBtn     HWND
-	hwndHostForgetBtn    HWND // «Forget Host» footer button
-	hwndHostConnect      HWND // «Connect ▾» action-strip button
-	hwndHostProbesBtn    HWND // «Probes» action-strip button
-	hwndHostScanBtn      HWND // «Scan» action-strip button
-	hwndHostDiagBtn      HWND // «Diagnostics» action-strip button
+	hwndHostDetailDlg HWND // UI-thread tracking var for the modeless dialog
+	hwndHostStatus    HWND // one-line status: sources + freshness + completeness
+	hwndHostSummary   HWND
+	hwndHostProbeList HWND // observations listview
+	hwndHostObsHint   HWND // empty-state hint label
+	hwndHostCopyBtn   HWND // «Copy ▾» footer dropdown button
+	hwndHostCloseBtn  HWND
+	hwndHostForgetBtn HWND // «Forget Host» footer button
+	hwndHostConnect   HWND // «Connect ▾» action-strip button
+	hwndHostProbesBtn HWND // «Probes» action-strip button
+	hwndHostScanBtn   HWND // «Scan» action-strip button
+	hwndHostDiagBtn   HWND // «Diagnostics» action-strip button
 
 	// currentDetailIP is the IP shown in the dialog right now.
 	currentDetailIP string
@@ -444,7 +444,7 @@ func createHostDetailControls(hwnd HWND) {
 	// ── Section 2: Actions strip ──────────────────────────────────────────
 	// Four intent-driven buttons on one row. No inline probe parameters.
 	const actionBtnH int32 = 28
-	const actionGap  int32 = 6
+	const actionGap int32 = 6
 
 	hwndHostScanBtn = makePushButton(hwnd, "Scan", idHostScan, pad, y, 70, actionBtnH)
 	hwndHostConnect = makePushButton(hwnd, "Connect \u25be", idHostConnect, pad+70+actionGap, y, 100, actionBtnH)
@@ -648,9 +648,9 @@ func hostDetailCopyReport(hwnd HWND) {
 		sb.WriteString("\r\n\u2500\u2500 Observations \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\r\n")
 		for i := 0; i < n; i++ {
 			obsType := listViewGetCellText(hwndHostProbeList, int32(i), 0)
-			target  := listViewGetCellText(hwndHostProbeList, int32(i), 1)
-			source  := listViewGetCellText(hwndHostProbeList, int32(i), 2)
-			result  := listViewGetCellText(hwndHostProbeList, int32(i), 3)
+			target := listViewGetCellText(hwndHostProbeList, int32(i), 1)
+			source := listViewGetCellText(hwndHostProbeList, int32(i), 2)
+			result := listViewGetCellText(hwndHostProbeList, int32(i), 3)
 			sb.WriteString(fmt.Sprintf("  %-14s %-10s %-10s %s\r\n", obsType, target, source, result))
 		}
 	}
@@ -709,14 +709,14 @@ func fpBuildJSON(r scan.Result) string {
 		Vendor       string     `json:"vendor,omitempty"`
 		Hostname     string     `json:"hostname,omitempty"`
 		NetBIOS      string     `json:"netbios,omitempty"`
-		LatencyMs    *int64     `json:"latency_ms"`  // null = not measured
+		LatencyMs    *int64     `json:"latency_ms"` // null = not measured
 		OpenPorts    []int      `json:"open_ports,omitempty"`
 		OS           string     `json:"os"`
 		OSConfidence uint8      `json:"os_confidence"`
-		ICMPTTL      *uint8     `json:"icmp_ttl"`    // null = no ICMP response
-		SYN          *jSYN      `json:"syn_probe"`   // null = probe ran, no SYN-ACK
-		Banner       *jBanner   `json:"banner"`      // null = grab ran, no headers
-		SNMP         *jSNMP     `json:"snmp"`        // null = queried, no response
+		ICMPTTL      *uint8     `json:"icmp_ttl"`  // null = no ICMP response
+		SYN          *jSYN      `json:"syn_probe"` // null = probe ran, no SYN-ACK
+		Banner       *jBanner   `json:"banner"`    // null = grab ran, no headers
+		SNMP         *jSNMP     `json:"snmp"`      // null = queried, no response
 		Services     []jService `json:"services,omitempty"`
 	}
 
@@ -792,8 +792,6 @@ func unescapeDNSLabel(s string) string {
 }
 
 // svcDetailRows is defined in dialog_service_detail.go and shared here.
-
-
 
 // monoFont is a Consolas font for the summary EDIT control so that
 // manually-padded labels align correctly with a proportional window font.
@@ -1445,7 +1443,7 @@ func pickHostSelectedIP() string {
 //   - error        → inline error shown; user can retry or dismiss
 //   - single IP    → host added to registry; dialog closed; detail dialog opened
 //   - multiple IPs → all hosts added to registry; list repopulated to show them;
-//                    hint updated so the user selects one to open
+//     hint updated so the user selects one to open
 func pickHostConfirm(hwnd HWND) {
 	if pickResolving {
 		// Don't allow a second confirm while a lookup is already in flight.

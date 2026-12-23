@@ -28,15 +28,15 @@ type InterfaceEntry struct {
 	PointToPoint bool `json:"pointtopoint,omitempty"`
 
 	// Platform-enriched identity / config.
-	Description    string   `json:"description,omitempty"`      // hardware description / friendly name
-	OperState      string   `json:"oper_state,omitempty"`        // granular operational state
-	Speed          int64    `json:"speed,omitempty"`             // link speed in Mbps; 0 = unknown
-	Duplex         string   `json:"duplex,omitempty"`            // "full", "half", or ""
-	DNSServers     []string `json:"dns_servers,omitempty"`       // per-interface (or system) DNS servers
-	DNSSuffix      string   `json:"dns_suffix,omitempty"`        // connection-specific DNS suffix
-	DHCPEnabled    bool     `json:"dhcp_enabled,omitempty"`      // DHCP enabled for IPv4
-	DHCPServer     string   `json:"dhcp_server,omitempty"`       // DHCP server address
-	DHCPLeaseExpiry string  `json:"dhcp_lease_expiry,omitempty"` // RFC3339 lease expiry, or ""
+	Description     string   `json:"description,omitempty"`       // hardware description / friendly name
+	OperState       string   `json:"oper_state,omitempty"`        // granular operational state
+	Speed           int64    `json:"speed,omitempty"`             // link speed in Mbps; 0 = unknown
+	Duplex          string   `json:"duplex,omitempty"`            // "full", "half", or ""
+	DNSServers      []string `json:"dns_servers,omitempty"`       // per-interface (or system) DNS servers
+	DNSSuffix       string   `json:"dns_suffix,omitempty"`        // connection-specific DNS suffix
+	DHCPEnabled     bool     `json:"dhcp_enabled,omitempty"`      // DHCP enabled for IPv4
+	DHCPServer      string   `json:"dhcp_server,omitempty"`       // DHCP server address
+	DHCPLeaseExpiry string   `json:"dhcp_lease_expiry,omitempty"` // RFC3339 lease expiry, or ""
 
 	// Traffic counters (point-in-time snapshot).
 	RXBytes   uint64 `json:"rx_bytes,omitempty"`

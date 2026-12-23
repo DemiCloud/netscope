@@ -77,22 +77,22 @@ func main() {
 }
 
 type fpOutput struct {
-	IP          string   `json:"ip"`
-	Alive       bool     `json:"alive"`
-	MAC         string   `json:"mac,omitempty"`
-	Vendor      string   `json:"vendor,omitempty"`
-	Hostname    string   `json:"hostname,omitempty"`
-	NetBIOS     string   `json:"netbios,omitempty"`
-	LatencyMs   int64    `json:"latency_ms,omitempty"`
-	OpenPorts   []int    `json:"open_ports,omitempty"`
-	OS          string   `json:"os"`
-	OSConfidence uint8   `json:"os_confidence"`
+	IP           string `json:"ip"`
+	Alive        bool   `json:"alive"`
+	MAC          string `json:"mac,omitempty"`
+	Vendor       string `json:"vendor,omitempty"`
+	Hostname     string `json:"hostname,omitempty"`
+	NetBIOS      string `json:"netbios,omitempty"`
+	LatencyMs    int64  `json:"latency_ms,omitempty"`
+	OpenPorts    []int  `json:"open_ports,omitempty"`
+	OS           string `json:"os"`
+	OSConfidence uint8  `json:"os_confidence"`
 
 	// Raw signals guessOS() uses:
-	ICMP_TTL uint8    `json:"icmp_ttl,omitempty"`
-	SYN      *fpSYN   `json:"syn_probe,omitempty"`
-	Banner   *fpBanner `json:"banner,omitempty"`
-	SNMP     *fpSNMP   `json:"snmp,omitempty"`
+	ICMP_TTL uint8       `json:"icmp_ttl,omitempty"`
+	SYN      *fpSYN      `json:"syn_probe,omitempty"`
+	Banner   *fpBanner   `json:"banner,omitempty"`
+	SNMP     *fpSNMP     `json:"snmp,omitempty"`
 	Services []fpService `json:"services,omitempty"`
 }
 
