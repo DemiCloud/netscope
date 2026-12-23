@@ -282,11 +282,74 @@ func sbomText(list []bom.Component) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
+// sbomBody shows one component per row: the name on the left, a link to its
+// project page when it has a URL, and the version right-aligned.
+type sbomBody struct {
+	list   []bom.Component
+	w      *window
+	scroll int // first visible row
+	rows   int // rows that fit, set by Draw
+}
+
+func (b *sbomBody) Draw(c *ui.Canvas, r ui.Rect) {
+	th := c.Theme()
+	lh := c.LineHeight(13, false) + 4
+	b.rows = int(r.H / lh)
+	if max := len(b.list) - b.rows; b.scroll > max {
+		b.scroll = max
+	}
+	if b.scroll < 0 {
+		b.scroll = 0
+	}
+	c.PushClip(r)
+	defer c.PopClip()
+	tw := r.W
+	if len(b.list) > b.rows {
+		tw -= 14 // room for the scrollbar
+	}
+	y := r.Y
+	for i := b.scroll; i < len(b.list) && i-b.scroll < b.rows; i++ {
+		comp := b.list[i]
+		col := th.Text
+		if comp.Missing {
+			col = th.Muted
+		}
+		if comp.URL != "" {
+			row := ui.Rect{X: r.X, Y: y, W: c.TextWidth(comp.Name, 13, false), H: lh}
+			url := comp.URL
+			c.OnClick(row, func(bool) {
+				if err := ui.Open(url); err != nil {
+					b.w.app.Toast("Cannot open browser: " + err.Error())
+				}
+			})
+			c.Text(comp.Name, r.X, y, 13, c.Hovered(row), th.Accent)
+		} else {
+			c.Text(comp.Name, r.X, y, 13, false, col)
+		}
+		if comp.Version != "" {
+			c.Text(comp.Version, r.X+tw-c.TextWidth(comp.Version, 13, false), y, 13, false, th.Muted)
+		}
+		y += lh
+	}
+	if len(b.list) > b.rows {
+		c.Scrollbar(r.X+r.W-10, r.Y, r.H, b.scroll, b.rows, len(b.list))
+	}
+}
+
+func (b *sbomBody) Event(e ui.Event) bool {
+	if e.Kind != ui.EventWheel {
+		return false
+	}
+	b.scroll -= int(e.Wheel) * 3
+	return true
+}
+
 func (w *window) openSBOM() {
-	text := sbomText(bom.List())
+	list := bom.List()
+	text := sbomText(list)
 	dlg := &ui.Dialog{
 		Title:    "Software Bill of Materials",
-		Body:     &textBody{lines: strings.Split(text, "\n")},
+		Body:     &sbomBody{list: list, w: w},
 		BodySize: ui.Size{W: 560, H: 380},
 	}
 	dlg.Left = []ui.DialogButton{{Label: "Copy to Clipboard", Keep: true, Do: func() { w.app.SetClipboard(text) }}}
