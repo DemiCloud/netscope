@@ -820,7 +820,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.tabs.Draw(c, rows[3])
 
 	w.bar.Sections = []ui.StatusSection{
-		{Runs: w.listener.runs(), Width: fitWidth(c, "Listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP")},
+		{Runs: w.listener.runs(), Width: fitWidth(c, "Not listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP")},
 		{Text: w.status},
 		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},
