@@ -19,7 +19,7 @@ func TestStatusText(t *testing.T) {
 			in: statusInfo{
 				Name: "This Computer", Running: true, Elevated: true, Hosts: 3, GUIVersion: "v1.2.3",
 				Info:     scan.ServiceMsg{AppVersion: "v1.2.3", ProtoVersion: 2, Hostname: "box", OS: "linux", Arch: "amd64", Capabilities: []string{"arp", "dhcp"}, HostChangesAllowed: true},
-				Listener: listening(false),
+				Listener: listening(false, false),
 			},
 			want: []string{"Sensor: This Computer", "Kind: local", "Transport: child process", "State: running",
 				"Privilege: Elevated", "OS/Arch: linux/amd64", "Capabilities: arp, dhcp", "Host changes allowed: yes",
@@ -31,7 +31,7 @@ func TestStatusText(t *testing.T) {
 			in: statusInfo{
 				Name: "lab", Remote: true, Via: "SSH", Daemon: true, Running: true,
 				Info:     scan.ServiceMsg{SensorID: "abc123"},
-				Listener: listening(true), ProxyOn: true,
+				Listener: listening(true, true), ProxyOn: true,
 			},
 			want: []string{"Sensor: lab", "Kind: remote", "Transport: SSH", "Privilege: User",
 				"Sensor ID: abc123", "Host changes allowed: no", "DHCP: listening",

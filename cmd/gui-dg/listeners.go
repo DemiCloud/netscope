@@ -7,7 +7,7 @@ import (
 )
 
 // listenerNames are the passive listeners shown in the status bar, in order.
-var listenerNames = [...]string{"mDNS", "SSDP", "WSD", "DHCP"}
+var listenerNames = [...]string{"mDNS", "SSDP", "WSD", "DHCP", "LLDP/CDP"}
 
 // listenerState is the status bar's passive listener display: a plain
 // message, or per-listener on/off flags rendered with inactive ones struck.
@@ -19,9 +19,9 @@ type listenerState struct {
 // listenerMsg is a plain status message with no per-listener display.
 func listenerMsg(s string) listenerState { return listenerState{msg: s} }
 
-// listening is the state with mDNS, SSDP and WSD on and DHCP as given.
-func listening(dhcp bool) listenerState {
-	return listenerState{on: [len(listenerNames)]bool{true, true, true, dhcp}}
+// listening is the state with mDNS, SSDP and WSD on and DHCP and LLDP/CDP as given.
+func listening(dhcp, l2disc bool) listenerState {
+	return listenerState{on: [len(listenerNames)]bool{true, true, true, dhcp, l2disc}}
 }
 
 func (l listenerState) runs() []ui.TextRun {

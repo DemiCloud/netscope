@@ -67,6 +67,7 @@ type window struct {
 	hostsTable     *ui.Table
 	mdns, ssdp     *grid
 	wsd, dhcp      *grid
+	neighbors      *grid
 	network, svcs  *grid
 	issues, report *grid
 	changesG       *grid
@@ -155,7 +156,7 @@ func Run(version, target string) {
 	// Last Seen text and tint follow the clock even when nothing arrives.
 	w.app.Every(30*time.Second, func() {
 		now := time.Now()
-		for _, g := range []*grid{w.mdns, w.ssdp, w.wsd} {
+		for _, g := range []*grid{w.mdns, w.ssdp, w.wsd, w.neighbors} {
 			g.age(now)
 		}
 	})
@@ -220,6 +221,9 @@ func (w *window) buildPages(state config.State) {
 		{Title: "Hostname", Width: 160}, {Title: "Client IP", Width: 120}, {Title: "Requested IP", Width: 120},
 		{Title: "Offered IP", Width: 120}, {Title: "Server IP", Width: 120}},
 		dhcpPlaceholder(false), false)
+	w.neighbors = mk([]ui.Column{{Title: "Protocol", Width: 100}, {Title: "Device", Width: 200}, {Title: "Port", Width: 160},
+		{Title: "Platform / Description", Width: 280}, {Title: "Address", Width: 180}, seen},
+		neighborsPlaceholder(false), true)
 	w.network = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Source", Width: 90}, {Title: "IP", Width: 120},
 		{Title: "Name", Width: 220}, {Title: "Details", Width: 360}},
 		"No network events yet.", false)
@@ -247,6 +251,7 @@ func (w *window) buildPages(state config.State) {
 		{key: "ssdp", title: "SSDP", t: w.ssdp.t, flush: w.ssdp.flush},
 		{key: "wsd", title: "WSD", t: w.wsd.t, flush: w.wsd.flush},
 		{key: "dhcp", title: "DHCP", t: w.dhcp.t, flush: w.dhcp.flush},
+		{key: "neighbors", title: "Neighbors", t: w.neighbors.t, flush: w.neighbors.flush},
 		{key: "network", title: "Network", t: w.network.t, flush: w.network.flush},
 		{key: "report", title: "Scan Report", t: w.report.t, flush: w.report.flush},
 		{key: "services", title: "Services", t: w.svcs.t, flush: w.svcs.flush},
@@ -361,12 +366,16 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.menu.Menus = w.menus() // capability-gated items
 		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"))
+		w.neighbors.t.Placeholder = neighborsPlaceholder(w.svc.Has("l2disc"))
 		daemon := w.svc.IsDaemon() // a daemon runs its own passive listeners
 		if !daemon && w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
 		}
 		if w.svc.Has("dhcp") && w.svc.Elevated() {
 			w.svc.Send(scan.ServiceCmd{Cmd: "dhcp-start"})
+		}
+		if w.svc.Has("l2disc") && w.svc.Elevated() {
+			w.svc.Send(scan.ServiceCmd{Cmd: "l2disc-start"})
 		}
 		w.requestInterfaces()
 	case m.IfEntry != nil:
@@ -388,7 +397,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		case m.BcastErr != "":
 			w.listener = listenerMsg("Not listening \u2014 bind error: " + m.BcastErr)
 		default:
-			w.listener = listening(w.svc.Has("dhcp") && w.svc.Elevated())
+			w.listener = listening(w.svc.Has("dhcp") && w.svc.Elevated(), w.svc.Has("l2disc") && w.svc.Elevated())
 		}
 	case m.Done:
 		if m.ScanID != w.scanID {
@@ -447,6 +456,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.DHCP != nil:
 		w.reg.addDHCP(*m.DHCP, now)
 		w.dhcp.upsert("", dhcpCells(m.DHCP), now)
+	case m.L2Disc != nil:
+		w.reg.addL2Disc(*m.L2Disc, now)
+		w.neighbors.upsert(neighborID(m.L2Disc), neighborCells(m.L2Disc), now)
 	case m.BcastSvc != nil:
 		s := m.BcastSvc
 		w.reg.addService(m.BcastIP, *s, now)
@@ -836,7 +848,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.tabs.Draw(c, rows[3])
 
 	w.bar.Sections = []ui.StatusSection{
-		{Runs: w.listener.runs(), Width: fitWidth(c, "Not listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP")},
+		{Runs: w.listener.runs(), Width: fitWidth(c, "Not listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP \u00b7 LLDP/CDP")},
 		{Text: w.status},
 		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},

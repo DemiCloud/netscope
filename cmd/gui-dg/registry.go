@@ -22,6 +22,7 @@ type hostEntry struct {
 	Result        scan.Result
 	HasResult     bool
 	DHCPEvents    []netinfo.DHCPEvent
+	Neighbors     []netinfo.L2DiscEvent // latest LLDP/CDP advertisement per protocol and port
 	ExtraServices []scan.ServiceInfo
 	ProbeResults  []scan.ProbeResult
 }
@@ -77,6 +78,27 @@ func (g *registry) addDHCP(ev netinfo.DHCPEvent, now time.Time) {
 	e := g.ensure(ip, now)
 	e.DHCPEvents = append(e.DHCPEvents, ev)
 	e.LastSeen = now
+}
+
+// addL2Disc files an LLDP/CDP advertisement under each management address
+// it carries, keeping only the latest per protocol and port.
+func (g *registry) addL2Disc(ev netinfo.L2DiscEvent, now time.Time) {
+	for _, a := range ev.Addresses {
+		if net.ParseIP(a) == nil {
+			continue
+		}
+		e := g.ensure(a, now)
+		e.LastSeen = now
+		replaced := false
+		for i, n := range e.Neighbors {
+			if n.Protocol == ev.Protocol && n.PortID == ev.PortID {
+				e.Neighbors[i], replaced = ev, true
+			}
+		}
+		if !replaced {
+			e.Neighbors = append(e.Neighbors, ev)
+		}
+	}
 }
 
 // addService files a passively announced service under ip.
@@ -322,6 +344,16 @@ func (e *hostEntry) observations() []observation {
 		}
 		add("DHCP", ev.OfferedIP, "DHCP", d)
 	}
+	for _, n := range e.Neighbors {
+		src, d := n.Protocol, n.Device
+		if n.Protocol == "CDP" {
+			src = "CDP (Cisco)"
+		}
+		if n.Platform != "" {
+			d += "  platform=" + n.Platform
+		}
+		add("Neighbor", n.PortID, src, d)
+	}
 	for _, p := range e.ProbeResults {
 		res := p.Result
 		if res == "" {
@@ -350,6 +382,10 @@ func (e *hostEntry) statusLine(now time.Time) string {
 	}
 	if len(e.DHCPEvents) > 0 {
 		src = append(src, "DHCP")
+	}
+	for _, n := range e.Neighbors {
+		src = append(src, n.Protocol)
+		break
 	}
 	if len(src) > 0 {
 		parts = append(parts, "Sources: "+strings.Join(src, " \u00b7 "))
