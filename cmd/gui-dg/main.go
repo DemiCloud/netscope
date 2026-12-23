@@ -38,6 +38,7 @@ type window struct {
 	cfg     config.Config
 
 	menu   ui.MenuBar
+	title  ui.TitleBar // the menu row doubles as the window's title bar
 	target ui.Field
 	tabs   ui.Tabs
 	bar    ui.StatusBar
@@ -141,7 +142,9 @@ func Run(version, target string) {
 	w.menu.Menus = w.menus()
 
 	icon, _ := png.Decode(bytes.NewReader(iconPNG))
-	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w, OnCloseRequest: w.onCloseRequest})
+	w.title = ui.TitleBar{Icon: icon, Menu: &w.menu, Tip: strings.TrimSpace("NetScope " + version)}
+	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w, OnCloseRequest: w.onCloseRequest,
+		Borderless: true, HitTest: w.title.HitTest})
 	w.app.FollowSystem(ui.DarkTheme(), ui.LightTheme())
 
 	// At most one table refresh per frame, however many results arrived.
@@ -782,8 +785,8 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	if w.findOpen {
 		findH = c.Px(36)
 	}
-	rows := ui.Down(r, 0, ui.Fixed(c.Px(26)), ui.Fixed(c.Px(40)), ui.Fixed(findH), ui.Flex(1), ui.Fixed(h))
-	w.menu.Draw(c, rows[0])
+	rows := ui.Down(r, 0, ui.Fixed(c.Rows(36, 1)), ui.Fixed(c.Px(40)), ui.Fixed(findH), ui.Flex(1), ui.Fixed(h))
+	w.title.Draw(c, rows[0])
 
 	bar := rows[1]
 	by := bar.Y + c.Px(6)
