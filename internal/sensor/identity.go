@@ -43,7 +43,7 @@ func LoadOrCreateKey(path string) (*ecdsa.PrivateKey, error) {
 		return nil, err
 	}
 	if err := demibase.CheckPrivate(path); err != nil {
-		return nil, fmt.Errorf("%s is accessible by other users (chmod 600 it): %w", path, err)
+		return nil, fmt.Errorf("%s is accessible by other users (restrict it to the owner): %w", path, err)
 	}
 	blk, _ := pem.Decode(data)
 	if blk == nil {
