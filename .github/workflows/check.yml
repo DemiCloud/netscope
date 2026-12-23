@@ -1,0 +1,12 @@
+name: check
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: DemiCloud/DemiBase/.github/workflows/go-check.yml@v0.10.0
+    with:
+      sizecheck-args: ./cmd/net-scope
