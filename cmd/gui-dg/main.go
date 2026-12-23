@@ -154,7 +154,7 @@ func Run(version, target string) {
 		}
 	})
 
-	w.local = w.newService("This Computer", nil)
+	w.local = w.newService("This Computer", &daemonTransport{})
 	w.svc = w.local
 	defer w.local.Shutdown()
 	// Start inside the loop: PostAll drops messages until the window has
@@ -348,7 +348,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.status = "sensor ready"
 		w.menu.Menus = w.menus() // capability-gated items
 		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"))
-		daemon := w.svc.Via != "" // a daemon runs its own passive listeners
+		daemon := w.svc.IsDaemon() // a daemon runs its own passive listeners
 		if !daemon && w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
 		}

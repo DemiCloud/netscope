@@ -115,7 +115,7 @@ func (w *window) onDown(s *Service, err error) {
 		w.status = "sensor offline"
 	}
 	if s.Transport == nil {
-		return // This Computer: no automatic respawn
+		return // no way to reconnect
 	}
 	d := reconnectDelay(w.retry)
 	w.retry++

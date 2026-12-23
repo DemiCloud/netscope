@@ -40,6 +40,19 @@ func launchService(exe string, args []string, elevated bool) error {
 	return nil
 }
 
+// launchDaemon starts a long-lived sensor with no console, detached from this
+// GUI process so it outlives it.
+func launchDaemon(exe string, args []string) error {
+	const detached, newGroup, noWindow = 0x8, 0x200, 0x08000000
+	cmd := exec.Command(exe, args...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: detached | newGroup | noWindow}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
+}
+
 func pingCmd(ip string, continuous bool) (string, []string) {
 	if continuous {
 		return "ping", []string{"-t", ip}

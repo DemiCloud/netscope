@@ -83,7 +83,11 @@ func (s *Service) Start() error { return s.start(false) }
 // polkit on Linux, the administrator prompt on macOS). The old service is shut
 // down first; if the user declines the prompt the caller sees OnDown.
 func (s *Service) Elevate() error {
-	s.Shutdown()
+	if d, ok := s.Transport.(interface{ daemonAttached() bool }); ok && d.daemonAttached() {
+		s.StopSensor() // the elevated child must not compete with the daemon's listeners
+	} else {
+		s.Shutdown()
+	}
 	return s.start(true)
 }
 
@@ -323,7 +327,26 @@ func cmdHostsAdd(ip string, names []string) scan.ServiceCmd {
 	return scan.ServiceCmd{Cmd: "hosts-add", HostsAdd: &scan.HostsAddParams{IP: ip, Hostnames: names}}
 }
 
-// Shutdown asks the service to exit and drops the connection.
+// IsDaemon reports whether the sensor is a long-lived daemon (a saved remote
+// sensor, or the local daemon) that runs its own passive listeners and
+// outlives this connection.
+func (s *Service) IsDaemon() bool {
+	if s.Via != "" {
+		return true
+	}
+	d, ok := s.Transport.(interface{ daemonAttached() bool })
+	return ok && d.daemonAttached()
+}
+
+// StopSensor ends a local daemon (it would otherwise keep running after
+// Shutdown, which only detaches) and drops the connection.
+func (s *Service) StopSensor() {
+	s.Send(scan.ServiceCmd{Cmd: "stop-sensor"})
+	s.Shutdown()
+}
+
+// Shutdown asks the service to exit and drops the connection. A daemon only
+// detaches and keeps running.
 func (s *Service) Shutdown() {
 	s.Send(scan.ServiceCmd{Cmd: "shutdown"})
 	s.mu.Lock()
