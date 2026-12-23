@@ -40,7 +40,7 @@ make linux-gui     # CGo + GTK3 (libgtk-3-dev libglib2.0-dev), CLI + TUI + GUI
 make windows       # build/net-scope_windows_amd64.exe (runs gen-resources first)
 make bsd           # build/net-scope_freebsd_amd64, static, CLI + TUI
 make release       # stripped builds -> dist/ + checksums.txt
-make test && make vet
+make test && make lint   # lint = vet + gofmt check; CI runs the same
 ```
 
 - Never build into the repo root; use `make` or `go build -o build/... ./cmd/net-scope/`. `build/` and `dist/` are gitignored.
@@ -49,7 +49,7 @@ make test && make vet
 
 ## Contributing
 
-- Run `make test && make vet` before committing; never commit failing tests. Add tests with new logic; update or delete tests when removing functionality.
+- Run `make test && make lint` before committing; never commit failing tests. Add tests with new logic; update or delete tests when removing functionality.
 - Conventional commits: `feat:` `fix:` `refactor:` `docs:` `build:` `chore:`.
 - If a change completes an item in `TODO.md`, mark it `[x]` in the same commit.
 - Keep the wiki current: when a change affects documented behaviour, update `.wiki/*.md`. If `.wiki/` is missing, clone it: `git clone https://github.com/demicloud/net-scope.wiki.git .wiki`
