@@ -5,7 +5,7 @@ package scan
 import "github.com/demicloud/net-scope/internal/netinfo"
 
 // platformCaps adjusts the capability list for macOS: the resolver cache can
-// be flushed but not listed, sockets need lsof(8), DHCP capture uses BPF.
+// be flushed but not listed, sockets need lsof(8), DHCP and LLDP/CDP capture use BPF.
 func platformCaps(caps []string) []string {
 	out := make([]string, 0, len(caps)+2)
 	for _, c := range caps {
@@ -16,5 +16,5 @@ func platformCaps(caps []string) []string {
 			out = append(out, c)
 		}
 	}
-	return append(out, "dhcp", "dns-flush")
+	return append(out, "dhcp", "l2disc", "dns-flush")
 }

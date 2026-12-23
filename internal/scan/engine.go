@@ -98,7 +98,7 @@ var hostChangeCmds = map[string]bool{
 // knownCmds lists every command the dispatcher handles. Anything else is denied.
 var knownCmds = map[string]bool{
 	"scan": true, "stop": true, "port-scan": true, "port-scan-stop": true, "probe": true,
-	"dhcp-start": true, "dhcp-stop": true, "bcast-start": true, "bcast-stop": true,
+	"dhcp-start": true, "dhcp-stop": true, "l2disc-start": true, "l2disc-stop": true, "bcast-start": true, "bcast-stop": true,
 	"arp-start": true, "arp-stop": true, "arp-snapshot": true, "arp-ping": true,
 	"dns-snapshot": true, "route-snapshot": true, "socket-snapshot": true,
 	"hosts-snapshot": true, "if-snapshot": true, "eventlog-snapshot": true,

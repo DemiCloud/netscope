@@ -58,7 +58,7 @@ type PortScanEntry struct {
 // ServiceCmd is sent by the GUI to the service.
 type ServiceCmd struct {
 	// Cmd is one of: "scan", "stop", "probe", "port-scan", "port-scan-stop",
-	// "dhcp-start", "dhcp-stop",
+	// "dhcp-start", "dhcp-stop", "l2disc-start", "l2disc-stop",
 	// "bcast-start", "bcast-stop", "arp-start", "arp-stop",
 	// "arp-snapshot", "arp-delete", "arp-clear", "arp-ping",
 	// "dns-snapshot", "dns-delete", "dns-clear",
@@ -131,6 +131,8 @@ type ServiceMsg struct {
 	ScanID uint64 `json:"scan_id,omitempty"`
 	// DHCP carries a single passively-observed DHCP packet.
 	DHCP *netinfo.DHCPEvent `json:"dhcp,omitempty"`
+	// L2Disc carries a passively-observed LLDP or CDP advertisement.
+	L2Disc *netinfo.L2DiscEvent `json:"l2disc,omitempty"`
 	// ProbeResult carries the result of a single on-demand host probe (simple path).
 	ProbeResult *ProbeResult `json:"probe_result,omitempty"`
 	// ProbeEvent carries one streaming line from a deep probe run (ExtProbeID path).

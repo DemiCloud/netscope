@@ -5,7 +5,7 @@ package scan
 import "github.com/demicloud/net-scope/internal/netinfo"
 
 // platformCaps adjusts the capability list for FreeBSD: no DNS resolver
-// cache to read, socket listing needs sockstat(1), DHCP capture uses BPF.
+// cache to read, socket listing needs sockstat(1), DHCP and LLDP/CDP capture use BPF.
 func platformCaps(caps []string) []string {
 	out := make([]string, 0, len(caps)+1)
 	for _, c := range caps {
@@ -16,5 +16,5 @@ func platformCaps(caps []string) []string {
 			out = append(out, c)
 		}
 	}
-	return append(out, "dhcp")
+	return append(out, "dhcp", "l2disc")
 }

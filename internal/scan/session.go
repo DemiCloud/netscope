@@ -242,12 +242,13 @@ func (s *session) run() error {
 
 	var scanCancel context.CancelFunc
 	var dhcpCancel context.CancelFunc
+	var l2Cancel context.CancelFunc
 	var bcastCancel context.CancelFunc
 	var arpCancel context.CancelFunc
 	var portScanCancel context.CancelFunc
 	// Stop every background worker when the session ends.
 	defer func() {
-		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, bcastCancel, arpCancel, portScanCancel} {
+		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, l2Cancel, bcastCancel, arpCancel, portScanCancel} {
 			if c != nil {
 				c()
 			}
@@ -606,6 +607,40 @@ func (s *session) run() error {
 				dhcpCancel()
 				dhcpCancel = nil
 				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "DHCP Capture", Running: false}})
+			}
+
+		case "l2disc-start":
+			if l2Cancel != nil {
+				break // already running
+			}
+			if !netinfo.IsElevated() {
+				_ = safeSend(ServiceMsg{Err: "l2disc-start: requires elevation"})
+				continue
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			l2Cancel = cancel
+			ch := make(chan netinfo.L2DiscEvent, 64)
+			if err := netinfo.ListenL2Disc(ctx, ch); err != nil {
+				l2Cancel()
+				l2Cancel = nil
+				_ = safeSend(ServiceMsg{Err: "l2disc-start: " + err.Error()})
+				continue
+			}
+			_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "LLDP/CDP Capture", Running: true}})
+			go func() {
+				for evt := range ch {
+					e := evt
+					if werr := safeSend(ServiceMsg{L2Disc: &e}); werr != nil {
+						return
+					}
+				}
+			}()
+
+		case "l2disc-stop":
+			if l2Cancel != nil {
+				l2Cancel()
+				l2Cancel = nil
+				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "LLDP/CDP Capture", Running: false}})
 			}
 
 		case "bcast-start":

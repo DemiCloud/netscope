@@ -6,7 +6,7 @@ import "github.com/demicloud/net-scope/internal/netinfo"
 
 // platformCaps adjusts the capability list for Linux. systemd-resolved has no
 // per-entry cache listing, so "dns-snapshot" is dropped and "dns-flush"
-// advertised when resolvectl exists. DHCP capture uses AF_PACKET (needs
+// advertised when resolvectl exists. DHCP and LLDP/CDP capture use AF_PACKET (needs
 // CAP_NET_RAW); the event log reads the systemd journal.
 func platformCaps(caps []string) []string {
 	out := make([]string, 0, len(caps)+3)
@@ -15,7 +15,7 @@ func platformCaps(caps []string) []string {
 			out = append(out, c)
 		}
 	}
-	out = append(out, "dhcp")
+	out = append(out, "dhcp", "l2disc")
 	if netinfo.DNSCacheSupported() {
 		out = append(out, "dns-flush")
 	}
