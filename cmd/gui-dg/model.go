@@ -362,6 +362,33 @@ func severityStyle(sev string) ui.CellStyle {
 	return ui.CellStyle{}
 }
 
+// --- scan changes ---
+
+// changesPlaceholder is the Changes tab's empty text; compared is whether a
+// previous scan existed to compare against.
+func changesPlaceholder(compared bool) string {
+	if compared {
+		return "No changes since the previous scan."
+	}
+	return "Run a second scan to see changes."
+}
+
+// changeRows turns a scan diff into Change | IP Address | Detail rows.
+func changeRows(cs []scan.Change) [][]string {
+	rows := make([][]string, 0, len(cs))
+	for _, c := range cs {
+		detail := c.Detail()
+		switch c.Kind {
+		case scan.ChangeNewHost:
+			detail = "Host appeared"
+		case scan.ChangeHostGone:
+			detail = "Host no longer responding"
+		}
+		rows = append(rows, []string{string(c.Kind), c.IP.String(), detail})
+	}
+	return rows
+}
+
 // --- scan report ---
 
 func reportRows(st scan.ScanStats, found int, dur time.Duration) [][]string {

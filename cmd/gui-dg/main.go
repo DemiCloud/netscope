@@ -69,6 +69,9 @@ type window struct {
 	wsd, dhcp      *grid
 	network, svcs  *grid
 	issues, report *grid
+	changesG       *grid
+	lastDone       []scan.Result // hosts of the last completed scan
+	haveLast       bool          // lastDone holds a completed scan
 
 	wol   *wolBody // the open Wake on LAN dialog, if any
 	dbDlg *dbForm  // the open Databases dialog, if any
@@ -235,6 +238,9 @@ func (w *window) buildPages(state config.State) {
 		return ui.CellStyle{}
 	}
 
+	w.changesG = mk([]ui.Column{{Title: "Change", Width: 140}, {Title: "IP Address", Width: 120}, {Title: "Detail", Width: 420}},
+		changesPlaceholder(false), false)
+
 	def := []*page{
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
 		{key: "mdns", title: "mDNS", t: w.mdns.t, flush: w.mdns.flush},
@@ -245,6 +251,7 @@ func (w *window) buildPages(state config.State) {
 		{key: "report", title: "Scan Report", t: w.report.t, flush: w.report.flush},
 		{key: "services", title: "Services", t: w.svcs.t, flush: w.svcs.flush},
 		{key: "issues", title: "Issues", t: w.issues.t, flush: w.issues.flush},
+		{key: "changes", title: "Changes", t: w.changesG.t, flush: w.changesG.flush},
 	}
 	byKey := map[string]*page{}
 	var keys []string
@@ -389,6 +396,14 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.scanning = false
 		w.status = fmt.Sprintf("scan complete: %d hosts", len(w.hosts))
+		if w.haveLast {
+			cs := scan.Diff(w.lastDone, w.hosts)
+			rows := changeRows(cs)
+			w.changesG.reset(rows)
+			w.changesG.t.Placeholder = changesPlaceholder(true)
+			w.status += " (" + scan.Summarize(cs) + ")"
+		}
+		w.lastDone, w.haveLast = append([]scan.Result(nil), w.hosts...), true
 		if m.Stats != nil {
 			w.report.reset(reportRows(*m.Stats, w.aliveCount(), now.Sub(w.scanStart)))
 			var rows [][]string
