@@ -116,6 +116,8 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	if logf == nil {
 		logf = func(string, ...any) {}
 	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	grouped := o.Config.SocketGroup != ""
 	dirMode, sockMode := os.FileMode(0o700), os.FileMode(0o600)
 	if grouped {
@@ -149,6 +151,9 @@ func Serve(ctx context.Context, o ServeOptions) error {
 		AppVersion:         o.AppVersion,
 	}, o.Config.passive())
 	hub.Logf = logf
+	if !grouped { // a group-shared sensor is not stoppable by one member
+		hub.OnStop = cancel
+	}
 	defer hub.Close()
 	logf("sensor listening on %s (host changes allowed: %v, passive: %v)",
 		o.Socket, o.Config.AllowHostChanges, o.Config.passive())
@@ -182,7 +187,7 @@ func Serve(ctx context.Context, o ServeOptions) error {
 			}
 			return err
 		}
-		go func() { _ = hub.Attach(conn) }()
+		go func() { _ = hub.AttachLocal(conn) }()
 	}
 }
 

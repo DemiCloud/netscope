@@ -33,6 +33,9 @@ const (
 type Hub struct {
 	// Logf, when set, receives attach/detach and policy events.
 	Logf func(format string, args ...any)
+	// OnStop, when set, is called when a local client sends "stop-sensor".
+	// Nil means the command is refused.
+	OnStop func()
 
 	e       *Engine
 	ping    time.Duration
@@ -51,9 +54,10 @@ type Hub struct {
 }
 
 type hubClient struct {
-	conn net.Conn
-	q    chan ServiceMsg
-	once sync.Once
+	conn  net.Conn
+	local bool // peer is trusted by file permissions, not by TLS pairing
+	q     chan ServiceMsg
+	once  sync.Once
 }
 
 func (c *hubClient) closeQ() { c.once.Do(func() { close(c.q) }) }
@@ -279,7 +283,13 @@ func (h *Hub) pinger() {
 // Attach serves one client until it detaches, is replaced by another client,
 // or is dropped. A previous client is told it was detached. The transport has
 // already authenticated conn. Attach closes conn.
-func (h *Hub) Attach(conn net.Conn) error {
+func (h *Hub) Attach(conn net.Conn) error { return h.attach(conn, false) }
+
+// AttachLocal is Attach for a peer authenticated by the local socket's file
+// permissions. Only such a peer may send "stop-sensor".
+func (h *Hub) AttachLocal(conn net.Conn) error { return h.attach(conn, true) }
+
+func (h *Hub) attach(conn net.Conn, local bool) error {
 	select {
 	case <-h.readyCh:
 	case <-h.done:
@@ -298,7 +308,7 @@ func (h *Hub) Attach(conn net.Conn) error {
 	}
 	replay = append(replay, h.dhcp...)
 	replay = append(replay, ServiceMsg{SyncEnd: true})
-	c := &hubClient{conn: conn, q: make(chan ServiceMsg, len(replay)+sendQueueLen)}
+	c := &hubClient{conn: conn, local: local, q: make(chan ServiceMsg, len(replay)+sendQueueLen)}
 	for _, m := range replay {
 		c.q <- m
 	}
@@ -402,6 +412,14 @@ func (h *Hub) readClient(c *hubClient) error {
 			continue
 		case "shutdown":
 			return nil // detach; the core keeps running
+		case "stop-sensor":
+			if !c.local || h.OnStop == nil {
+				reply("stop-sensor is not permitted on this sensor")
+				continue
+			}
+			h.logf("stop requested by local client")
+			h.OnStop()
+			return nil
 		}
 		if msg := h.e.authorize(cmd.Cmd); msg != "" {
 			h.logf("denied: %s", msg)
