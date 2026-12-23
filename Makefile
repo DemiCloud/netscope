@@ -7,6 +7,9 @@ OUI_URL := https://maclookup.app/downloads/json-database/get-db?version=latest
 DEV_LDFLAGS     := -X main.version=$(VERSION)
 RELEASE_LDFLAGS := -s -w -X main.version=$(VERSION)
 
+# Writes a CycloneDX SBOM beside each release binary (same tool as DemiBase's release.mk)
+CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
+
 # Output naming convention: net-scope_<os>_<arch>[.exe]
 cli_out  = build/$(NAME)_$(1)_$(2)$(if $(filter windows,$(1)),.exe,)
 
@@ -87,6 +90,8 @@ release: clean fetch-oui ## Build all platforms stripped → dist/ + checksums.t
 		echo "  cli  $$os/$$arch → $$out"; \
 		GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath \
 			-tags with_oui -ldflags "$(RELEASE_LDFLAGS)$$gui" -o $$out ./cmd/net-scope; \
+		go run $(CYCLONEDX) bin -json -licenses -noserial -version "$(VERSION)" \
+			-output dist/$(NAME)_$${os}_$${arch}.cdx.json $$out; \
 	}; \
 	echo "==> Linux"; \
 	build_cli linux amd64; \

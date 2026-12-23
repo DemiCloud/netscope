@@ -5,6 +5,7 @@ import (
 	"net"
 	"strings"
 
+	"github.com/DemiCloud/DemiBase/bom"
 	"github.com/DemiCloud/DemiGlass/ui"
 	"github.com/demicloud/net-scope/internal/scan"
 )
@@ -261,6 +262,32 @@ func (w *window) openVersion() {
 		Title:    "Version",
 		Body:     &textBody{lines: strings.Split(text, "\n")},
 		BodySize: ui.Size{W: 440, H: 190},
+	}
+	dlg.Left = []ui.DialogButton{{Label: "Copy to Clipboard", Keep: true, Do: func() { w.app.SetClipboard(text) }}}
+	dlg.Right = []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}
+	dlg.Open(w.app)
+}
+
+// sbomText lists the components the running binary is built from, one per
+// line.
+func sbomText(list []bom.Component) string {
+	var b strings.Builder
+	for _, c := range list {
+		b.WriteString(c.Name)
+		if c.Version != "" {
+			b.WriteString(" " + c.Version)
+		}
+		b.WriteString("\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+func (w *window) openSBOM() {
+	text := sbomText(bom.List())
+	dlg := &ui.Dialog{
+		Title:    "Software Bill of Materials",
+		Body:     &textBody{lines: strings.Split(text, "\n")},
+		BodySize: ui.Size{W: 560, H: 380},
 	}
 	dlg.Left = []ui.DialogButton{{Label: "Copy to Clipboard", Keep: true, Do: func() { w.app.SetClipboard(text) }}}
 	dlg.Right = []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}

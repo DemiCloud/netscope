@@ -26,7 +26,7 @@ require (
 )
 
 require (
-	github.com/DemiCloud/DemiBase v0.1.0
+	github.com/DemiCloud/DemiBase v0.5.0
 	github.com/DemiCloud/DemiGlass v0.0.0
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect

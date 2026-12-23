@@ -522,6 +522,7 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Connection Handlers...", Do: w.openHandlers},
 			{Separator: true},
 			{Label: "Version Info", Do: w.openVersion},
+			{Label: "Software Bill of Materials...", Do: w.openSBOM},
 			{Label: "About", Do: w.openAbout},
 		}},
 	}
