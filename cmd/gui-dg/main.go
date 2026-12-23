@@ -59,8 +59,8 @@ type window struct {
 	picker         *hostPicker   // the open Tools > Hosts dialog, or nil
 	view           []scan.Result // hosts shown when activeOnly is on
 	activeOnly     bool
-	proxyOn        bool   // session-only; seeded from the configured proxy
-	listener       string // passive listener state, left of the status bar
+	proxyOn        bool          // session-only; seeded from the configured proxy
+	listener       listenerState // passive listener state, left of the status bar
 	preset         ui.Combo
 	hostsDirty     bool
 	hostsAppended  bool
@@ -110,9 +110,9 @@ func Run(version, target string) {
 	cfg, _, _ := config.Load()
 	w.cfg = cfg
 	w.proxyOn = cfg.Scan.SOCKSProxy != ""
-	w.listener = "Listener starting\u2026"
+	w.listener = listenerMsg("Listener starting\u2026")
 	if w.proxyOn {
-		w.listener = "Not listening (proxy mode)"
+		w.listener = listenerState{}
 	}
 	w.preset = ui.Combo{Items: presetLabels, Selected: presetIndex(cfg.Scan.ThrottlePreset), OnChange: w.setPreset}
 	stateDir := config.StateDir() // state and window geometry are always saved
@@ -379,11 +379,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.BcastReady:
 		switch {
 		case m.BcastErr != "":
-			w.listener = "Not listening \u2014 bind error: " + m.BcastErr
-		case w.svc.Has("dhcp") && w.svc.Elevated():
-			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP)"
+			w.listener = listenerMsg("Not listening \u2014 bind error: " + m.BcastErr)
 		default:
-			w.listener = "Listening (mDNS \u00b7 SSDP \u00b7 WSD)"
+			w.listener = listening(w.svc.Has("dhcp") && w.svc.Elevated())
 		}
 	case m.Done:
 		if m.ScanID != w.scanID {
@@ -715,7 +713,7 @@ func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
 func (w *window) toggleProxy() {
 	w.proxyOn = !w.proxyOn
 	if w.proxyOn {
-		w.listener = "Not listening (proxy mode)"
+		w.listener = listenerState{}
 	}
 }
 
@@ -822,7 +820,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	w.tabs.Draw(c, rows[3])
 
 	w.bar.Sections = []ui.StatusSection{
-		{Text: w.listener, Width: fitWidth(c, "Listening (mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP)")},
+		{Runs: w.listener.runs(), Width: fitWidth(c, "Listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP")},
 		{Text: w.status},
 		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},

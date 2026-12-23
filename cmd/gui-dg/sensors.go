@@ -58,7 +58,7 @@ func (w *window) resetViews() {
 	w.hostsTable.Refresh()
 	w.scanning, w.ifLoading = false, false
 	w.ifs, w.subnets = nil, nil
-	w.listener = "Listener starting\u2026"
+	w.listener = listenerMsg("Listener starting\u2026")
 	w.retry = 0
 }
 
