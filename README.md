@@ -4,6 +4,9 @@ A LAN network inspection and reconnaissance tool combining active probing, passi
 analysis, and change detection for IPv4 networks. Produces a single binary per platform
 with CLI, TUI, and GUI front-ends.
 
+NetScope is the product name; `net-scope` is the command, repository and module name, following
+the usual convention for those.
+
 ## Features
 
 - **Host discovery** — ARP (batch), ICMP fallback, TCP liveness fallback
