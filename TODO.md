@@ -64,9 +64,10 @@
   - RDP NLA not required (`HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\UserAuthentication` should be 1)
 - [ ] **Firewall profile surface** — show active Windows Firewall profile(s) (Domain / Private / Public) and their inbound/outbound default action; list services currently listening on each interface (from `GetExtendedTcpTable` / `GetExtendedUdpTable`); optional **port block test** — attempt a loopback connection to a user-specified port and report whether the local firewall intercepts it
 
-## Linux GUI
+## GUI
 
-- [ ] **Linux native GUI** — GTK3 via `gotk3`; CGo required; dynamically linked; only included in the `make linux-gui` build (tag: `linux,gui`); the standard static Linux binary (`make linux`) stays CGo-free with CLI+TUI only; the GTK GUI reuses the same sensor service IPC channel as the Win32 GUI; FreeBSD stays CLI/TUI only
+- [x] **Linux / macOS GUI** — covered by the DemiGlass GUI (`cmd/gui-dg`, no CGo); the GTK3 path was removed
+- [ ] **Remove `cmd/gui-win`** (~17.7k lines, legacy Win32 GUI) once `cmd/gui-dg` parity is signed off by the maintainer
 
 ## Change Detection
 

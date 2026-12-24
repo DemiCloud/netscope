@@ -65,7 +65,7 @@ net-scope cli --socks 127.0.0.1:1080 10.0.0.0/8
 ```text
 net-scope cli    [target] [flags]   # Plain-text output — all platforms
 net-scope tui    [target] [flags]   # Bubbletea TUI — Linux/BSD only
-net-scope gui    [target]           # Win32 GUI (Windows) or GTK3 GUI (Linux GUI build)
+net-scope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
 net-scope service <addr> <token>    # Internal: sensor service subprocess (spawned by GUI)
 ```
 
@@ -264,14 +264,15 @@ NetBIOS UDP, SNMP UDP — are automatically disabled.
 
 ## Platform Support
 
-| Feature | Windows | Linux (static) | Linux (GUI build) | FreeBSD |
-| --------- | --------- | --------------- | ------------------- | --------- |
+| Feature | Windows | Linux | macOS | FreeBSD |
+| --------- | --------- | ------- | ------- | --------- |
 | CLI | ✓ | ✓ | ✓ | ✓ |
 | TUI | — | ✓ | ✓ | ✓ |
-| GUI | ✓ Win32 | — | ✓ GTK3 | — |
-| DHCP capture | ✓ (elevated) | — | ✓ (elevated) | — |
+| GUI | ✓ | ✓ (X11, Wayland) | ✓ (Cocoa) | untested |
+| DHCP capture | ✓ (elevated) | ✓ (elevated) | — | — |
+| LLDP / CDP / NDP capture | ✓ (elevated, optional Npcap) | ✓ (elevated) | — | — |
 | ARP scan | ✓ | ✓ | ✓ | ✓ |
-| TCP SYN probe | ✓ | ✓ (CAP_NET_RAW) | ✓ (CAP_NET_RAW) | ✓ (CAP_NET_RAW) |
+| TCP SYN probe | ✓ | ✓ (CAP_NET_RAW) | ✓ | ✓ (CAP_NET_RAW) |
 | mDNS / SSDP / WSD | ✓ | ✓ | ✓ | ✓ |
 
 ---
@@ -282,7 +283,6 @@ NetBIOS UDP, SNMP UDP — are automatically disabled.
 
 - Go 1.25+
 - Linux / WSL for cross-compilation
-- `gcc`, `libgtk-3-dev`, `libglib2.0-dev` (or `gtk3-devel glib2-devel` on Fedora) for the Linux GUI build only
 
 ```bash
 # Clone
@@ -290,8 +290,8 @@ git clone https://github.com/demicloud/net-scope.git
 cd net-scope
 
 # Development builds
-make linux           # Static Linux binary (CLI + TUI)
-make linux-gui       # Linux binary with GTK3 GUI (requires CGo + GTK3 dev libs)
+make linux           # Static Linux binary (CLI + TUI + GUI)
+make darwin          # macOS arm64 + amd64 (cross-compiled from Linux)
 make windows         # Windows binary (cross-compiled from Linux)
 make bsd             # FreeBSD binary
 
@@ -311,7 +311,6 @@ Build tags used internally:
 | Tag | Effect |
 | --- | ------ |
 | `with_oui` | Embeds `oui.json` for MAC vendor lookup (applied by all Makefile targets) |
-| `gui` | Includes GTK3 GUI package (Linux GUI build only) |
 
 Version is injected at link time from `git describe`:
 
@@ -325,8 +324,8 @@ Version is injected at link time from `git describe`:
 
 ```text
 cmd/net-scope/       Unified entry point; dispatches to CLI, TUI, or GUI
-cmd/gui-win/         Win32 GUI (Windows only; primary graphical target; no CGo)
-cmd/gui-gtk/         GTK3 GUI (Linux only; requires CGo; build tag: linux,gui)
+cmd/gui-dg/          DemiGlass GUI (Windows, Linux, macOS; no CGo)
+cmd/gui-win/         Legacy Win32 GUI (parity reference; to be removed)
 internal/scan/       All network I/O, scanning, enrichment, result types, wire protocol
 internal/config/     TOML config; Load() / SaveTo()
 ```

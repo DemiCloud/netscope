@@ -24,9 +24,8 @@ Platform defaults and the full directory tree: `docs/dev/layout.md`.
 ## Layout
 
 - `cmd/net-scope/`: unified entry point (build this); `cmd/cli/`, `cmd/tui/`: legacy standalone entry points
-- `cmd/gui-dg/`: DemiGlass GUI, no CGo, default GUI (bfc7b91)
-- `cmd/gui-win/`: older native Win32 GUI (`package guiwin`, `//go:build windows`)
-- `cmd/gui-gtk/`: optional Linux GTK3 GUI (`package guigtk`, tag `linux,gui`, CGo)
+- `cmd/gui-dg/`: DemiGlass GUI, no CGo, the one GUI on Windows, Linux (X11/Wayland) and macOS (Cocoa)
+- `cmd/gui-win/`: legacy native Win32 GUI, kept as the parity reference until removed (`package guiwin`, `//go:build windows`)
 - `cmd/gen-ico/`, `cmd/gen-rsrc/`: generate `icon.ico` and the `.syso` (never hand-edit the `.syso`)
 - `internal/scan/`: scanning, probing, discovery, wire types (`ServiceCmd`/`ServiceMsg`)
 - `internal/netinfo/`: read-only OS queries (interfaces, ARP/DNS/route tables, sockets, hosts file, DHCP capture)
@@ -35,10 +34,10 @@ Platform defaults and the full directory tree: `docs/dev/layout.md`.
 ## Commands
 
 ```bash
-make linux         # build/net-scope_linux_amd64, static, CLI + TUI
-make linux-gui     # CGo + GTK3 (libgtk-3-dev libglib2.0-dev), CLI + TUI + GUI
+make linux         # build/net-scope_linux_amd64, static, CLI + TUI + GUI
+make darwin        # build/net-scope_darwin_{arm64,amd64}, CLI + TUI + GUI
 make windows       # build/net-scope_windows_amd64.exe (runs gen-resources first)
-make bsd           # build/net-scope_freebsd_amd64, static, CLI + TUI
+make bsd           # build/net-scope_freebsd_amd64, static, CLI + TUI (GUI untested)
 make release       # stripped builds -> dist/ + checksums.txt
 make test && make lint   # lint = vet + gofmt check; CI runs the same
 ```
@@ -76,7 +75,7 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
   - Display logic (layouts, colours, fonts, widget state) lives in the front-end package only, never in `internal/`.
   - The service IPC client (`service.go` in a front-end) imports no GUI packages, only stdlib and `internal/scan`.
   - Config parsing and defaults live in `internal/config/`; front-ends only call `Load()` / `SaveTo()`.
-  - No Win32 code outside `cmd/gui-win/`; no GTK imports outside `cmd/gui-gtk/`.
+  - No Win32 code outside `cmd/gui-win/`; GUI code lives in `cmd/gui-dg/` on the DemiGlass toolkit only.
 - New feature order: implement in `internal/scan/`, expose via `ServiceCmd`/`ServiceMsg`, wire into the front-end last.
 
 ## Read when relevant
@@ -84,5 +83,5 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
 | When | Read |
 | --- | --- |
 | Touching `cmd/gui-win/` (framework/app split, snapshot dialogs, UI state persistence) | `docs/dev/win32-gui.md` |
-| Touching `cmd/gui-gtk/`, go.mod, or offline builds | `docs/dev/gtk-and-deps.md` |
+| Touching go.mod or offline builds | `docs/dev/deps.md` |
 | Navigating `cmd/`, or changing platform default modes | `docs/dev/layout.md` |

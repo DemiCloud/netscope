@@ -13,7 +13,7 @@ CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # Output naming convention: net-scope_<os>_<arch>[.exe]
 cli_out  = build/$(NAME)_$(1)_$(2)$(if $(filter windows,$(1)),.exe,)
 
-.PHONY: help linux linux-gui windows bsd all test vet lint release clean
+.PHONY: help linux darwin windows bsd all test vet lint release clean
 
 ## ── Dev shortcuts ────────────────────────────────────────────────────────────
 
@@ -25,16 +25,17 @@ help: ## Show this help
 
 ## ── Platform targets (dev builds, unstripped) ────────────────────────────────
 
-linux: fetch-oui ## Build unified binary for linux/amd64 (static; CLI+TUI only) → build/
+linux: fetch-oui ## Build unified binary for linux/amd64 (static; CLI+TUI+GUI) → build/
 	mkdir -p build
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build \
 		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,linux,amd64) ./cmd/net-scope
 
-linux-gui: fetch-oui ## Build Linux GUI binary (CGo + GTK3; must run natively on Linux) → build/
+darwin: fetch-oui ## Cross-compile unified binary for macOS arm64 + amd64 (CLI+TUI+GUI) → build/
 	mkdir -p build
-	GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build \
-		-tags "with_oui gui" -ldflags "$(DEV_LDFLAGS)" \
-		-o build/$(NAME)_linux_amd64_gui ./cmd/net-scope
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build \
+		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,arm64) ./cmd/net-scope
+	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build \
+		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,amd64) ./cmd/net-scope
 
 windows: gen-resources fetch-oui ## Cross-compile unified binary for windows/amd64 → build/
 	mkdir -p build
@@ -61,12 +62,12 @@ gen-resources: ## Generate icon.ico + resource_windows_amd64.syso for GUI
 	go run ./cmd/gen-ico/ -o cmd/net-scope/icon.ico -png cmd/gui-dg/icon.png
 	go run ./cmd/gen-rsrc/ -dir cmd/net-scope
 
-bsd: fetch-oui ## Cross-compile unified binary for freebsd/amd64 (OPNsense; CLI+TUI only) → build/
+bsd: fetch-oui ## Cross-compile unified binary for freebsd/amd64 (OPNsense; CLI+TUI) → build/
 	mkdir -p build
 	GOOS=freebsd GOARCH=amd64 CGO_ENABLED=0 go build \
 		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,freebsd,amd64) ./cmd/net-scope
 
-all: linux windows bsd ## Build all platforms (static) → build/
+all: linux darwin windows bsd ## Build all platforms (static) → build/
 
 ## ── Tests ────────────────────────────────────────────────────────────────────
 
@@ -99,19 +100,22 @@ release: clean fetch-oui ## Build all platforms stripped → dist/ + checksums.t
 	echo "==> Linux"; \
 	build_cli linux amd64; \
 	build_cli linux arm64; \
+	echo "==> macOS"; \
+	build_cli darwin arm64; \
+	build_cli darwin amd64; \
 	echo "==> Windows"; \
 	build_cli windows amd64; \
 	echo "==> FreeBSD (OPNsense)"; \
 	build_cli freebsd amd64; \
 	echo "==> Packaging"; \
 	cd dist && \
-	for f in $(NAME)_linux_amd64 $(NAME)_linux_arm64 $(NAME)_freebsd_amd64; do \
+	for f in $(NAME)_linux_amd64 $(NAME)_linux_arm64 $(NAME)_darwin_arm64 $(NAME)_darwin_amd64 $(NAME)_freebsd_amd64; do \
 		cp $$f $(NAME) && tar -czf $${f}.tar.gz $(NAME) && rm $(NAME); \
 		echo "  $$f.tar.gz"; \
 	done && \
 	zip -q $(NAME)_windows_amd64.zip $(NAME)_windows_amd64.exe && \
 	echo "  $(NAME)_windows_amd64.zip" && \
-	rm $(NAME)_linux_amd64 $(NAME)_linux_arm64 $(NAME)_freebsd_amd64 $(NAME)_windows_amd64.exe
+	rm $(NAME)_linux_amd64 $(NAME)_linux_arm64 $(NAME)_darwin_arm64 $(NAME)_darwin_amd64 $(NAME)_freebsd_amd64 $(NAME)_windows_amd64.exe
 	@echo "==> Checksums"
 	cd dist && sha256sum * > checksums.txt && cat checksums.txt
 

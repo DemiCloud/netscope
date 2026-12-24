@@ -9,19 +9,18 @@ When run with **no subcommand**, the platform default is used unless
 | --- | --- | --- |
 | Windows (terminal) | `cli` | `AttachConsole` succeeds |
 | Windows (double-click) | `gui` | No parent console |
-| Linux (static build) | `cli` | Override via `default_mode = "tui"` in config; no GUI in static binary |
-| Linux (GUI build) | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
-| FreeBSD / BSD | `cli` | GUI subcommand not available; TUI is the interactive interface |
+| Linux (static build) | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
+| macOS | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
+| FreeBSD / BSD | `cli` | TUI is the interactive interface; the GUI is untested there |
 
 The old `cmd/cli/` and `cmd/tui/` entry points still exist and are buildable
 in isolation, but **the canonical entry point is `cmd/net-scope/`**.
 
-`cmd/gui-win/` is the **primary Windows GUI** — native Win32 controls, no CGo,
-no framework dependencies. This is the active development path.
+`cmd/gui-dg/` is **the GUI** on every platform — the DemiGlass toolkit (Win32,
+X11, Wayland and Cocoa backends), no CGo, one static binary.
 
-`cmd/gui-gtk/` is the **optional Linux GUI** — GTK3, CGo required, dynamically
-linked. Only included when built with the `gui` build tag (`make linux-gui`).
-The standard static Linux binary does not include the GUI subcommand.
+`cmd/gui-win/` is the **legacy Win32 GUI**, kept only as the parity reference
+until it is removed.
 
 ## Repository layout
 
@@ -32,8 +31,7 @@ cmd/
     cli.go            ← runCLI() — all platforms
     tui_notwindows.go ← runTUI() — Linux/BSD only (!windows build tag)
     dispatch_windows.go  ← subcommand dispatch; AttachConsole heuristic for default
-    dispatch_linux_gui.go   ← subcommand dispatch for Linux GUI build (linux,gui tag)
-    dispatch_other.go       ← subcommand dispatch; CLI default for Linux static + BSD
+    dispatch_other.go       ← subcommand dispatch; CLI default for Linux, macOS and BSD
   gui-win/            ← package guiwin — Win32 GUI (Windows only, primary graphical target)
     fw_win32.go       ← Win32 types, constants, DLL procs, thin wrappers (no app logic)
     fw_dialog.go      ← modal loop, registerDialogClass, ctlColorDialog helper
@@ -43,10 +41,7 @@ cmd/
     ui.go             ← main window WndProc, layout, menus
     service.go        ← sensor service IPC client (no Win32 imports; reusable)
     (other app files: dialog.go, dialog_host.go, listview.go, crash.go, icon.go)
-  gui-gtk/            ← package guigtk — GTK3 GUI (Linux only, build tag: linux,gui)
-    main.go           ← Run(version, target string)
-    ui.go             ← GTK window, widgets, event loop
-    (service.go is shared from cmd/gui-win/service.go logic — or duplicated minimally)
+  gui-dg/             ← package guidg — DemiGlass GUI (all platforms, no CGo)
   gen-ico/            ← go run ./cmd/gen-ico/ → cmd/gui-win/icon.ico
   gen-rsrc/           ← go run ./cmd/gen-rsrc/ → cmd/gui-win/resource_windows_amd64.syso
   cli/                ← standalone CLI (legacy, keep for reference)
