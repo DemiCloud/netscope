@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
+
+	"github.com/demicloud/net-scope/internal/scan"
 )
 
 type gridRow struct {
@@ -161,4 +163,19 @@ func (g *grid) flush() {
 		g.t.Appended()
 	}
 	g.dirty, g.added = false, false
+}
+
+// announce records a broadcast announcement (mDNS, SSDP, WS-Discovery) as one
+// row per source, IP, name and type. A repeat refreshes the time and bumps the
+// Seen count instead of adding a row.
+func (g *grid) announce(ip string, s scan.ServiceInfo, now time.Time) {
+	src := strings.ToUpper(s.Source)
+	name := unescapeDNSLabel(s.Name)
+	id := strings.Join([]string{src, ip, name, s.Type}, "|")
+	n := 1
+	if i, ok := g.byID[id]; ok && len(g.rows[i].cells) > 5 {
+		n, _ = strconv.Atoi(g.rows[i].cells[5])
+		n++
+	}
+	g.upsert(id, []string{now.Format("15:04:05"), src, ip, name, unescapeDNSLabel(s.Type), strconv.Itoa(n)}, now)
 }

@@ -282,7 +282,7 @@ func (w *window) buildPages(state config.State) {
 		{Title: "IPv4 (mDNS)", Width: 160}, seen},
 		ndpPlaceholder(false), true)
 	w.network = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Source", Width: 90}, {Title: "IP", Width: 120},
-		{Title: "Name", Width: 220}, {Title: "Details", Width: 360}},
+		{Title: "Name", Width: 220}, {Title: "Details", Width: 320}, {Title: "Seen", Width: 60}},
 		"No network events yet.", false)
 	w.report = mk([]ui.Column{{Title: "Section", Width: 140}, {Title: "Metric", Width: 200}, {Title: "Value", Width: 360}},
 		"Run a scan to see its report.", false)
@@ -607,7 +607,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.BcastSvc != nil:
 		s := m.BcastSvc
 		w.reg.addService(m.BcastIP, *s, now)
-		w.network.upsert("", []string{now.Format("15:04:05"), strings.ToUpper(s.Source), m.BcastIP, s.Name, s.Type}, now)
+		w.network.announce(m.BcastIP, *s, now)
 	case m.SvcUpdate != nil:
 		s := m.SvcUpdate
 		w.reg.putService(*s)
