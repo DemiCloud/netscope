@@ -31,3 +31,24 @@ func TestHostsTabShowsSensorRecords(t *testing.T) {
 		t.Errorf("forget left %d rows, %d hosts", len(w.hostDB.rows), len(w.reg.ips()))
 	}
 }
+
+func TestHostsTabCollapsesAddressesOfOneDevice(t *testing.T) {
+	w := statusTestWindow()
+	w.reg = newRegistry()
+	w.hostDB = hostDBGrid(w)
+	w.hostsTable = newGrid(nil, "").t
+	w.svcs = newGrid(nil, "")
+	now := time.Now()
+	w.hostRecord(scan.HostRecord{IP: "192.0.2.9", ID: "dev1", MAC: "00:00:5e:00:53:02", Sources: []string{"arp"}}, now)
+	w.hostRecord(scan.HostRecord{IP: "192.0.2.5", ID: "dev1", MAC: "00:00:5e:00:53:01", Hostname: "alice", Sources: []string{"dhcp"}}, now)
+	if len(w.hostDB.rows) != 1 {
+		t.Fatalf("rows = %d, want one per device", len(w.hostDB.rows))
+	}
+	c := w.hostDB.rows[0].cells
+	if c[0] != "192.0.2.5" || c[10] != "192.0.2.9" || c[1] != "alice" || c[2] != "00:00:5e:00:53:01, 00:00:5e:00:53:02" || c[6] != "dhcp, arp" {
+		t.Errorf("cells = %q", c)
+	}
+	if n := len(w.reg.allHosts()); n != 1 {
+		t.Errorf("allHosts = %d, want 1", n)
+	}
+}

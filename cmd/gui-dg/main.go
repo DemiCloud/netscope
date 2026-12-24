@@ -577,7 +577,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.reg.setResult(*m.Result, now)
 		if ip := m.Result.IP.String(); w.hostDB != nil {
 			if _, ok := w.reg.db[ip]; ok {
-				w.hostDB.upsert(ip, w.hostRow(ip), now)
+				w.hostDB.upsert(w.reg.deviceIPs(ip)[0], w.hostRow(ip), now)
 			}
 		}
 		w.tl.hostSeen(*m.Result, now)

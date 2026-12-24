@@ -131,6 +131,9 @@ func newTopologyView(w *window) *topologyView {
 				continue
 			}
 			s := id
+			if o := w.reg.deviceIPs(id); len(o) > 1 {
+				s += " (+" + strings.Join(o[1:], ", ") + ")"
+			}
 			if l := deviceLabel(r.Device); l != "" {
 				s += " - " + l
 			} else if r.OS != "" {

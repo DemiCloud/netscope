@@ -69,6 +69,15 @@ func forgetText(ips []string) string {
 // forgetHosts drops hosts from the registry, the Hosts and Scanner tabs and the
 // Services tab.
 func (w *window) forgetHosts(ips []string) {
+	var all []string // forgetting a host forgets every address of its device
+	for _, ip := range ips {
+		for _, a := range w.reg.deviceIPs(ip) {
+			if !slices.Contains(all, a) {
+				all = append(all, a)
+			}
+		}
+	}
+	ips = all
 	w.reg.forget(ips...)
 	w.hostDB.drop(func(cells []string) bool { return slices.Contains(ips, cells[0]) })
 	for _, ip := range ips {

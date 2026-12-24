@@ -1,6 +1,7 @@
 package guidg
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 func hostDBGrid(w *window) *grid {
 	g := newGrid([]ui.Column{{Title: "IP", Width: 130}, {Title: "Name", Width: 220}, {Title: "MAC", Width: 140},
 		{Title: "Vendor", Width: 200}, {Title: "OS", Width: 150}, {Title: "Type", Width: 120}, {Title: "Sources", Width: 200}, {Title: "Alive", Width: 60},
-		{Title: "First Seen", Width: 120}, {Title: "Last Seen", Width: 120}},
+		{Title: "First Seen", Width: 120}, {Title: "Last Seen", Width: 120}, {Title: "Other Addresses", Width: 220}},
 		"The sensor has not seen any hosts yet.")
 	g.t.Less = func(c, a, b int) bool {
 		if c == 0 {
@@ -43,31 +44,73 @@ func hostDBGrid(w *window) *grid {
 	return g
 }
 
-// hostRow are the Hosts tab cells of ip: the sensor's record with whatever a
-// scan found folded in. A scan is one contributor to a host, not its source.
+// hostRow are the Hosts tab cells of the device at ip: its sensor records
+// (one per address) with whatever a scan found folded in. A scan is one
+// contributor to a host, not its source.
 func (w *window) hostRow(ip string) []string {
-	r := w.reg.db[ip]
+	ips := w.reg.deviceIPs(ip)
+	r := w.reg.db[ips[0]]
 	var res scan.Result
-	if e := w.reg.hosts[ip]; e != nil && e.HasResult {
+	if e := w.reg.hosts[ips[0]]; e != nil && e.HasResult {
 		res = e.Result
 	}
 	osName, conf := r.OS, r.OSConfidence
+	var macs, srcs, others []string
+	alive := r.Alive || res.Alive
+	for i, a := range ips {
+		rec := w.reg.db[a]
+		if i > 0 {
+			others = append(others, a)
+			r.Hostname = cmpOr(r.Hostname, rec.Hostname)
+			r.Vendor = cmpOr(r.Vendor, rec.Vendor)
+			if rec.FirstSeen.Before(r.FirstSeen) {
+				r.FirstSeen = rec.FirstSeen
+			}
+			if rec.LastSeen.After(r.LastSeen) {
+				r.LastSeen = rec.LastSeen
+			}
+			alive = alive || rec.Alive
+			if rec.OS != "" && rec.OSConfidence > conf {
+				osName, conf = rec.OS, rec.OSConfidence
+			}
+		}
+		if rec.MAC != "" && !slices.Contains(macs, rec.MAC) {
+			macs = append(macs, rec.MAC)
+		}
+		for _, s := range rec.Sources {
+			if !slices.Contains(srcs, s) {
+				srcs = append(srcs, s)
+			}
+		}
+	}
 	if res.OS != "" && res.OSConfidence >= conf {
 		osName = res.OS
 	}
-	alive := ""
-	if r.Alive || res.Alive {
-		alive = "yes"
+	yes := ""
+	if alive {
+		yes = "yes"
 	}
 	const f = "Jan 2 15:04"
-	return []string{r.IP, r.Hostname, r.MAC, r.Vendor, string(osName), deviceLabel(res.Device),
-		strings.Join(r.Sources, ", "), alive, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f)}
+	return []string{ips[0], r.Hostname, strings.Join(macs, ", "), r.Vendor, string(osName), deviceLabel(res.Device),
+		strings.Join(srcs, ", "), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(others, ", ")}
 }
 
-// hostRecord shows a record the sensor sent in the Hosts tab.
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// hostRecord shows a record the sensor sent in the Hosts tab. Addresses of one
+// device share a row, shown under the device's lowest address.
 func (w *window) hostRecord(r scan.HostRecord, now time.Time) {
 	w.reg.setRecord(r, now)
-	w.hostDB.upsert(r.IP, w.hostRow(r.IP), now)
+	ips := w.reg.deviceIPs(r.IP)
+	if len(ips) > 1 {
+		w.hostDB.drop(func(cells []string) bool { return slices.Contains(ips[1:], cells[0]) })
+	}
+	w.hostDB.upsert(ips[0], w.hostRow(r.IP), now)
 }
 
 // hostsMenu is the context menu of the Hosts tab for the hosts ips.

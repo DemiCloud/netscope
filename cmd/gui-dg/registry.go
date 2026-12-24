@@ -190,9 +190,28 @@ func (g *registry) ips() []string {
 	return out
 }
 
-// allHosts is every host the sensor knows as one scan.Result each, whether
+// deviceIPs lists the addresses of the device ip belongs to, lowest first.
+// Addresses the sensor has linked share a record ID; the first one is the
+// device's primary address, the one that stands for it in lists and maps.
+func (g *registry) deviceIPs(ip string) []string {
+	id := g.db[ip].ID
+	if id == "" {
+		return []string{ip}
+	}
+	var out []string
+	for a, r := range g.db {
+		if r.ID == id {
+			out = append(out, a)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return ipLess(out[i], out[j]) })
+	return out
+}
+
+// allHosts is every device the sensor knows as one scan.Result each, whether
 // or not a scan reached it: a scan is one source of detail, not the host list.
-// A host the sensor has a record for counts as alive, since it was heard from.
+// Addresses of one device collapse into one entry at its primary address. A
+// host the sensor has a record for counts as alive, since it was heard from.
 func (g *registry) allHosts() []scan.Result {
 	if g == nil {
 		return nil
@@ -200,25 +219,31 @@ func (g *registry) allHosts() []scan.Result {
 	ips := g.ips()
 	out := make([]scan.Result, 0, len(ips))
 	for _, ip := range ips {
+		if _, ok := g.db[ip]; ok && g.deviceIPs(ip)[0] != ip {
+			continue
+		}
 		var r scan.Result
 		if e := g.hosts[ip]; e != nil && e.HasResult {
 			r = e.merged()
 		} else {
 			r.IP = net.ParseIP(ip)
 		}
-		if rec, ok := g.db[ip]; ok {
+		if _, ok := g.db[ip]; ok {
 			r.Alive = true
-			if r.MAC == nil && rec.MAC != "" {
-				r.MAC, _ = net.ParseMAC(rec.MAC)
-			}
-			if r.Vendor == "" {
-				r.Vendor = rec.Vendor
-			}
-			if r.Hostname == "" {
-				r.Hostname = rec.Hostname
-			}
-			if r.OS == "" || rec.OSConfidence > r.OSConfidence {
-				r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
+			for _, a := range g.deviceIPs(ip) {
+				rec := g.db[a]
+				if r.MAC == nil && rec.MAC != "" {
+					r.MAC, _ = net.ParseMAC(rec.MAC)
+				}
+				if r.Vendor == "" {
+					r.Vendor = rec.Vendor
+				}
+				if r.Hostname == "" {
+					r.Hostname = rec.Hostname
+				}
+				if r.OS == "" || rec.OSConfidence > r.OSConfidence {
+					r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
+				}
 			}
 		}
 		if r.IP != nil {
