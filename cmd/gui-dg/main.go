@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image/png"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -51,15 +52,16 @@ type window struct {
 	find     ui.Field
 	findOpen bool
 	focusFnd bool
-	filtered *ui.Table   // table the find text is currently applied to
-	hostFlt  scan.Filter // predicates of the find text, applied to the Scanner rows
-	hostQ    string      // find text hostFlt was parsed from
+	filtered *ui.Table         // table the find text is currently applied to
+	hostFlt  scan.Filter       // predicates of the find text, applied to the Scanner rows
+	hostQ    string            // find text hostFlt was parsed from
+	hostTbl  *ui.Table         // table hostFlt applies to as Table.Keep; nil when none
+	hostCols map[*ui.Table]int // tabs whose rows map to a host: the column holding the IP
 
 	hosts          []scan.Result
 	byIP           map[string]int
-	reg            *registry     // every host and service of the session
-	picker         *hostPicker   // the open Tools > Hosts dialog, or nil
-	view           []scan.Result // hosts shown when activeOnly is on
+	reg            *registry   // every host and service of the session
+	picker         *hostPicker // the open Tools > Hosts dialog, or nil
 	activeOnly     bool
 	proxyOn        bool          // session-only; seeded from the configured proxy
 	listener       listenerState // passive listener state, left of the status bar
@@ -205,6 +207,7 @@ func (w *window) newService(label string, t Transport) *Service {
 // buildPages creates every tab and orders/restores them from saved state.
 func (w *window) buildPages(state config.State) {
 	w.hostsTable = w.newHostsTable()
+	w.hostCols = map[*ui.Table]int{w.hostsTable: -1}
 
 	mk := func(cols []ui.Column, ph string, decay bool) *grid {
 		g := newGrid(cols, ph)
@@ -257,6 +260,12 @@ func (w *window) buildPages(state config.State) {
 	w.tl = newTimeline()
 	w.timelineG = mk([]ui.Column{{Title: "Timestamp", Width: 90}, {Title: "Event Type", Width: 110}, {Title: "Host / IP", Width: 160},
 		{Title: "Detail", Width: 520}}, timelinePlaceholder(), false)
+
+	w.hostsTable.Keep = w.keepHost
+	for g, col := range map[*grid]int{w.mdns: 0, w.ssdp: 0, w.wsd: 0, w.network: 2, w.svcs: 1, w.issues: 3, w.changesG: 1} {
+		g.t.Keep = w.keepByIP(g, col)
+		w.hostCols[g.t] = col
+	}
 
 	def := []*page{
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
@@ -344,9 +353,8 @@ func (w *window) flushTimeline() {
 }
 
 func (w *window) flushHosts() {
-	if w.viewFiltered() && (w.hostsDirty || w.hostsAppended) {
-		w.rebuildView()
-		w.hostsDirty, w.hostsAppended = true, false
+	if w.hostFlt.HasPredicates() && w.hostTbl != nil && w.hostTbl != w.hostsTable && w.hostsDirty {
+		w.hostTbl.Refresh() // a host's state changed under the predicates of another tab
 	}
 	switch {
 	case w.hostsDirty:
@@ -564,7 +572,6 @@ func (w *window) startScan() {
 	cfg.Scan.ThrottlePreset = presetValues[max(w.preset.Selected, 0)]
 	w.scanID++
 	w.hosts, w.byIP = nil, map[string]int{}
-	w.rebuildView()
 	w.hostsTable.Refresh()
 	if !w.svc.Scan(t, cfg.ToScanConfig(), w.scanID) {
 		w.status = "sensor service not connected"
@@ -733,19 +740,28 @@ func (w *window) syncFilter() {
 		w.filtered.SetFilter("")
 		w.filtered = nil
 	}
-	// The Scanner tab understands predicates (alive, open:22, vendor:Acme...);
-	// its table gets only the free-text remainder. Other tabs match plain text.
+	// Tabs whose rows map to a host understand predicates (alive, open:22,
+	// vendor:Acme...) through Table.Keep; their table gets only the free-text
+	// remainder. Other tabs match plain text.
+	_, mapped := w.hostCols[cur]
 	q := ""
-	if cur == w.hostsTable {
+	if mapped {
 		q = text
 	}
-	if q != w.hostQ {
+	if q != w.hostQ || (mapped && cur != w.hostTbl) {
+		prev := w.hostTbl
 		w.hostQ = q
 		w.hostFlt = scan.ParseFilter(q)
-		w.rebuildView()
-		w.hostsDirty = true
+		w.hostTbl = nil
+		if mapped {
+			w.hostTbl = cur
+		}
+		if prev != nil && prev != cur {
+			prev.Refresh() // its Keep no longer applies
+		}
+		cur.Refresh()
 	}
-	if cur == w.hostsTable {
+	if mapped {
 		text = w.hostFlt.Text()
 	}
 	if text != "" || w.filtered != nil {
@@ -815,27 +831,39 @@ func (w *window) toggleProxy() {
 
 func (w *window) toggleActiveOnly() {
 	w.activeOnly = !w.activeOnly
-	w.rebuildView()
 	w.hostsTable.Refresh()
 }
 
-// shown is the host list behind the Scanner table.
-func (w *window) shown() []scan.Result {
-	if w.viewFiltered() {
-		return w.view
+// keepHost reports whether the Scanner row i passes Active only and the
+// find predicates; it is the Scanner's Table.Keep.
+func (w *window) keepHost(i int) bool {
+	r := w.hosts[i]
+	if w.activeOnly && !r.Alive {
+		return false
 	}
-	return w.hosts
+	return w.hostTbl != w.hostsTable || w.hostFlt.Match(r)
 }
 
-// viewFiltered reports whether the Scanner rows are a subset of w.hosts.
-func (w *window) viewFiltered() bool { return w.activeOnly || w.hostFlt.HasPredicates() }
-
-func (w *window) rebuildView() {
-	w.view = w.view[:0]
-	for _, r := range w.hosts {
-		if (!w.activeOnly || r.Alive) && w.hostFlt.Match(r) {
-			w.view = append(w.view, r)
+// keepByIP is the Table.Keep of a tab whose rows carry a host's IP in col: the
+// predicates run against that host's scan result (an unscanned address has
+// only its IP). Rows whose cell is no IP fail while predicates are active.
+func (w *window) keepByIP(g *grid, col int) func(int) bool {
+	return func(row int) bool {
+		if !w.hostFlt.HasPredicates() || w.hostTbl != g.t {
+			return true
 		}
+		cells := g.rows[row].cells
+		if col >= len(cells) {
+			return false
+		}
+		ip := net.ParseIP(cells[col])
+		if ip == nil {
+			return false
+		}
+		if i, ok := w.byIP[ip.String()]; ok {
+			return w.hostFlt.Match(w.hosts[i])
+		}
+		return w.hostFlt.Match(scan.Result{IP: ip})
 	}
 }
 

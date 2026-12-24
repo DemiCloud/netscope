@@ -193,7 +193,6 @@ func (w *window) forgetHosts(ips []string) {
 	for i, r := range keep {
 		w.byIP[r.IP.String()] = i
 	}
-	w.rebuildView()
 	w.hostsTable.Refresh()
 	w.svcs.drop(func(cells []string) bool { return len(cells) > 1 && drop[cells[1]] })
 	w.svcs.t.Refresh()
