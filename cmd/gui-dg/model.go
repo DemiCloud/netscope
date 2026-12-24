@@ -27,7 +27,7 @@ var (
 // Hosts tab columns, legacy order. hostKeys are the stable export keys.
 var hostCols = []ui.Column{
 	{Title: "●", Width: 40}, {Title: "IP Address", Width: 120}, {Title: "Hostname", Width: 170},
-	{Title: "MAC", Width: 140}, {Title: "Vendor", Width: 160}, {Title: "OS", Width: 110},
+	{Title: "MAC", Width: 140}, {Title: "Vendor", Width: 160}, {Title: "OS", Width: 110}, {Title: "Type", Width: 120},
 	{Title: "Latency", Width: 90, Align: ui.AlignRight}, {Title: "Ports", Width: 140}, {Title: "Banners / SNMP", Width: 240},
 	{Title: "Services", Width: 200}, {Title: "Interface", Width: 100, Hidden: true},
 }
@@ -39,6 +39,7 @@ const (
 	hcMAC
 	hcVendor
 	hcOS
+	hcType
 	hcLatency
 	hcPorts
 	hcBanner
@@ -172,6 +173,8 @@ func hostCell(r scan.Result, col int) string {
 		return dash(r.Vendor)
 	case hcOS:
 		return dash(string(r.OS))
+	case hcType:
+		return dash(deviceLabel(r.Device))
 	case hcLatency:
 		if r.Latency <= 0 {
 			return "—"
@@ -219,22 +222,25 @@ func hostLess(col int, a, b scan.Result) bool {
 // --- export ---
 
 type hostJSON struct {
-	Status    string `json:"status"`
-	IP        string `json:"ip"`
-	Hostname  string `json:"hostname"`
-	MAC       string `json:"mac"`
-	Vendor    string `json:"vendor"`
-	OS        string `json:"os"`
-	Latency   string `json:"latency"`
-	Ports     []int  `json:"ports"`
-	Banner    string `json:"banner"`
-	Services  string `json:"services"`
-	Interface string `json:"interface,omitempty"`
+	Status       string `json:"status"`
+	IP           string `json:"ip"`
+	Hostname     string `json:"hostname"`
+	MAC          string `json:"mac"`
+	Vendor       string `json:"vendor"`
+	OS           string `json:"os"`
+	Device       string `json:"device,omitempty"`
+	Manufacturer string `json:"manufacturer,omitempty"`
+	Model        string `json:"model,omitempty"`
+	Latency      string `json:"latency"`
+	Ports        []int  `json:"ports"`
+	Banner       string `json:"banner"`
+	Services     string `json:"services"`
+	Interface    string `json:"interface,omitempty"`
 }
 
 func toHostJSON(r scan.Result) hostJSON {
 	h := hostJSON{Status: hostStatus(r), IP: r.IP.String(), Hostname: r.Hostname, Vendor: r.Vendor, Interface: r.Interface,
-		OS: string(r.OS), Ports: append([]int{}, r.OpenPorts...), Banner: bannerText(r), Services: servicesText(r)}
+		OS: string(r.OS), Device: r.Device.Class.Value, Manufacturer: r.Device.Manufacturer.Value, Model: r.Device.Model.Value, Ports: append([]int{}, r.OpenPorts...), Banner: bannerText(r), Services: servicesText(r)}
 	if h.Hostname == "" {
 		h.Hostname = r.NetBIOS
 	}
@@ -472,4 +478,16 @@ func customCommand(tmpl, ip string) (string, []string) {
 		return "", nil
 	}
 	return f[0], f[1:]
+}
+
+// deviceLabel is the grid text for a device's class; inferred values carry a
+// trailing "?" so they are not mistaken for something the device announced.
+func deviceLabel(d scan.DeviceIdentity) string {
+	if d.Class.Value == "" {
+		return ""
+	}
+	if d.Class.Provenance == scan.Inferred {
+		return d.Class.Value + " ?"
+	}
+	return d.Class.Value
 }

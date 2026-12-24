@@ -358,6 +358,14 @@ func (e *hostEntry) observations() []observation {
 		}
 		add("OS Guess", emDash, "Inference", label)
 	}
+	for _, f := range []struct {
+		name string
+		v    scan.IdentField
+	}{{"Device Type", r.Device.Class}, {"Manufacturer", r.Device.Manufacturer}, {"Model", r.Device.Model}} {
+		if f.v.Value != "" {
+			add(f.name, emDash, provenanceLabel(f.v.Provenance), f.v.Value+evidenceSuffix(f.v))
+		}
+	}
 	if r.SYNProbe.WindowSize > 0 {
 		add("TCP Fingerprint", emDash, "Scan", stackSummary(r.SYNProbe))
 	}
@@ -766,4 +774,18 @@ func stackSummary(s scan.SYNProbeInfo) string {
 		out += "  [" + s.Tier + "]"
 	}
 	return out
+}
+
+func provenanceLabel(p scan.Provenance) string {
+	if p == scan.Confirmed {
+		return "Confirmed"
+	}
+	return "Inference"
+}
+
+func evidenceSuffix(f scan.IdentField) string {
+	if f.Evidence == "" {
+		return ""
+	}
+	return "  (" + f.Evidence + ")"
 }

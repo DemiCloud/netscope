@@ -20,7 +20,8 @@ func hostProps(r scan.Result) [][2]string {
 	}
 	rows := [][2]string{
 		{"IP", h.IP}, {"Status", h.Status}, {"Hostname", h.Hostname}, {"NetBIOS", r.NetBIOS},
-		{"MAC", h.MAC}, {"Vendor", h.Vendor}, {"OS", h.OS}, {"Latency", h.Latency},
+		{"MAC", h.MAC}, {"Vendor", h.Vendor}, {"OS", h.OS}, {"Device", identText(r.Device.Class)},
+		{"Manufacturer", identText(r.Device.Manufacturer)}, {"Model", identText(r.Device.Model)}, {"Latency", h.Latency},
 		{"Open ports", strings.Join(ports, ", ")}, {"Banners", h.Banner}, {"Services", h.Services},
 	}
 	if r.TTL > 0 {
@@ -42,4 +43,12 @@ func hostReport(r scan.Result) string {
 		b.WriteString(kv[0] + ": " + kv[1] + "\n")
 	}
 	return b.String()
+}
+
+// identText renders an identification field with its provenance.
+func identText(f scan.IdentField) string {
+	if f.Value == "" {
+		return ""
+	}
+	return f.Value + " (" + strings.ToLower(provenanceLabel(f.Provenance)) + ")"
 }
