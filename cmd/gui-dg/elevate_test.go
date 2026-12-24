@@ -21,12 +21,17 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 		t.Errorf("sensor card action = %q", c.action)
 	}
 	s.elevated = true
-	if hasItem(w, "Elevate Sensor...") || w.sensorCard().action != "" {
-		t.Error("Elevate offered while already elevated")
+	for _, it := range w.fileItems() {
+		if it.Label == "Elevate Sensor..." && !(it.Checked && it.Disabled) {
+			t.Error("Elevate item not checked and disabled while elevated")
+		}
+	}
+	if w.sensorCard().action != "" {
+		t.Error("Sensor card offers Elevate while already elevated")
 	}
 	w.svc = &Service{}
 	s.elevated = false
-	if w.canElevate() {
-		t.Error("Elevate offered for a remote sensor")
+	if hasItem(w, "Elevate Sensor...") {
+		t.Error("Elevate shown for a remote sensor")
 	}
 }

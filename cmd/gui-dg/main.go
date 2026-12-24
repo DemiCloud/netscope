@@ -701,7 +701,7 @@ func (w *window) canElevate() bool {
 	return w.local != nil && w.svc == w.local && !w.local.Elevated()
 }
 
-// fileItems is the File menu; Elevate Sensor appears only while it can apply.
+// fileItems is the File menu; Elevate Sensor is checked and grayed once elevated.
 func (w *window) fileItems() []ui.MenuItem {
 	items := []ui.MenuItem{
 		{Label: "Export Current Scan as JSON...", Do: func() { w.exportScan("json") }},
@@ -710,8 +710,9 @@ func (w *window) fileItems() []ui.MenuItem {
 		{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
 		{Separator: true},
 	}
-	if w.canElevate() {
-		items = append(items, ui.MenuItem{Label: "Elevate Sensor...", Do: w.elevateSensor}, ui.MenuItem{Separator: true})
+	if w.local != nil && w.svc == w.local {
+		done := w.local.Elevated() // cannot be undone, so it stays checked and disabled
+		items = append(items, ui.MenuItem{Label: "Elevate Sensor...", Checked: done, Disabled: done, Do: w.elevateSensor}, ui.MenuItem{Separator: true})
 	}
 	return append(items, ui.MenuItem{Label: "Quit", Do: w.quit})
 }
