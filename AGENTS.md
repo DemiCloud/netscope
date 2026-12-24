@@ -15,7 +15,7 @@ netscope gui    [target]           # DemiGlass GUI; the default on Windows and w
 netscope scan   [flags] <target>   # plain-text/JSON/CSV scan, all platforms
 netscope tui    [target]           # DemiGlass GUI drawn in the terminal (-tags tui)
 netscope status [--socket PATH]    # query a running sensor
-netscope service <addr> <token>    # internal: sensor service subprocess
+netscope service <addr> <fingerprint># internal: sensor service subprocess
 netscope sensor serve|attach|pair|fingerprint|clients   # long-lived sensor daemon (see docs/dev/layout.md)
 ```
 
@@ -35,6 +35,7 @@ Platform defaults and the full directory tree: `docs/dev/layout.md`.
 
 ```bash
 make linux         # build/netscope_linux_amd64, static, CLI + TUI + GUI
+make screenshots   # regenerate docs/img/ (TestShots, made-up demo data)
 make darwin        # build/netscope_darwin_{arm64,amd64}, CLI + TUI + GUI
 make windows       # build/netscope_windows_amd64.exe (runs gen-resources first)
 make bsd           # build/netscope_freebsd_amd64, static, CLI + TUI (GUI untested)
@@ -43,7 +44,7 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
 ```
 
 - Never build into the repo root; use `make` or `go build -o build/... ./cmd/netscope/`. `build/` and `dist/` are gitignored.
-- Windows, Linux static and FreeBSD are cross-compiled from Linux with `CGO_ENABLED=0`. Only the Linux GUI build needs CGo and must be built natively.
+- Every target (Windows, Linux, macOS, FreeBSD) is cross-compiled from Linux with `CGO_ENABLED=0`.
 - Only source, generated Go resources (`.syso`, embedded bytes) and checked-in data (e.g. `oui.json`) belong in the repo.
 
 ## Contributing
@@ -62,7 +63,7 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
 
 ## Rules
 
-- No CGo on Windows, Linux static or FreeBSD targets. Win32 uses `syscall.NewLazyDLL` only.
+- No CGo on any target. Win32 uses `syscall.NewLazyDLL` only.
 - Version is injected at link time (`-X main.version=<tag>`); the variable is `var version = "dev"` in `cmd/netscope/main.go`.
 - `config.Load()` returns defaults silently and never writes a starter file.
 - Do not re-introduce Gio, and do not add Fyne, Qt or another GUI framework.
