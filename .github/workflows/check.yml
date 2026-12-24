@@ -9,4 +9,4 @@ jobs:
   check:
     uses: DemiCloud/DemiBase/.github/workflows/go-check.yml@v0.10.0
     with:
-      sizecheck-args: ./cmd/net-scope
+      sizecheck-args: ./cmd/netscope

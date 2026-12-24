@@ -1,4 +1,4 @@
-// Package sensor runs a long-lived net-scope sensor daemon and the pieces
+// Package sensor runs a long-lived netscope sensor daemon and the pieces
 // that reach it: the unix-socket listener (Serve), the stdio bridge used over
 // SSH (Attach) and the SSH client (DialSSH).
 package sensor
@@ -32,7 +32,7 @@ type Config struct {
 	// means no network listener is opened.
 	Listen string `toml:"listen"`
 	// StateDir holds the daemon identity key, paired clients and pairing
-	// tokens. Default: /var/db/net-scope (/var/lib/net-scope on Linux) for
+	// tokens. Default: /var/db/netscope (/var/lib/netscope on Linux) for
 	// root, the per-user state directory otherwise.
 	StateDir string `toml:"state_dir"`
 	// Database keeps the host table and the change-event history on disk so
@@ -123,9 +123,9 @@ func (c Config) StateDirOrDefault() string {
 	}
 	if runtime.GOOS != "windows" && os.Geteuid() == 0 {
 		if runtime.GOOS == "linux" {
-			return "/var/lib/net-scope"
+			return "/var/lib/netscope"
 		}
-		return "/var/db/net-scope"
+		return "/var/db/netscope"
 	}
 	return filepath.Join(config.StateDir(), "sensor")
 }
@@ -144,19 +144,19 @@ func (c Config) OpenStore() (*Store, *ecdsa.PrivateKey, error) {
 func (c Config) passive() bool { return c.Passive == nil || *c.Passive }
 
 // DefaultSocket is the unix socket path used when --socket is not given:
-// /var/run/net-scope/sensor.sock for root, a per-user runtime or cache
+// /var/run/netscope/sensor.sock for root, a per-user runtime or cache
 // directory otherwise.
 func DefaultSocket() string {
 	if runtime.GOOS != "windows" && os.Geteuid() == 0 {
-		return "/var/run/net-scope/sensor.sock"
+		return "/var/run/netscope/sensor.sock"
 	}
 	if d := os.Getenv("XDG_RUNTIME_DIR"); d != "" {
-		return filepath.Join(d, "net-scope", "sensor.sock")
+		return filepath.Join(d, "netscope", "sensor.sock")
 	}
 	if d, err := os.UserCacheDir(); err == nil {
-		return filepath.Join(d, "net-scope", "sensor.sock")
+		return filepath.Join(d, "netscope", "sensor.sock")
 	}
-	return filepath.Join(os.TempDir(), fmt.Sprintf("net-scope-%d", os.Getuid()), "sensor.sock")
+	return filepath.Join(os.TempDir(), fmt.Sprintf("netscope-%d", os.Getuid()), "sensor.sock")
 }
 
 // ServeOptions configures Serve.

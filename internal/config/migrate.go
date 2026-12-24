@@ -11,7 +11,7 @@ import (
 )
 
 // legacyDir is where older versions kept config.toml, state.json and oui.json:
-// <userConfigDir>/demicloud/net-scope.
+// <userConfigDir>/demicloud/netscope.
 func legacyDir() string {
 	d, err := os.UserConfigDir()
 	if err != nil || d == "" {

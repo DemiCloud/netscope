@@ -3,8 +3,8 @@
 /bin/
 
 # Root-level compiled binaries (must live in /build/ or /dist/)
-/net-scope
-/net-scope_*
+/netscope
+/netscope_*
 /net-sweep
 /net-sweep_*
 
@@ -54,3 +54,4 @@ go.work.sum
 *.swp
 *.swo
 .DS_Store
+/netscope

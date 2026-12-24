@@ -19,7 +19,7 @@ func TestReconnectDelay(t *testing.T) {
 
 func TestValidateSensor(t *testing.T) {
 	list := []config.SensorConfig{{Name: "fw", SSH: "root@192.0.2.1"}}
-	ok := config.SensorConfig{Name: "gw", SSH: "ssh://admin@192.0.2.2:2222", RemoteCommand: "/usr/local/bin/net-scope"}
+	ok := config.SensorConfig{Name: "gw", SSH: "ssh://admin@192.0.2.2:2222", RemoteCommand: "/usr/local/bin/netscope"}
 	if err := validateSensor(list, -1, ok); err != nil {
 		t.Fatal(err)
 	}

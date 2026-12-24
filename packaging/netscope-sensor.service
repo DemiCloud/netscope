@@ -1,27 +1,27 @@
 # systemd unit for the NetScope sensor daemon (untested on a real host).
 #
 # Install:
-#   install -m 0755 net-scope /usr/local/bin/net-scope
-#   install -d -m 0750 /etc/net-scope
-#   install -m 0640 sensor.toml /etc/net-scope/sensor.toml   # optional; see below
-#   install -m 0644 packaging/net-scope-sensor.service /etc/systemd/system/
-#   systemctl daemon-reload && systemctl enable --now net-scope-sensor
+#   install -m 0755 netscope /usr/local/bin/netscope
+#   install -d -m 0750 /etc/netscope
+#   install -m 0640 config.toml /etc/netscope/config.toml   # optional; see below
+#   install -m 0644 packaging/netscope-sensor.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now netscope-sensor
 #
-# Reach it over SSH:  ssh admin@sensor.example.com net-scope sensor attach
-#   (the socket is /run/net-scope/sensor.sock, root-only unless socket_group is set)
+# Reach it over SSH:  ssh admin@sensor.example.com netscope sensor attach
+#   (the socket is /run/netscope/sensor.sock, root-only unless socket_group is set)
 #
-# /etc/net-scope/sensor.toml (all keys optional; with no file nothing listens
+# /etc/netscope/config.toml (all keys optional; with no file nothing listens
 # on the network and host-changing commands are refused):
 #   listen             = "192.0.2.10:7443"  # mutual-TLS listener; pair with
-#                                           # `net-scope sensor pair --config ... --host 192.0.2.10`
+#                                           # `netscope sensor pair --config ... --host 192.0.2.10`
 #   socket_group       = "netscope"         # group allowed to use the unix socket
 #   allow_host_changes = false              # ARP/DNS/route/hosts modification by clients
 #   passive            = true               # keep broadcast/ARP/DHCP capture while detached
-#   state_dir          = "/var/lib/net-scope"
+#   state_dir          = "/var/lib/netscope"
 #
 # Host changes: if allow_host_changes = true, also add CAP_NET_ADMIN to both
 # capability lines and make /etc/hosts writable (ReadWritePaths=/etc/hosts).
-# Dedicated user: add User=net-scope (useradd -r -s /usr/sbin/nologin net-scope);
+# Dedicated user: add User=netscope (useradd -r -s /usr/sbin/nologin netscope);
 # CAP_NET_RAW stays available through AmbientCapabilities.
 
 [Unit]
@@ -33,14 +33,14 @@ Wants=network-online.target
 [Service]
 Type=simple
 # Drop the --config argument if you have no config file.
-ExecStart=/usr/local/bin/net-scope sensor serve --config /etc/net-scope/sensor.toml
+ExecStart=/usr/local/bin/netscope sensor serve --config /etc/netscope/config.toml
 Restart=on-failure
 RestartSec=5
 
-# /run/net-scope (socket) and /var/lib/net-scope (identity key, paired clients).
-RuntimeDirectory=net-scope
+# /run/netscope (socket) and /var/lib/netscope (identity key, paired clients).
+RuntimeDirectory=netscope
 RuntimeDirectoryMode=0750
-StateDirectory=net-scope
+StateDirectory=netscope
 StateDirectoryMode=0700
 
 # Raw sockets for ARP, ICMP and DHCP capture; nothing else.

@@ -1,6 +1,6 @@
-// gen-rsrc generates cmd/net-scope/resource_windows_amd64.syso containing
+// gen-rsrc generates cmd/netscope/resource_windows_amd64.syso containing
 // VERSIONINFO, application manifest, and icon resources for Explorer.
-// Run via: go run ./cmd/gen-rsrc/ -dir cmd/net-scope
+// Run via: go run ./cmd/gen-rsrc/ -dir cmd/netscope
 //
 // The output is a minimal COFF object file (.syso). Go's linker automatically
 // includes any *.syso file it finds in the package directory, no CGo needed.
@@ -18,7 +18,7 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// JSON schema (matches cmd/net-scope/versioninfo.json)
+// JSON schema (matches cmd/netscope/versioninfo.json)
 // ---------------------------------------------------------------------------
 
 type versionJSON struct {
@@ -300,7 +300,7 @@ func makeStringLeaf(key, value string) []byte {
 
 const appManifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="demicloud.net-scope" version="1.0.0.0"
+  <assemblyIdentity type="win32" name="demicloud.netscope" version="1.0.0.0"
     processorArchitecture="amd64"/>
   <dependency>
     <dependentAssembly>

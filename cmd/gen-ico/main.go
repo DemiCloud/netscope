@@ -1,4 +1,4 @@
-// gen-ico generates cmd/net-scope/icon.ico from the same network-topology artwork
+// gen-ico generates cmd/netscope/icon.ico from the same network-topology artwork
 // used as the window icon at runtime. Run via "go run ./cmd/gen-ico/".
 package main
 
@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	out := flag.String("o", "cmd/net-scope/icon.ico", "output .ico file path")
+	out := flag.String("o", "cmd/netscope/icon.ico", "output .ico file path")
 	pngOut := flag.String("png", "", "also write a 256px PNG (window icon) to this path")
 	flag.Parse()
 

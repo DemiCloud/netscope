@@ -26,7 +26,7 @@ type Transport interface {
 	Open(elevated bool) (wait func() (net.Conn, error), err error)
 }
 
-// localTransport spawns "net-scope service" on this computer and accepts its
+// localTransport spawns "netscope service" on this computer and accepts its
 // pinned-TLS connection on a loopback listener.
 type localTransport struct{}
 
@@ -53,7 +53,7 @@ func (localTransport) Open(elevated bool) (func() (net.Conn, error), error) {
 }
 
 // Service is the sensor-service IPC client: it connects through a Transport
-// (by default a local "net-scope service" subprocess) and streams ServiceMsg
+// (by default a local "netscope service" subprocess) and streams ServiceMsg
 // values to OnMsg. It has no GUI imports. OnMsg and OnDown run on the receive
 // goroutine.
 type Service struct {

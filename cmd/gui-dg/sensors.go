@@ -211,7 +211,7 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 	rows := []row{
 		{"Name", &b.name},
 		{"SSH destination (user@host or ssh://user@host:port)", &b.ssh},
-		{"Remote command (default net-scope)", &b.command},
+		{"Remote command (default netscope)", &b.command},
 		{"Remote socket (default: the daemon's)", &b.socket},
 	}
 	if b.isTLS {
@@ -287,7 +287,7 @@ func (w *window) openSensorForm(idx int) {
 }
 
 // pairForm is the Pair TLS Sensor dialog body: the one-time netscope:// string
-// printed by `net-scope sensor pair` on the sensor.
+// printed by `netscope sensor pair` on the sensor.
 type pairForm struct {
 	w                *window
 	name, uri, socks ui.Field
@@ -308,7 +308,7 @@ func (b *pairForm) Draw(c *ui.Canvas, r ui.Rect) {
 		f     *ui.Field
 	}{
 		{"Name", &b.name},
-		{"Pairing string (netscope://... from `net-scope sensor pair`)", &b.uri},
+		{"Pairing string (netscope://... from `netscope sensor pair`)", &b.uri},
 		{"SOCKS5 proxy (optional host:port)", &b.socks},
 	} {
 		c.Text(f.label, r.X, y, 13, false, th.Muted)

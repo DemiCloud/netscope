@@ -18,7 +18,7 @@ func Attach(socket string, in io.Reader, out io.Writer) error {
 	}
 	conn, err := net.Dial("unix", socket)
 	if err != nil {
-		return fmt.Errorf("cannot reach sensor at %s (is `net-scope sensor serve` running?): %w", socket, err)
+		return fmt.Errorf("cannot reach sensor at %s (is `netscope sensor serve` running?): %w", socket, err)
 	}
 	defer conn.Close()
 	if _, err := fmt.Fprintln(out, AttachMarker); err != nil {

@@ -1,0 +1,55 @@
+#!/bin/sh
+#
+# rc.d script for the NetScope sensor daemon on FreeBSD and OPNsense
+# (untested on a real host).
+#
+# PROVIDE: netscope_sensor
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# Install (FreeBSD):
+#   install -m 0755 netscope /usr/local/bin/netscope
+#   install -m 0555 packaging/netscope_sensor.rc /usr/local/etc/rc.d/netscope_sensor
+#   sysrc netscope_sensor_enable=YES
+#   service netscope_sensor start
+#
+# Install (OPNsense): same files, but put the enable line in
+# /etc/rc.conf.d/netscope_sensor instead of using sysrc, so a firmware update
+# does not drop it:
+#   echo 'netscope_sensor_enable="YES"' > /etc/rc.conf.d/netscope_sensor
+# Whether /usr/local/etc/rc.d survives a firmware update is unverified; check
+# after the first update. Reach it with:
+#   ssh root@gateway.example.com netscope sensor attach
+#
+# Optional rc.conf variables:
+#   netscope_sensor_config="/usr/local/etc/netscope/config.toml"
+#       keys: listen (e.g. "192.0.2.1:7443"), socket_group, allow_host_changes,
+#       passive, state_dir. With no file nothing listens on the network and
+#       host-changing commands are refused.
+#   netscope_sensor_socket="/var/run/netscope/sensor.sock"
+#   netscope_sensor_flags=""
+
+. /etc/rc.subr
+
+name="netscope_sensor"
+rcvar="netscope_sensor_enable"
+desc="NetScope sensor daemon"
+
+load_rc_config $name
+
+: ${netscope_sensor_enable:="NO"}
+: ${netscope_sensor_config:=""}
+: ${netscope_sensor_socket:=""}
+
+pidfile="/var/run/${name}.pid"
+command="/usr/sbin/daemon"
+
+netscope_args="sensor serve"
+[ -n "${netscope_sensor_config}" ] && netscope_args="${netscope_args} --config ${netscope_sensor_config}"
+[ -n "${netscope_sensor_socket}" ] && netscope_args="${netscope_args} --socket ${netscope_sensor_socket}"
+
+# daemon(8) supervises: -r restarts on crash, -P writes the supervisor pid,
+# -S -T log stderr to syslog.
+command_args="-r -P ${pidfile} -S -T netscope-sensor /usr/local/bin/netscope ${netscope_args} ${netscope_sensor_flags}"
+
+run_rc_command "$1"

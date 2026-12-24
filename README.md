@@ -1,11 +1,11 @@
-# net-scope
+# netscope
 
 A LAN network inspection and reconnaissance tool combining active probing, passive signal
 analysis, and change detection for IPv4 networks. Produces a single binary per platform
 with CLI, TUI, and GUI front-ends.
 
-NetScope is the product name; `net-scope` is the command, repository and module name, following
-the usual convention for those.
+NetScope is the product name; `netscope` is the command and the name used in file paths. The
+repository and Go module are still called `net-scope`.
 
 ## Features
 
@@ -33,10 +33,10 @@ the usual convention for those.
 
 | File | Platform |
 | ------ | ---------- |
-| `net-scope_linux_amd64.tar.gz` | Linux x86-64 (static, no dependencies) |
-| `net-scope_linux_arm64.tar.gz` | Linux ARM64 (static, no dependencies) |
-| `net-scope_windows_amd64.zip` | Windows x86-64 |
-| `net-scope_freebsd_amd64.tar.gz` | FreeBSD x86-64 (static, no dependencies) |
+| `netscope_linux_amd64.tar.gz` | Linux x86-64 (static, no dependencies) |
+| `netscope_linux_arm64.tar.gz` | Linux ARM64 (static, no dependencies) |
+| `netscope_windows_amd64.zip` | Windows x86-64 |
+| `netscope_freebsd_amd64.tar.gz` | FreeBSD x86-64 (static, no dependencies) |
 
 A `checksums.txt` (SHA-256) is included in each release.
 
@@ -46,22 +46,22 @@ A `checksums.txt` (SHA-256) is included in each release.
 
 ```bash
 # Scan a subnet — auto-selects platform default (CLI on Linux, GUI on Windows double-click)
-net-scope 192.168.1.0/24
+netscope 192.168.1.0/24
 
 # Force CLI mode
-net-scope cli 192.168.1.0/24
+netscope cli 192.168.1.0/24
 
 # Interactive TUI (Linux/BSD)
-net-scope tui 192.168.1.0/24
+netscope tui 192.168.1.0/24
 
 # Faster scan: shorter timeout, more workers
-net-scope cli -t 500ms -c 512 192.168.1.0/24
+netscope cli -t 500ms -c 512 192.168.1.0/24
 
 # Export JSON to a file
-net-scope cli -f json -o results.json 192.168.1.0/24
+netscope cli -f json -o results.json 192.168.1.0/24
 
 # Route all TCP through a SOCKS5 proxy
-net-scope cli --socks 127.0.0.1:1080 10.0.0.0/8
+netscope cli --socks 127.0.0.1:1080 10.0.0.0/8
 ```
 
 ---
@@ -69,10 +69,10 @@ net-scope cli --socks 127.0.0.1:1080 10.0.0.0/8
 ## Subcommands
 
 ```text
-net-scope cli    [target] [flags]   # Plain-text output — all platforms
-net-scope tui    [target] [flags]   # Bubbletea TUI — Linux/BSD only
-net-scope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
-net-scope service <addr> <token>    # Internal: sensor service subprocess (spawned by GUI)
+netscope cli    [target] [flags]   # Plain-text output — all platforms
+netscope tui    [target] [flags]   # Bubbletea TUI — Linux/BSD only
+netscope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
+netscope service <addr> <token>    # Internal: sensor service subprocess (spawned by GUI)
 ```
 
 Running with **no subcommand** picks the platform default:
@@ -90,7 +90,7 @@ Running with **no subcommand** picks the platform default:
 ## CLI Flags
 
 ```text
-net-scope cli [flags] <target>
+netscope cli [flags] <target>
 ```
 
 `target` is a single IPv4 address (`10.0.0.1`) or CIDR range (`192.168.1.0/24`).
@@ -121,8 +121,8 @@ Non-private targets prompt for confirmation.
 Config file is loaded from (in order of precedence):
 
 1. Platform user config directory:
-   - **Windows:** `%APPDATA%\demicloud\net-scope\config.toml`
-   - **Linux / BSD:** `~/.config/demicloud/net-scope/config.toml`
+   - **Windows:** `%APPDATA%\demicloud\netscope\config.toml`
+   - **Linux / BSD:** `~/.config/demicloud/netscope/config.toml`
 2. `./config.toml` (current working directory — useful for per-project CLI overrides)
 
 If no file exists, built-in defaults are used silently. The file is **not** created
@@ -248,7 +248,7 @@ Some features require elevated privileges:
 On Linux, grant the binary the necessary capability instead of running as root:
 
 ```bash
-sudo setcap cap_net_raw+ep ./net-scope
+sudo setcap cap_net_raw+ep ./netscope
 ```
 
 On Windows, the GUI can relaunch its sensor with UAC elevation (File → Elevate Sensor) to unlock
@@ -259,7 +259,7 @@ DHCP capture. The main GUI window itself does not need elevation.
 ## SOCKS5 Proxy Mode
 
 ```bash
-net-scope cli --socks 127.0.0.1:1080 10.10.0.0/16
+netscope cli --socks 127.0.0.1:1080 10.10.0.0/16
 ```
 
 When a proxy is configured all TCP connections (port scans and banner grabs) are routed
@@ -293,7 +293,7 @@ NetBIOS UDP, SNMP UDP — are automatically disabled.
 ```bash
 # Clone
 git clone https://github.com/demicloud/net-scope.git
-cd net-scope
+cd netscope
 
 # Development builds
 make linux           # Static Linux binary (CLI + TUI + GUI)
@@ -329,7 +329,7 @@ Version is injected at link time from `git describe`:
 ## Architecture
 
 ```text
-cmd/net-scope/       Unified entry point; dispatches to CLI, TUI, or GUI
+cmd/netscope/       Unified entry point; dispatches to CLI, TUI, or GUI
 cmd/gui-dg/          DemiGlass GUI (Windows, Linux, macOS; no CGo)
 internal/scan/       All network I/O, scanning, enrichment, result types, wire protocol
 internal/config/     TOML config; Load() / SaveTo()

@@ -10,7 +10,7 @@
 set -u
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-BIN=${NS_BIN:-$root/build/net-scope_linux_amd64}
+BIN=${NS_BIN:-$root/build/netscope_linux_amd64}
 WIN_EXE=${NS_WIN_EXE:-/mnt/d/Tools/NetScope/NetScope.exe}
 tmp=$(mktemp -d)
 pids=()
@@ -43,7 +43,7 @@ fi
 
 # --- version ---
 v=$("$BIN" --version 2>&1)
-case $v in net-scope*) ok "linux --version ($v)" ;; *) bad "linux --version" "$v" ;; esac
+case $v in netscope*) ok "linux --version ($v)" ;; *) bad "linux --version" "$v" ;; esac
 
 # --- CLI against loopback ---
 out=$(timeout 30 "$BIN" cli --no-broadcast --no-snmp --no-banner 127.0.0.1 2>&1)
@@ -124,8 +124,8 @@ for mode in tui gui; do
 	if command -v python3 >/dev/null; then
 		exe=$BIN
 		if [ "$mode" = gui ]; then
-			exe=$tmp/net-scope-tuibackend
-			if ! (cd "$root" && CGO_ENABLED=0 go build -tags tui -o "$exe" ./cmd/net-scope) 2>"$tmp/tui-build.log"; then
+			exe=$tmp/netscope-tuibackend
+			if ! (cd "$root" && CGO_ENABLED=0 go build -tags tui -o "$exe" ./cmd/netscope) 2>"$tmp/tui-build.log"; then
 				bad "$name" "build -tags tui failed: $(head -c 200 "$tmp/tui-build.log")"; continue
 			fi
 		fi

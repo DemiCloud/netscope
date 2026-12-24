@@ -62,7 +62,7 @@ func ping(ctx context.Context, ip net.IP, timeout time.Duration) (time.Duration,
 	// Addr field — see arp_cache_windows.go for the same encoding.
 	dest := uint32(ip4[0]) | uint32(ip4[1])<<8 | uint32(ip4[2])<<16 | uint32(ip4[3])<<24
 
-	reqData := []byte("net-scope")
+	reqData := []byte("netscope")
 	// Reply buffer must be sizeof(ICMP_ECHO_REPLY) + requestSize + 8 (MSDN).
 	replyBufSize := unsafe.Sizeof(icmpEchoReply{}) + uintptr(len(reqData)) + 8
 	replyBuf := make([]byte, replyBufSize)

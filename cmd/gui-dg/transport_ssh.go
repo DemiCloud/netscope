@@ -9,7 +9,7 @@ import (
 )
 
 // sshTransport reaches a remote sensor daemon through the system ssh client
-// ("net-scope sensor attach" on the far side). It lives apart from service.go
+// ("netscope sensor attach" on the far side). It lives apart from service.go
 // so that file keeps importing only the stdlib and internal/scan.
 type sshTransport struct{ target sensor.Target }
 

@@ -229,7 +229,7 @@ func Run(version, target string) {
 	err := w.app.Run()
 	w.saveState(stateDir, state, &winState)
 	if err != nil {
-		fmt.Println("net-scope gui:", err)
+		fmt.Println("netscope gui:", err)
 	}
 }
 

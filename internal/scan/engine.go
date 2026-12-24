@@ -149,9 +149,9 @@ func (e *Engine) ouiDir(clientDir string) string {
 		return e.opts.DataDir
 	}
 	if d, err := os.UserCacheDir(); err == nil {
-		return filepath.Join(d, "net-scope")
+		return filepath.Join(d, "netscope")
 	}
-	return filepath.Join(os.TempDir(), "net-scope")
+	return filepath.Join(os.TempDir(), "netscope")
 }
 
 // capabilities lists the features this sensor build offers on this OS.

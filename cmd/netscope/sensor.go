@@ -14,16 +14,16 @@ import (
 	"github.com/demicloud/net-scope/internal/sensor"
 )
 
-const sensorUsage = `net-scope sensor: run or reach a long-lived sensor daemon
+const sensorUsage = `netscope sensor: run or reach a long-lived sensor daemon
 config: --config FILE, $NETSCOPE_CONFIG, or the system netscope/config.toml
-usage: net-scope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
-       net-scope sensor attach [--socket PATH]
-       net-scope sensor pair [--config FILE] [--host HOST]
-       net-scope sensor clients [--config FILE] [revoke NAME|PIN]
-       net-scope sensor install [--config FILE] [--database] | uninstall   (Windows service)
+usage: netscope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
+       netscope sensor attach [--socket PATH]
+       netscope sensor pair [--config FILE] [--host HOST]
+       netscope sensor clients [--config FILE] [revoke NAME|PIN]
+       netscope sensor install [--config FILE] [--database] | uninstall   (Windows service)
 `
 
-// runSensor implements `net-scope sensor serve|attach` and returns the exit code.
+// runSensor implements `netscope sensor serve|attach` and returns the exit code.
 func runSensor(args []string) int {
 	if len(args) == 0 {
 		fmt.Fprint(os.Stderr, sensorUsage)
@@ -56,7 +56,7 @@ func runSensor(args []string) int {
 				Config:     cfg,
 				AppVersion: version,
 				Logf: func(f string, a ...any) {
-					fmt.Fprintf(os.Stderr, "net-scope sensor: "+f+"\n", a...)
+					fmt.Fprintf(os.Stderr, "netscope sensor: "+f+"\n", a...)
 				},
 			})
 		}

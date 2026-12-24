@@ -321,7 +321,7 @@ func NewServiceTLS() (tcpLn *net.TCPListener, tlsCfg *tls.Config, fingerprint st
 	}
 	template := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
-		Subject:      pkix.Name{CommonName: "net-scope-service"},
+		Subject:      pkix.Name{CommonName: "netscope-service"},
 		NotBefore:    time.Now().Add(-time.Minute),
 		NotAfter:     time.Now().Add(24 * time.Hour),
 		KeyUsage:     x509.KeyUsageDigitalSignature,

@@ -40,7 +40,7 @@ func ping(ctx context.Context, ip net.IP, timeout time.Duration) (time.Duration,
 		Body: &icmp.Echo{
 			ID:   id,
 			Seq:  seq,
-			Data: []byte("net-scope"),
+			Data: []byte("netscope"),
 		},
 	}
 	b, err := msg.Marshal(nil)

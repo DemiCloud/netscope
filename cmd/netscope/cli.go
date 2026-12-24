@@ -51,7 +51,7 @@ func runCLI() {
 		fmt.Fprintf(os.Stderr, "%sconfig:%s %s\n", colGray, colReset, cfgPath)
 	}
 
-	fs := pflag.NewFlagSet("net-scope", pflag.ContinueOnError)
+	fs := pflag.NewFlagSet("netscope", pflag.ContinueOnError)
 	fs.SortFlags = false
 
 	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
@@ -71,7 +71,7 @@ func runCLI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: net-scope [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24, 10.0.0.5)\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
@@ -84,7 +84,7 @@ func runCLI() {
 	}
 
 	if *showVersion {
-		fmt.Printf("net-scope %s\n", version)
+		fmt.Printf("netscope %s\n", version)
 		os.Exit(0)
 	}
 

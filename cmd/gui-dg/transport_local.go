@@ -15,7 +15,7 @@ import (
 // daemonTransport attaches to the user's local sensor daemon, starting one
 // when none answers, so a closed GUI can leave the sensor running and the next
 // launch reattaches with state replay. Trust is the socket's file mode, the
-// same boundary `net-scope sensor attach` relies on. An elevated sensor, or a
+// same boundary `netscope sensor attach` relies on. An elevated sensor, or a
 // daemon that cannot be started, falls back to the per-GUI child process.
 type daemonTransport struct {
 	socket   string // empty: sensor.DefaultSocket()

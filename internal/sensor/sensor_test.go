@@ -36,14 +36,14 @@ func TestTargetArgs(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := strings.Join(a, " ")
-	for _, want := range []string{"BatchMode=yes", "-T", "-p 2222", "-- bob@192.0.2.1 net-scope sensor attach --socket /var/run/x.sock"} {
+	for _, want := range []string{"BatchMode=yes", "-T", "-p 2222", "-- bob@192.0.2.1 netscope sensor attach --socket /var/run/x.sock"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("args %q missing %q", got, want)
 		}
 	}
 	for _, tg := range []Target{
 		{SSH: "-oProxyCommand=evil"},
-		{SSH: "h", RemoteCommand: "net-scope; rm -rf /"},
+		{SSH: "h", RemoteCommand: "netscope; rm -rf /"},
 		{SSH: "h", RemoteSocket: "/tmp/a b"},
 		{SSH: "ssh://-bad@h"},
 	} {

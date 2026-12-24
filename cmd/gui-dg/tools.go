@@ -253,7 +253,7 @@ func versionText(version string) string {
 	return "Version: " + version + "\n\n" +
 		"Network inspection and reconnaissance: active probing, passive signal analysis and change detection for LAN environments.\n\n" +
 		"Source: " + repoURL + "\n\n" +
-		"CLI equivalent: net-scope --version"
+		"CLI equivalent: netscope --version"
 }
 
 func (w *window) openVersion() {

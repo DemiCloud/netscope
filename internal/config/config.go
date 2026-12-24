@@ -19,7 +19,7 @@ import (
 )
 
 // AppID names the per-user folders.
-const AppID = "net-scope"
+const AppID = "netscope"
 
 // File is the config filename looked for in each search location.
 const File = "config.toml"
@@ -28,7 +28,7 @@ const File = "config.toml"
 type Config struct {
 	Scan ScanConfig `toml:"scan"`
 
-	// DefaultMode controls which UI is launched when net-scope is run with no
+	// DefaultMode controls which UI is launched when netscope is run with no
 	// subcommand.  Valid values: "cli", "tui", "gui", "" (empty = platform
 	// default: GUI on Windows, CLI elsewhere).
 	DefaultMode string `toml:"default_mode"`
@@ -59,7 +59,7 @@ type SensorConfig struct {
 	Name string `toml:"name"`
 	// SSH is "host", "user@host" or "ssh://user@host:port".
 	SSH string `toml:"ssh"`
-	// RemoteCommand is the net-scope binary on the sensor (default "net-scope").
+	// RemoteCommand is the netscope binary on the sensor (default "netscope").
 	RemoteCommand string `toml:"remote_command,omitempty"`
 	// RemoteSocket overrides the sensor's daemon socket path.
 	RemoteSocket string `toml:"remote_socket,omitempty"`

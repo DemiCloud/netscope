@@ -97,7 +97,7 @@ func (m tuiModel) View() string {
 	var b strings.Builder
 
 	b.WriteString(tuiStyleHeader.Render(fmt.Sprintf(
-		" net-scope  %s  %d/%d probed  %d alive",
+		" netscope  %s  %d/%d probed  %d alive",
 		m.target, m.done, m.total, m.found,
 	)))
 	b.WriteByte('\n')
@@ -222,7 +222,7 @@ func runTUI() {
 		fmt.Fprintf(os.Stderr, "config: %s\n", cfgPath)
 	}
 
-	fs := pflag.NewFlagSet("net-scope", pflag.ContinueOnError)
+	fs := pflag.NewFlagSet("netscope", pflag.ContinueOnError)
 	fs.SortFlags = false
 
 	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
@@ -236,7 +236,7 @@ func runTUI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: net-scope --tui [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope --tui [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24)\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
@@ -247,7 +247,7 @@ func runTUI() {
 		os.Exit(2)
 	}
 	if *showVersion {
-		fmt.Printf("net-scope %s (tui)\n", version)
+		fmt.Printf("netscope %s (tui)\n", version)
 		os.Exit(0)
 	}
 	if fs.NArg() != 1 {

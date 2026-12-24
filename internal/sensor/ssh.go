@@ -22,7 +22,7 @@ import (
 type Target struct {
 	// SSH is "host", "user@host" or "ssh://user@host:port".
 	SSH string
-	// RemoteCommand is the net-scope binary on the sensor (default "net-scope").
+	// RemoteCommand is the netscope binary on the sensor (default "netscope").
 	RemoteCommand string
 	// RemoteSocket overrides the daemon socket path on the sensor.
 	RemoteSocket string
@@ -75,7 +75,7 @@ func (t Target) Args() ([]string, error) {
 	}
 	remote := t.RemoteCommand
 	if remote == "" {
-		remote = "net-scope"
+		remote = "netscope"
 	}
 	if !safeWord.MatchString(remote) {
 		return nil, fmt.Errorf("remote_command %q has unsupported characters", remote)

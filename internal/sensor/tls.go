@@ -37,7 +37,7 @@ func ServeTLS(ctx context.Context, ln net.Listener, key *ecdsa.PrivateKey, store
 	if logf == nil {
 		logf = func(string, ...any) {}
 	}
-	cert, err := Certificate(key, "net-scope-sensor")
+	cert, err := Certificate(key, "netscope-sensor")
 	if err != nil {
 		ln.Close()
 		return err
@@ -275,7 +275,7 @@ func dialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey, alpn strin
 	if !ValidPin(ep.Pin) {
 		return nil, errors.New("sensor pin is missing or malformed")
 	}
-	cert, err := Certificate(key, "net-scope-client")
+	cert, err := Certificate(key, "netscope-client")
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +296,7 @@ func dialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey, alpn strin
 		Certificates:       []tls.Certificate{cert},
 		MinVersion:         tls.VersionTLS13,
 		NextProtos:         []string{alpn},
-		ServerName:         "net-scope-sensor",
+		ServerName:         "netscope-sensor",
 		InsecureSkipVerify: true, //nolint:gosec // trust is the SPKI pin, checked below
 		VerifyConnection: func(cs tls.ConnectionState) error {
 			if len(cs.PeerCertificates) == 0 {

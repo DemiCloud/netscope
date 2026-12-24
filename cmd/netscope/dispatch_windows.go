@@ -33,7 +33,7 @@ func hideOwnConsole() {
 
 func run() {
 	// ── service subcommand ──────────────────────────────────────────────────
-	// Spawned internally by the GUI: net-scope service <addr> <fingerprint>
+	// Spawned internally by the GUI: netscope service <addr> <fingerprint>
 	if len(os.Args) == 4 && os.Args[1] == "service" {
 		hideOwnConsole()
 		conn, err := scan.DialService(os.Args[2], os.Args[3])
@@ -77,7 +77,7 @@ func run() {
 				procAllocConsole.Call()
 			}
 			reopenConsoleHandles()
-			fmt.Fprintln(os.Stderr, "net-scope: tui mode is not available on Windows")
+			fmt.Fprintln(os.Stderr, "netscope: tui mode is not available on Windows")
 			os.Exit(1)
 		case "gui", "gui-dg":
 			os.Args = append(os.Args[:1], os.Args[2:]...)
@@ -110,7 +110,7 @@ func run() {
 			procAllocConsole.Call()
 		}
 		reopenConsoleHandles()
-		fmt.Fprintln(os.Stderr, "net-scope: tui mode is not available on Windows")
+		fmt.Fprintln(os.Stderr, "netscope: tui mode is not available on Windows")
 		os.Exit(1)
 	case "gui":
 		guidg.Run(version, "")
@@ -127,7 +127,7 @@ func run() {
 	}
 
 	// No parent console. Any flag-style arg means the user wants CLI
-	// (e.g. net-scope --help from a launcher shortcut).
+	// (e.g. netscope --help from a launcher shortcut).
 	for _, arg := range os.Args[1:] {
 		if strings.HasPrefix(arg, "-") {
 			procAllocConsole.Call()

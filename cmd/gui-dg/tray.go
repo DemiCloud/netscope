@@ -28,7 +28,7 @@ func trayMenu(version string, launch, exit func()) []ui.MenuItem {
 
 // RunTray shows a notification-area icon for a running sensor daemon and blocks
 // until done is closed or the user chooses Exit (which calls exit). Its menu
-// offers Launch GUI (starts a detached `net-scope gui`) and Exit. It reports
+// offers Launch GUI (starts a detached `netscope gui`) and Exit. It reports
 // false, with no icon shown, when the platform or session has no tray or no
 // display: the caller keeps serving without one.
 func RunTray(version string, done <-chan struct{}, exit func()) (shown bool) {

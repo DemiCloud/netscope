@@ -18,5 +18,5 @@ func ServiceArgs(config, socket string, extra ...string) []string {
 
 // ServiceSocket is the socket path used by an installed Windows service.
 func ServiceSocket(programData string) string {
-	return filepath.Join(programData, "net-scope", "sensor.sock")
+	return filepath.Join(programData, "netscope", "sensor.sock")
 }

@@ -12,9 +12,9 @@ import (
 // Tries the directory next to the executable first; falls back to the OS temp dir.
 func svcCrashLogPath() string {
 	if exe, err := os.Executable(); err == nil {
-		return filepath.Join(filepath.Dir(exe), "net-scope-sensor-crash.log")
+		return filepath.Join(filepath.Dir(exe), "netscope-sensor-crash.log")
 	}
-	return filepath.Join(os.TempDir(), "net-scope-sensor-crash.log")
+	return filepath.Join(os.TempDir(), "netscope-sensor-crash.log")
 }
 
 // writeSvcCrashLog appends a timestamped crash entry (panic value + stack trace)
