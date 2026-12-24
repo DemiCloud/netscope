@@ -15,7 +15,7 @@ netscope gui    [target]           # DemiGlass GUI; the default on Windows and w
 netscope scan   [flags] <target>   # plain-text/JSON/CSV scan, all platforms
 netscope tui    [target]           # DemiGlass GUI drawn in the terminal (-tags tui)
 netscope status [--socket PATH]    # query a running sensor
-netscope service <addr> <fingerprint># internal: sensor service subprocess
+netscope service <addr> <fingerprint> # internal: sensor service subprocess
 netscope sensor serve|attach|pair|fingerprint|clients   # long-lived sensor daemon (see docs/dev/layout.md)
 ```
 
