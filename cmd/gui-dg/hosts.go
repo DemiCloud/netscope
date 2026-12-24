@@ -15,6 +15,11 @@ func (w *window) newHostsTable() *ui.Table {
 	t.Style = func(r, c int) ui.CellStyle { return hostStyle(w.hosts[r], c) }
 	t.Less = func(c, a, b int) bool { return hostLess(c, w.hosts[a], w.hosts[b]) }
 	t.OnMenu = w.hostMenu
+	t.OnOpen = func(row int) {
+		if row >= 0 && row < len(w.hosts) {
+			w.hostDetails(w.hosts[row])
+		}
+	}
 	return t
 }
 
