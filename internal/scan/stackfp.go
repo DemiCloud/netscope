@@ -207,64 +207,6 @@ func stackKinds(opts string) string {
 	return strings.Join(f, " ")
 }
 
-// stackVotes casts OS votes from a stack fingerprint.
-func stackVotes(syn SYNProbeInfo, vote func(OSHint, int)) {
-	if syn.WindowSize == 0 {
-		return
-	}
-	init := initialTTL(syn.TTL)
-
-	switch kinds := stackKinds(syn.Options); {
-	case kinds == "MSS SACK TS NOP WScale" || kinds == "MSS SACK NOP WScale":
-		if init != 128 && init != 255 {
-			w := wStack
-			if syn.IPID == "zero" {
-				w += 5 // modern Linux sends IP ID 0 on DF segments
-			}
-			vote(OSLinux, w)
-		}
-	case kinds == "MSS NOP WScale NOP NOP SACK" || kinds == "MSS NOP NOP SACK":
-		w := wStack
-		if init == 64 {
-			w = wStack - 20 // Windows initial TTL is 128
-		} else if syn.IPID == "incr" {
-			w += 5
-		}
-		vote(OSWindows, w)
-	case kinds == "MSS NOP WScale NOP NOP TS SACK":
-		if init != 128 {
-			w := wStack - 5
-			if syn.IPID == "random" {
-				w += 5
-			}
-			vote(OSMacOS, w)
-		}
-	case kinds == "" && syn.Tier == "tcpinfo":
-		// Option order is not visible through TCP_INFO: flags and window only.
-		switch {
-		case syn.SACK && !syn.TS && syn.WScale == 8:
-			vote(OSWindows, wStackWeak)
-		case syn.SACK && syn.TS && syn.WScale == 7 && syn.WindowSize != 65535:
-			vote(OSLinux, wStackWeak)
-		case syn.SACK && syn.TS && syn.WindowSize == 65535 && syn.WScale >= 0 && syn.WScale < 7:
-			vote(OSMacOS, wStackWeak)
-		}
-	}
-
-	// Initial-window heuristics that predate the structural rules.
-	hasTS := strings.Contains(syn.Options, "TS")
-	switch {
-	case syn.WindowSize == 64240:
-		vote(OSWindows, wSYN)
-	case syn.WindowSize == 29200:
-		vote(OSLinux, wSYN)
-	case syn.WindowSize == 65535 && hasTS:
-		vote(OSMacOS, wSYN)
-	}
-}
-
-const wStackWeak = 45 // unordered tcpinfo flags + window
-
 // probeStack gathers a stack fingerprint using the strongest tier available:
 // raw/capture when elevated, otherwise the unprivileged TCP_INFO read.
 func probeStack(ctx context.Context, ip net.IP, port int, timeout time.Duration) SYNProbeInfo {
