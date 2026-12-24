@@ -13,7 +13,7 @@ CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # Output naming convention: netscope_<os>_<arch>[.exe]
 cli_out  = build/$(NAME)_$(1)_$(2)$(if $(filter windows,$(1)),.exe,)
 
-.PHONY: help linux darwin windows bsd all test vet lint release clean
+.PHONY: help linux darwin windows bsd all test vet lint screenshots release clean
 
 ## ── Dev shortcuts ────────────────────────────────────────────────────────────
 
@@ -79,6 +79,10 @@ vet: ## Run go vet
 
 lint: vet ## Run go vet and fail on unformatted files
 	@out=$$(gofmt -l .); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+
+screenshots: ## Regenerate the README screenshots in docs/img/ (made-up demo data)
+	mkdir -p docs/img
+	SHOTS_DIR=$(CURDIR)/docs/img go test ./cmd/gui-dg/ -run TestShots -count=1
 
 ## ── Release (stripped, trimpath, sha256 manifest) ───────────────────────────
 

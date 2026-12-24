@@ -26,6 +26,18 @@ NetScope is the product name; `netscope` is the command and the name used in fil
 
 ---
 
+## Screenshots
+
+Generated headlessly from made-up demo data (`make screenshots`).
+
+| | GUI | TUI |
+| --- | --- | --- |
+| Status | ![Status](docs/img/gui-status.png) | ![Status](docs/img/tui-status.png) |
+| Timeline | ![Timeline](docs/img/gui-timeline.png) | ![Timeline](docs/img/tui-timeline.png) |
+| Topology | ![Topology](docs/img/gui-topology.png) | ![Topology](docs/img/tui-topology.png) |
+
+---
+
 ## Installation
 
 **Pre-built binaries** are attached to each GitHub release under `dist/`.
