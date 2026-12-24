@@ -16,12 +16,9 @@ Options:
 
 Commands:
   gui     graphical UI (the default where a display is available)
+  tui     terminal UI (the default without a display)
   scan    scan a target and print the results
-`
-
-const globalHelpTUI = "  tui     terminal UI\n"
-
-const globalHelpTail = `  sensor  run or reach a sensor daemon
+  sensor  run or reach a sensor daemon
   status  show a running sensor's status
   help    show help for a command
 
@@ -36,22 +33,26 @@ Options:
   -h, --help  show help
 `
 
+const tuiHelp = `Open the terminal UI.
+
+Usage: netscope tui [TARGET]
+
+Options:
+  -h, --help  show help
+`
+
 // globalHelp returns the top-level help text.
-func globalHelp() string {
-	s := globalHelpHead
-	if hasTUI {
-		s += globalHelpTUI
-	}
-	return s + globalHelpTail
-}
+func globalHelp() string { return globalHelpHead }
 
 // commandHelp returns the help text for one command, or "" if unknown. The scan
-// and tui flag sets print their own help, so they are reached by re-running
-// the command with --help.
+// flag set prints its own help, so it is reached by re-running the command
+// with --help.
 func commandHelp(cmd string) string {
 	switch cmd {
 	case "gui", "gui-dg":
 		return guiHelp
+	case "tui":
+		return tuiHelp
 	case "sensor":
 		return sensorHelp
 	case "status":
@@ -81,14 +82,11 @@ func handleGlobalArgs(args []string) bool {
 			return true
 		}
 		switch c := args[1]; c {
-		case "scan", "tui":
-			if c == "tui" && (!hasTUI || tuiRun == nil) {
-				break
-			}
+		case "scan":
 			// The flag set owns its help text: run it with --help.
 			os.Args = []string{os.Args[0], "--help"}
-			runCommandHelp(c)
-			return true
+			runCLI()
+			os.Exit(0)
 		default:
 			if h := commandHelp(c); h != "" {
 				fmt.Print(h)
@@ -97,23 +95,13 @@ func handleGlobalArgs(args []string) bool {
 		}
 		fmt.Fprintf(os.Stderr, "netscope: no help for %q\n", strings.Join(args[1:], " "))
 		os.Exit(2)
-	case a == "gui" || a == "gui-dg":
+	case a == "gui" || a == "gui-dg" || a == "tui":
 		for _, x := range args[1:] {
 			if isHelpFlag(x) {
-				fmt.Print(guiHelp)
+				fmt.Print(commandHelp(a))
 				return true
 			}
 		}
 	}
 	return false
-}
-
-// runCommandHelp prints the --help of the scan or tui flag set and exits 0.
-func runCommandHelp(cmd string) {
-	if cmd == "tui" {
-		tuiRun()
-	} else {
-		runCLI()
-	}
-	os.Exit(0)
 }

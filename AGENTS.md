@@ -13,7 +13,7 @@ platform from `cmd/netscope/`; all modes are subcommands:
 ```text
 netscope gui    [target]           # DemiGlass GUI; the default on Windows and with a display
 netscope scan   [flags] <target>   # plain-text/JSON/CSV scan, all platforms
-netscope tui    [flags] <target>   # Bubbletea TUI, Linux/BSD only
+netscope tui    [target]           # DemiGlass GUI drawn in the terminal (-tags tui)
 netscope status [--socket PATH]    # query a running sensor
 netscope service <addr> <token>    # internal: sensor service subprocess
 netscope sensor serve|attach|pair|fingerprint|clients   # long-lived sensor daemon (see docs/dev/layout.md)
@@ -24,8 +24,8 @@ Platform defaults and the full directory tree: `docs/dev/layout.md`.
 
 ## Layout
 
-- `cmd/netscope/`: unified entry point (build this); `cmd/cli/`, `cmd/tui/`: legacy standalone entry points
-- `cmd/gui-dg/`: DemiGlass GUI, no CGo, the one GUI on Windows, Linux (X11/Wayland) and macOS (Cocoa)
+- `cmd/netscope/`: unified entry point (build this); `cmd/cli/`: legacy standalone entry point
+- `cmd/gui-dg/`: DemiGlass GUI and TUI (terminal backend), no CGo, the one GUI on Windows, Linux (X11/Wayland) and macOS (Cocoa)
 - `cmd/gen-ico/`, `cmd/gen-rsrc/`: generate `icon.ico` and the `.syso` (never hand-edit the `.syso`)
 - `internal/scan/`: scanning, probing, discovery, wire types (`ServiceCmd`/`ServiceMsg`)
 - `internal/netinfo/`: read-only OS queries (interfaces, ARP/DNS/route tables, sockets, hosts file, DHCP capture)

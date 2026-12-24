@@ -37,9 +37,6 @@ func run() {
 	dispatch(os.Args[1:])
 }
 
-// hasTUI reports whether the tui command exists on this platform.
-const hasTUI = true
-
 // guiByDefault reports whether a bare `netscope` opens the GUI.
 func guiByDefault() bool { return graphicalSession() }
 

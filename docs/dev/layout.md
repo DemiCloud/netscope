@@ -8,14 +8,15 @@ When run with **no subcommand**, the platform default is used unless
 | Platform | Default mode | Notes |
 | --- | --- | --- |
 | Windows | `gui` | A console made for us alone (double-click) is freed first |
-| Linux, macOS | `gui` | Only with a display (`DISPLAY`/`WAYLAND_DISPLAY`) and no `SSH_CONNECTION`; otherwise the help is printed |
-| FreeBSD / BSD | help | TUI is the interactive interface; the GUI is untested there |
+| Linux, macOS | `gui` | Only with a display (`DISPLAY`/`WAYLAND_DISPLAY`) and no `SSH_CONNECTION`; otherwise `tui` |
+| FreeBSD / BSD | `tui` | The GUI is untested there |
 
 `default_mode` accepts `gui`, `tui` or `scan`. Commands: `gui`, `scan`, `tui`, `sensor`, `status`, `help`;
 a target without `scan` is an error. Dispatch is `commands.go`; help text is `help.go`.
 
-The old `cmd/cli/` and `cmd/tui/` entry points still exist and are buildable
-in isolation, but **the canonical entry point is `cmd/netscope/`**.
+`tui` is the GUI's widget tree drawn by DemiGlass's terminal backend: `commands.go` sets
+`DEMIGLASS_BACKEND=tui` and builds carry `-tags tui`. The old `cmd/cli/` entry point still exists,
+but **the canonical entry point is `cmd/netscope/`**.
 
 `cmd/gui-dg/` is **the GUI** on every platform — the DemiGlass toolkit (Win32,
 X11, Wayland and Cocoa backends), no CGo, one static binary.
@@ -27,14 +28,12 @@ cmd/
   netscope/          ← unified entry point (build this)
     main.go           ← InitVendorDB + calls run()
     cli.go            ← runCLI() — all platforms
-    tui_notwindows.go ← runTUI() — Linux/BSD only (!windows build tag)
     dispatch_windows.go  ← subcommand dispatch; console-sharing heuristic for default
     dispatch_other.go       ← subcommand dispatch; CLI default for Linux, macOS and BSD
   gui-dg/             ← package guidg — DemiGlass GUI (all platforms, no CGo)
   gen-ico/            ← go run ./cmd/gen-ico/ → cmd/netscope/icon.ico
   gen-rsrc/           ← go run ./cmd/gen-rsrc/ → cmd/netscope/resource_windows_amd64.syso
   cli/                ← standalone CLI (legacy, keep for reference)
-  tui/                ← standalone TUI (legacy, keep for reference)
 internal/
   config/             ← TOML config; Load() never auto-writes on first run
   scan/               ← active scanning library: probing, discovery, wire types (ServiceCmd/ServiceMsg)

@@ -65,9 +65,6 @@ func dropConsole() {
 	}
 }
 
-// hasTUI reports whether the tui command exists on this platform.
-const hasTUI = false
-
 func run() {
 	// ── service subcommand ──────────────────────────────────────────────────
 	// Spawned internally by the GUI: netscope service <addr> <fingerprint>

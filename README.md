@@ -50,7 +50,7 @@ netscope 192.168.1.0/24
 # Force CLI mode
 netscope scan 192.168.1.0/24
 
-# Interactive TUI (Linux/BSD)
+# Terminal UI (the GUI drawn in the terminal)
 netscope tui 192.168.1.0/24
 
 # Faster scan: shorter timeout, more workers
@@ -70,7 +70,7 @@ netscope scan --socks 127.0.0.1:1080 10.0.0.0/8
 ```text
 netscope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
 netscope scan   [flags] <target>   # Plain-text, JSON or CSV scan — all platforms
-netscope tui    [flags] <target>   # Bubbletea TUI — Linux/BSD only
+netscope tui    [target]   # Terminal UI — all platforms
 netscope sensor serve|attach|pair|clients|fingerprint   # Sensor daemon (see Sensors below)
 netscope status [--socket PATH]    # Version, uptime and host count of a running sensor
 netscope help [command]            # Help; every command also takes --help
@@ -105,8 +105,8 @@ Bare `netscope` (no subcommand) picks the platform default:
 | Platform | Default |
 | ---------- | --------- |
 | Windows | `gui` |
-| Linux, macOS | `gui` in a graphical session (not over SSH); otherwise help |
-| FreeBSD / BSD | help |
+| Linux, macOS | `gui` in a graphical session (not over SSH); otherwise `tui` |
+| FreeBSD / BSD | `tui` |
 
 Override with `default_mode = "gui"`, `"tui"` or `"scan"` in `config.toml`.
 
@@ -298,7 +298,7 @@ NetBIOS UDP, SNMP UDP — are automatically disabled.
 | Feature | Windows | Linux | macOS | FreeBSD |
 | --------- | --------- | ------- | ------- | --------- |
 | CLI | ✓ | ✓ | ✓ | ✓ |
-| TUI | — | ✓ | ✓ | ✓ |
+| TUI | ✓ | ✓ | ✓ | ✓ |
 | GUI | ✓ | ✓ (X11, Wayland) | ✓ (Cocoa) | untested |
 | DHCP capture | ✓ (elevated) | ✓ (elevated) | — | — |
 | LLDP / CDP / NDP capture | ✓ (elevated, optional Npcap) | ✓ (elevated) | — | — |

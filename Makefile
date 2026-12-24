@@ -28,19 +28,19 @@ help: ## Show this help
 linux: fetch-oui ## Build unified binary for linux/amd64 (static; CLI+TUI+GUI) → build/
 	mkdir -p build
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,linux,amd64) ./cmd/netscope
+		-tags "with_oui tui" -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,linux,amd64) ./cmd/netscope
 
 darwin: fetch-oui ## Cross-compile unified binary for macOS arm64 + amd64 (CLI+TUI+GUI) → build/
 	mkdir -p build
 	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,arm64) ./cmd/netscope
+		-tags "with_oui tui" -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,arm64) ./cmd/netscope
 	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,amd64) ./cmd/netscope
+		-tags "with_oui tui" -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,darwin,amd64) ./cmd/netscope
 
 windows: gen-resources fetch-oui ## Cross-compile unified binary for windows/amd64 → build/
 	mkdir -p build
 	GOOS=windows GOARCH=amd64 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,windows,amd64) ./cmd/netscope
+		-tags "with_oui tui" -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,windows,amd64) ./cmd/netscope
 
 fetch-oui: ## Download OUI JSON database and convert to compact binary for embedding
 	@if [ ! -f internal/scan/oui.json ] || [ $$(wc -c < internal/scan/oui.json) -lt 1000 ]; then \
@@ -65,7 +65,7 @@ gen-resources: ## Generate icon.ico + resource_windows_amd64.syso for GUI
 bsd: fetch-oui ## Cross-compile unified binary for freebsd/amd64 (OPNsense; CLI+TUI) → build/
 	mkdir -p build
 	GOOS=freebsd GOARCH=amd64 CGO_ENABLED=0 go build \
-		-tags with_oui -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,freebsd,amd64) ./cmd/netscope
+		-tags "with_oui tui" -ldflags "$(DEV_LDFLAGS)" -o $(call cli_out,freebsd,amd64) ./cmd/netscope
 
 all: linux darwin windows bsd ## Build all platforms (static) → build/
 
@@ -92,7 +92,7 @@ release: clean fetch-oui ## Build all platforms stripped → dist/ + checksums.t
 		out=dist/$(NAME)_$${os}_$${arch}$${ext}; \
 		echo "  cli  $$os/$$arch → $$out"; \
 		GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 go build -trimpath \
-			-tags with_oui -ldflags "$(RELEASE_LDFLAGS)" -o $$out ./cmd/netscope; \
+			-tags "with_oui tui" -ldflags "$(RELEASE_LDFLAGS)" -o $$out ./cmd/netscope; \
 		go run $(CYCLONEDX) bin -json -licenses -noserial -version "$(VERSION)" \
 			-output dist/$(NAME)_$${os}_$${arch}.cdx.json $$out; \
 	}; \
