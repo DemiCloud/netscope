@@ -3,7 +3,7 @@ package guidg
 import (
 	"testing"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 func TestIfProps(t *testing.T) {

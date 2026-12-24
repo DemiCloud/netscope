@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func TestValidateHost(t *testing.T) {

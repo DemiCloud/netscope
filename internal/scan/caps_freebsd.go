@@ -2,7 +2,7 @@
 
 package scan
 
-import "github.com/demicloud/net-scope/internal/netinfo"
+import "github.com/demicloud/netscope/internal/netinfo"
 
 // platformCaps adjusts the capability list for FreeBSD: no DNS resolver
 // cache to read, socket listing needs sockstat(1), DHCP and LLDP/CDP capture use BPF.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // ScanForm is the text and checkbox form of the editable scan settings, as a

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/sensor"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/sensor"
 )
 
 // reconnectDelay is the wait before reconnect attempt n (0-based): 2s doubling to 30s.

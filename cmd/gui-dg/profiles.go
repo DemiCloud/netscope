@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/config"
+	"github.com/demicloud/netscope/internal/config"
 )
 
 // --- Scan > Profile ---

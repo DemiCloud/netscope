@@ -3,7 +3,7 @@ package guidg
 import (
 	"testing"
 
-	"github.com/demicloud/net-scope/internal/config"
+	"github.com/demicloud/netscope/internal/config"
 )
 
 func TestCloseRequestWithoutDaemonClosesAtOnce(t *testing.T) {

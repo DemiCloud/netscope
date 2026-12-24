@@ -3,7 +3,7 @@ package scan
 import (
 	"testing"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // A neighbour re-advertises every ~30 s; the hub keeps only the latest per

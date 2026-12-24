@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func registerGeneral() {

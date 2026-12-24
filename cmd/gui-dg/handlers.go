@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // handlerProtocols are the protocols whose launch command can be overridden,

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"syscall"
 
-	guidg "github.com/demicloud/net-scope/cmd/gui-dg"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/scan"
+	guidg "github.com/demicloud/netscope/cmd/gui-dg"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 var (

@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // ProtocolVersion is the wire protocol version announced in the Ready message.

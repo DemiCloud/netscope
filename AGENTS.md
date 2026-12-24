@@ -50,7 +50,7 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
 - Run `make test && make lint` before committing; never commit failing tests. Add tests with new logic; update or delete tests when removing functionality.
 - Conventional commits: `feat:` `fix:` `refactor:` `docs:` `build:` `chore:`.
 - If a change completes an item in `TODO.md`, mark it `[x]` in the same commit.
-- Keep the wiki current: when a change affects documented behaviour, update `.wiki/*.md`. If `.wiki/` is missing, clone it: `git clone https://github.com/demicloud/net-scope.wiki.git .wiki`
+- Keep the wiki current: when a change affects documented behaviour, update `.wiki/*.md`. If `.wiki/` is missing, clone it: `git clone https://github.com/demicloud/netscope.wiki.git .wiki`
 - Every release publishes a CycloneDX SBOM (`<asset>.cdx.json`) with each binary; `make release` writes them to `dist/`, attach them to the release.
 - No real names, personal emails, hostnames or home paths in code, tests, fixtures or docs.
 

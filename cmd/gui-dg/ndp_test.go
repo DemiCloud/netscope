@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 const ndpMAC = "02:00:5e:00:00:01"

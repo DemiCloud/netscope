@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // hostEntry is everything the session knows about one IP: the latest scan

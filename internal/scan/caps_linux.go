@@ -2,7 +2,7 @@
 
 package scan
 
-import "github.com/demicloud/net-scope/internal/netinfo"
+import "github.com/demicloud/netscope/internal/netinfo"
 
 // platformCaps adjusts the capability list for Linux. systemd-resolved has no
 // per-entry cache listing, so "dns-snapshot" is dropped and "dns-flush"

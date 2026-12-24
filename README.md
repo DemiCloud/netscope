@@ -4,8 +4,7 @@ A LAN network inspection and reconnaissance tool combining active probing, passi
 analysis, and change detection for IPv4 networks. Produces a single binary per platform
 with CLI, TUI, and GUI front-ends.
 
-NetScope is the product name; `netscope` is the command and the name used in file paths. The
-repository and Go module are still called `net-scope`.
+NetScope is the product name; `netscope` is the command and the name used in file paths, as well as the repository and Go module name.
 
 ## Features
 
@@ -292,7 +291,7 @@ NetBIOS UDP, SNMP UDP — are automatically disabled.
 
 ```bash
 # Clone
-git clone https://github.com/demicloud/net-scope.git
+git clone https://github.com/demicloud/netscope.git
 cd netscope
 
 # Development builds
@@ -351,4 +350,4 @@ internal/config/     TOML config; Load() / SaveTo()
 
 ## License
 
-See [LICENSE](https://github.com/demicloud/net-scope/blob/main/LICENSE).
+See [LICENSE](https://github.com/demicloud/netscope/blob/main/LICENSE).

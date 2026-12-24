@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 var tlT0 = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)

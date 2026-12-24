@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/probes"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/probes"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // version is injected at build time: -ldflags "-X main.version=x.y.z"

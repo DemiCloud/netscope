@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // batchARP sends an ARP request for every IP in ips on iface through a BPF

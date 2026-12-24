@@ -7,7 +7,7 @@ import (
 
 	"github.com/DemiCloud/DemiGlass/ui"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 type gridRow struct {

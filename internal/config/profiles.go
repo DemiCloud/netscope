@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // Profile is a named set of scan-behaviour settings, stored in config.toml as

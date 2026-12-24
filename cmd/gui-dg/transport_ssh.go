@@ -4,8 +4,8 @@ import (
 	"context"
 	"net"
 
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/sensor"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/sensor"
 )
 
 // sshTransport reaches a remote sensor daemon through the system ssh client

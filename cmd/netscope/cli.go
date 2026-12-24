@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/netinfo"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/scan"
 	"github.com/spf13/pflag"
 )
 

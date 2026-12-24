@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 var arpT = netinfo.ARPResult{IP: "192.0.2.5", MAC: "00:00:5e:00:53:01"}

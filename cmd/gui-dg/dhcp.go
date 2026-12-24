@@ -1,6 +1,6 @@
 package guidg
 
-import "github.com/demicloud/net-scope/internal/netinfo"
+import "github.com/demicloud/netscope/internal/netinfo"
 
 // dhcpCells is one DHCP tab row: Windows (ETW), Linux/BSD (AF_PACKET) and
 // macOS (BPF) sensors all emit the same netinfo.DHCPEvent.

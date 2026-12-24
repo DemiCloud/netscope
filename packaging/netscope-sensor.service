@@ -26,7 +26,7 @@
 
 [Unit]
 Description=NetScope sensor daemon
-Documentation=https://github.com/demicloud/net-scope/wiki
+Documentation=https://github.com/demicloud/netscope/wiki
 After=network-online.target
 Wants=network-online.target
 

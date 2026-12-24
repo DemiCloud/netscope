@@ -6,8 +6,8 @@ import (
 	"net"
 	"path/filepath"
 
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/sensor"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/sensor"
 )
 
 // clientKeyPath is this computer's persistent TLS client identity, a 0600

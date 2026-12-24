@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiBase"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // AppID names the per-user folders.

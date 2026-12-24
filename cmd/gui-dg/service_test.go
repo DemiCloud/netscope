@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // pipeTransport serves an in-process engine session over net.Pipe.

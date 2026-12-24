@@ -2,7 +2,7 @@
 
 package scan
 
-import "github.com/demicloud/net-scope/internal/netinfo"
+import "github.com/demicloud/netscope/internal/netinfo"
 
 // platformCaps adjusts the capability list for macOS: the resolver cache can
 // be flushed but not listed, sockets need lsof(8), DHCP and LLDP/CDP capture use BPF.

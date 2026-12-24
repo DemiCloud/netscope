@@ -3,7 +3,7 @@ package guidg
 import (
 	"strings"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // neighborID is the Neighbors row identity: one row per advertising port.

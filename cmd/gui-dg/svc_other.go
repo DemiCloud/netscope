@@ -7,7 +7,7 @@ import (
 	"syscall"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 func hideWindow(*exec.Cmd) {}

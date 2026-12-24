@@ -3,7 +3,7 @@ package guidg
 import (
 	"strings"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // ndpRow is one NDP tab row: an IPv6 address bound to a MAC.

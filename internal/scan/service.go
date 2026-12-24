@@ -15,7 +15,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // ---------------------------------------------------------------------------

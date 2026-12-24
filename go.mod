@@ -1,4 +1,4 @@
-module github.com/demicloud/net-scope
+module github.com/demicloud/netscope
 
 go 1.26.0
 

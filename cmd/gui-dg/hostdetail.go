@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // hostProps lists one host's attributes for the detail dialog and report;

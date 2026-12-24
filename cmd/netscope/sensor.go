@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	guidg "github.com/demicloud/net-scope/cmd/gui-dg"
-	"github.com/demicloud/net-scope/internal/sensor"
+	guidg "github.com/demicloud/netscope/cmd/gui-dg"
+	"github.com/demicloud/netscope/internal/sensor"
 )
 
 const sensorUsage = `netscope sensor: run or reach a long-lived sensor daemon

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // ifState is the part of an interface's configuration whose change is worth

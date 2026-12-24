@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 func scanMsg(ip, mac string, ports ...int) *ServiceMsg {

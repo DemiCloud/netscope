@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // filterBody is a filter field above a table, the body of the Hosts and

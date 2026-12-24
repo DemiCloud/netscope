@@ -4,7 +4,7 @@ import (
 	"os/exec"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func (w *window) newHostsTable() *ui.Table {

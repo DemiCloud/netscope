@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // Register populates the global deep probe registry with all built-in probes.

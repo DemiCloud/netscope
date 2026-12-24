@@ -3,7 +3,7 @@ package scan
 import (
 	"testing"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // A host repeats the same neighbour message; the hub keeps only the latest

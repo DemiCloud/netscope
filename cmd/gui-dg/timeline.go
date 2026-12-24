@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // Timeline event types, the second column of the Timeline tab.

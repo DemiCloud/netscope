@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // toolWin is the shared shell of the tool windows (Probe, Port Scan,

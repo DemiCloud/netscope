@@ -8,8 +8,8 @@ import (
 
 	"github.com/DemiCloud/DemiGlass/ui"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func statusTestWindow() *window {

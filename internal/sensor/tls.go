@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 const (

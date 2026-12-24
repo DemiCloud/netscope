@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/DemiCloud/DemiBase"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // legacyDir is where older versions kept config.toml, state.json and oui.json:

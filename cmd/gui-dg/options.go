@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // restartChanged names the settings that differ between old and next and only

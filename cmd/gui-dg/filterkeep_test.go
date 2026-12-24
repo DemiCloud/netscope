@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func testHost(ip string, alive bool, ports ...int) scan.Result {

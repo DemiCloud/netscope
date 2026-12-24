@@ -7,11 +7,11 @@ import (
 
 	"github.com/DemiCloud/DemiBase/bom"
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 const (
-	repoURL      = "https://github.com/demicloud/net-scope"
+	repoURL      = "https://github.com/demicloud/netscope"
 	faqURL       = repoURL + "/wiki/FAQ"
 	defaultBcast = "255.255.255.255"
 )
@@ -366,7 +366,7 @@ func (w *window) openAbout() {
 			"Network inspection and reconnaissance for LAN environments.",
 			"Active probing, passive signal analysis, change detection across scans.",
 			"",
-			"github.com/demicloud/net-scope",
+			"github.com/demicloud/netscope",
 		}},
 		BodySize: ui.Size{W: 420, H: 150},
 	}

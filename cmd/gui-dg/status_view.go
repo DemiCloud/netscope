@@ -6,7 +6,7 @@ import (
 
 	"github.com/DemiCloud/DemiGlass/ui"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // dashLine is one "label: value" row of a Status card. bad marks a value

@@ -15,8 +15,8 @@ import (
 	"time"
 
 	demibase "github.com/DemiCloud/DemiBase"
-	"github.com/demicloud/net-scope/internal/config"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // Config is the daemon configuration file (sensor serve --config).

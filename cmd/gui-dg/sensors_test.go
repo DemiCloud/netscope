@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/config"
+	"github.com/demicloud/netscope/internal/config"
 )
 
 func TestReconnectDelay(t *testing.T) {

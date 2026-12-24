@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
-	"github.com/demicloud/net-scope/internal/scan"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 // hostDBGrid is the Hosts tab: the sensor's host database, one row per host.

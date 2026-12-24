@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/demicloud/net-scope/internal/scan"
-	"github.com/demicloud/net-scope/internal/sensor"
+	"github.com/demicloud/netscope/internal/scan"
+	"github.com/demicloud/netscope/internal/sensor"
 )
 
 // daemonTransport attaches to the user's local sensor daemon, starting one

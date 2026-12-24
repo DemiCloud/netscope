@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/net/proxy"
 
-	"github.com/demicloud/net-scope/internal/netinfo"
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // Scanner orchestrates host discovery and port scanning across a target range.
