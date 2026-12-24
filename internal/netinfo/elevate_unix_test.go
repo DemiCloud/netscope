@@ -2,7 +2,10 @@
 
 package netinfo
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestAppleScriptAdmin(t *testing.T) {
 	got := appleScriptAdmin("/opt/net scope/netscope", []string{"service", "it's"})
@@ -15,5 +18,17 @@ func TestAppleScriptAdmin(t *testing.T) {
 func TestElevationHint(t *testing.T) {
 	if ElevationHint("/usr/bin/netscope") == "" {
 		t.Error("empty hint")
+	}
+}
+
+func TestElevateCommandAvoidsPkexecInTUI(t *testing.T) {
+	t.Setenv("DISPLAY", ":0")
+	t.Setenv("DEMIGLASS_BACKEND", "tui")
+	cmd, err := ElevateCommand("/bin/true", nil)
+	if err != nil {
+		t.Skip(err) // root, or no helper: nothing to check
+	}
+	if filepath.Base(cmd.Path) == "pkexec" {
+		t.Fatalf("pkexec chosen under the terminal UI: %v", cmd.Args)
 	}
 }

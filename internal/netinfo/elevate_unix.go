@@ -15,12 +15,17 @@ import (
 // a graphical session is present, sudo -A when SUDO_ASKPASS is set, sudo -n
 // (passwordless only) otherwise; osascript "with administrator privileges"
 // on macOS. The caller starts it, e.g. as the replacement sensor service.
+// Under the terminal UI (DEMIGLASS_BACKEND=tui) pkexec is not used.
 func ElevateCommand(exe string, args []string) (*exec.Cmd, error) {
 	if IsElevated() && os.Geteuid() == 0 {
 		return nil, errors.New("already running as root")
 	}
 	have := func(s string) bool { _, err := exec.LookPath(s); return err == nil }
-	gui := os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+	// In the terminal UI a polkit prompt may fall back to a text agent that
+	// writes to the terminal the UI is drawing on, so only a window system
+	// the UI is really using counts.
+	gui := (os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "") &&
+		os.Getenv("DEMIGLASS_BACKEND") != "tui"
 	switch {
 	case runtime.GOOS == "darwin" && have("osascript"):
 		return exec.Command("osascript", "-e", appleScriptAdmin(exe, args)), nil
