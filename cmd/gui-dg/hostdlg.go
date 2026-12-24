@@ -63,7 +63,7 @@ func (w *window) openHostPicker() {
 		if c == 0 {
 			return ipLess(p.ips[a], p.ips[b])
 		}
-		return strings.ToLower(w.reg.hosts[p.ips[a]].hostName()) < strings.ToLower(w.reg.hosts[p.ips[b]].hostName())
+		return strings.ToLower(w.reg.nameOf(p.ips[a])) < strings.ToLower(w.reg.nameOf(p.ips[b]))
 	}
 	t.OnActivate = func(row int) {
 		if row >= 0 && row < len(p.ips) {

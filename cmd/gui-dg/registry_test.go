@@ -217,3 +217,18 @@ func TestIPsIgnoreSilentProbes(t *testing.T) {
 		t.Errorf("known = %d, want 3", n)
 	}
 }
+
+func TestIPsDisplaySensorRecords(t *testing.T) {
+	g := newRegistry()
+	now := time.Now()
+	g.setResult(scan.Result{IP: net.ParseIP("192.0.2.9"), Alive: true}, now) // GUI-side only
+	g.setRecord(scan.HostRecord{IP: "192.0.2.5", Hostname: "alice"}, now)
+	g.setRecord(scan.HostRecord{IP: "192.0.2.2"}, now)
+	got := g.ips()
+	if len(got) != 2 || got[0] != "192.0.2.2" || got[1] != "192.0.2.5" {
+		t.Fatalf("ips = %v, want the sensor's two records", got)
+	}
+	if f := g.filterIPs("ali"); len(f) != 1 || f[0] != "192.0.2.5" {
+		t.Fatalf("filter by record name = %v", f)
+	}
+}

@@ -230,6 +230,8 @@ func (h *Hub) retain(m ServiceMsg) {
 		h.keep("w:"+m.WorkUpdate.IP, m)
 	case m.WorkerStatus != nil:
 		h.keep("ws:"+m.WorkerStatus.Name, m)
+	case m.HostRec != nil:
+		h.keep("h:"+m.HostRec.IP, m)
 	case m.SvcUpdate != nil:
 		h.keep("s:"+m.SvcUpdate.ID, m)
 	case m.PTRUpdate != nil:

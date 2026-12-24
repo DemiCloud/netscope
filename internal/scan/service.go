@@ -141,6 +141,9 @@ type ServiceMsg struct {
 	// ProbeEvent carries one streaming line from a deep probe run (ExtProbeID path).
 	// The dialog receives N ProbeEvent messages, the last of which has Done=true.
 	ProbeEvent *ProbeEvent `json:"probe_event,omitempty"`
+	// HostRec is the sensor's merged record of one host, sent whenever it
+	// changes and retained for replay on attach ("hosts-db" capability).
+	HostRec *HostRecord `json:"host_rec,omitempty"`
 	// Err carries a human-readable error string.
 	Err string `json:"err,omitempty"`
 

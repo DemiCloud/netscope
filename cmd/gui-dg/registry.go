@@ -32,9 +32,10 @@ type hostEntry struct {
 // detail dialog. All access is on the UI thread.
 type registry struct {
 	hosts map[string]*hostEntry
-	svcs  []scan.Service   // every service the sensor reported, port 0 included
-	svcAt map[string]int   // service ID to index in svcs
-	v6    *netinfo.V6Table // MAC-keyed IPv6 and mDNS address evidence
+	svcs  []scan.Service             // every service the sensor reported, port 0 included
+	svcAt map[string]int             // service ID to index in svcs
+	v6    *netinfo.V6Table           // MAC-keyed IPv6 and mDNS address evidence
+	db    map[string]scan.HostRecord // the sensor's host database, when it keeps one
 }
 
 func newRegistry() *registry {
@@ -42,6 +43,16 @@ func newRegistry() *registry {
 }
 
 func (g *registry) reset() { *g = *newRegistry() }
+
+// setRecord stores a host record from the sensor's database. The GUI only
+// displays that database; it never decides which hosts exist.
+func (g *registry) setRecord(r scan.HostRecord, now time.Time) {
+	if g.db == nil {
+		g.db = map[string]scan.HostRecord{}
+	}
+	g.db[r.IP] = r
+	g.ensure(r.IP, now)
+}
 
 // ensure returns the entry for ip, creating it first seen at now.
 func (g *registry) ensure(ip string, now time.Time) *hostEntry {
@@ -162,6 +173,13 @@ func (g *registry) ips() []string {
 		return nil
 	}
 	out := make([]string, 0, len(g.hosts))
+	if g.db != nil {
+		for ip := range g.db {
+			out = append(out, ip)
+		}
+		sort.Slice(out, func(i, j int) bool { return ipLess(out[i], out[j]) })
+		return out
+	}
 	for ip, e := range g.hosts {
 		if e.known() {
 			out = append(out, ip)
@@ -199,13 +217,24 @@ func (e *hostEntry) merged() scan.Result {
 	return r
 }
 
+// nameOf is the best display name of ip: the sensor's record first.
+func (g *registry) nameOf(ip string) string {
+	if r, ok := g.db[ip]; ok && r.Hostname != "" {
+		return r.Hostname
+	}
+	if e := g.hosts[ip]; e != nil {
+		return e.hostName()
+	}
+	return ""
+}
+
 // filterIPs keeps the IPs whose address or name contains q, ignoring case.
 func (g *registry) filterIPs(q string) []string {
 	q = strings.ToLower(strings.TrimSpace(q))
 	var out []string
 	for _, ip := range g.ips() {
 		if q == "" || strings.Contains(ip, q) ||
-			strings.Contains(strings.ToLower(g.hosts[ip].Result.Hostname), q) ||
+			strings.Contains(strings.ToLower(g.nameOf(ip)), q) ||
 			strings.Contains(strings.ToLower(g.hosts[ip].Result.NetBIOS), q) {
 			out = append(out, ip)
 		}

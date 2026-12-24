@@ -60,6 +60,8 @@ type Engine struct {
 	ssdpViews        map[string]*SSDPView
 	wsdViews         map[string]*WSDView
 	discoveryViewsMu sync.Mutex
+
+	hosts hostTable
 }
 
 type svcRegKey struct {
@@ -141,7 +143,7 @@ func capabilities() []string {
 	caps := []string{
 		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
-		"wake", "netbios", "proxy-test", "oui-update", "resolve",
+		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db",
 	}
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")
