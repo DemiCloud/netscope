@@ -51,7 +51,9 @@ type window struct {
 	find     ui.Field
 	findOpen bool
 	focusFnd bool
-	filtered *ui.Table // table the find text is currently applied to
+	filtered *ui.Table   // table the find text is currently applied to
+	hostFlt  scan.Filter // predicates of the find text, applied to the Scanner rows
+	hostQ    string      // find text hostFlt was parsed from
 
 	hosts          []scan.Result
 	byIP           map[string]int
@@ -131,7 +133,7 @@ func Run(version, target string) {
 	w.autoTarget = w.target.Text == ""
 	w.target.Placeholder = "Target (CIDR, range or host)"
 	w.target.OnEnter = w.startScan
-	w.find.Placeholder = "Find in table"
+	w.find.Placeholder = "Find in table (Scanner: alive open:22 vendor:x -os:y)"
 	w.find.OnChange = w.syncFilter
 
 	w.dlgState = map[string]string{}
@@ -324,7 +326,7 @@ func (w *window) flush() {
 }
 
 func (w *window) flushHosts() {
-	if w.activeOnly && (w.hostsDirty || w.hostsAppended) {
+	if w.viewFiltered() && (w.hostsDirty || w.hostsAppended) {
 		w.rebuildView()
 		w.hostsDirty, w.hostsAppended = true, false
 	}
@@ -695,6 +697,21 @@ func (w *window) syncFilter() {
 		w.filtered.SetFilter("")
 		w.filtered = nil
 	}
+	// The Scanner tab understands predicates (alive, open:22, vendor:Acme...);
+	// its table gets only the free-text remainder. Other tabs match plain text.
+	q := ""
+	if cur == w.hostsTable {
+		q = text
+	}
+	if q != w.hostQ {
+		w.hostQ = q
+		w.hostFlt = scan.ParseFilter(q)
+		w.rebuildView()
+		w.hostsDirty = true
+	}
+	if cur == w.hostsTable {
+		text = w.hostFlt.Text()
+	}
 	if text != "" || w.filtered != nil {
 		cur.SetFilter(text)
 		w.filtered = cur
@@ -768,16 +785,19 @@ func (w *window) toggleActiveOnly() {
 
 // shown is the host list behind the Scanner table.
 func (w *window) shown() []scan.Result {
-	if w.activeOnly {
+	if w.viewFiltered() {
 		return w.view
 	}
 	return w.hosts
 }
 
+// viewFiltered reports whether the Scanner rows are a subset of w.hosts.
+func (w *window) viewFiltered() bool { return w.activeOnly || w.hostFlt.HasPredicates() }
+
 func (w *window) rebuildView() {
 	w.view = w.view[:0]
 	for _, r := range w.hosts {
-		if r.Alive {
+		if (!w.activeOnly || r.Alive) && w.hostFlt.Match(r) {
 			w.view = append(w.view, r)
 		}
 	}

@@ -78,7 +78,7 @@
 
 ## Filter Language
 
-- [ ] **Filter language** — typed filter input accepting predicates like `alive`, `open:22`, `vendor:Cisco`; applies to the active tab's list; complements the per-tab search bar
+- [x] **Filter language** — typed filter input accepting predicates like `alive`, `open:22`, `vendor:Cisco`; applies to the active tab's list; complements the per-tab search bar (predicates apply on the Scanner tab; other tabs use plain text matching)
 
 ## Debug / Diagnostics Menu
 
