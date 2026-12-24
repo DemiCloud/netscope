@@ -38,6 +38,10 @@ type SYNProbeInfo struct {
 	WScale  int8   // peer window scale; -1 = not offered (tcpinfo tier)
 	SACK    bool   // peer offered SACK (tcpinfo tier)
 	TS      bool   // peer offered timestamps (tcpinfo tier)
+
+	// Variants lists the reply to each differing probe SYN, "kinds@window"
+	// per probe, "-" for none (raw tier only).
+	Variants string
 }
 
 // ServiceInfo describes a service or device discovered via broadcast protocols.

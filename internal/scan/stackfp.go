@@ -31,6 +31,7 @@ type synReply struct {
 	tsval  uint32
 	hasTS  bool
 	dstPrt uint16
+	probe  uint8 // 1-based index of the probe variant that drew it; 0 = untagged
 }
 
 // parseSYNReply decodes a raw IPv4 packet that is a SYN-ACK from target whose
@@ -92,10 +93,10 @@ func analyzeReplies(rs []synReply, tier string) SYNProbeInfo {
 	if len(rs) == 0 {
 		return SYNProbeInfo{}
 	}
-	f := rs[0]
-	info := SYNProbeInfo{
-		WindowSize: f.win, Options: f.opts, Tier: tier, TTL: f.ttl, DF: f.df,
-		Samples: uint8(len(rs)),
+	f, ok := baselineReply(rs)
+	info := SYNProbeInfo{Tier: tier, Samples: uint8(len(rs)), Variants: variantSummary(rs)}
+	if ok {
+		info.WindowSize, info.Options, info.TTL, info.DF = f.win, f.opts, f.ttl, f.df
 	}
 	ids := make([]uint16, len(rs))
 	seqs := make([]uint32, len(rs))
@@ -106,6 +107,24 @@ func analyzeReplies(rs []synReply, tier string) SYNProbeInfo {
 	info.ISN = classifyISN(seqs)
 	info.TSHz = tsRate(rs)
 	return info
+}
+
+// baselineReply picks the reply that stackRules are written against: the
+// answer to variant 0 when replies are tagged, else the first reply. A tagged
+// series without a variant-0 answer has no baseline, because other variants
+// offer different options and would be matched against the wrong signature.
+func baselineReply(rs []synReply) (synReply, bool) {
+	tagged := false
+	for _, r := range rs {
+		if r.probe == 1 {
+			return r, true
+		}
+		tagged = tagged || r.probe != 0
+	}
+	if tagged {
+		return synReply{}, false
+	}
+	return rs[0], true
 }
 
 // classifyIPID labels the IP ID sequence of successive replies from one host.

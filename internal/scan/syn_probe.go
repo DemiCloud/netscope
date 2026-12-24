@@ -14,7 +14,7 @@ import (
 // Raw probe tuning: synSamples SYNs gap apart give the IP ID, ISN and
 // timestamp-clock series that a single reply cannot.
 const (
-	synSamples = 6
+	synSamples = synVariantCount
 	synGap     = 100 * time.Millisecond
 )
 
@@ -63,13 +63,14 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 				return // SO_RCVTIMEO expired or other error
 			}
 			if r, ok := parseSYNReply(buf[:n], ip4, portOK); ok {
+				r.probe = uint8(r.dstPrt-base) + 1
 				replies = append(replies, r)
 			}
 		}
 	}
 
 	for i := 0; i < synSamples && ctx.Err() == nil; i++ {
-		pkt := buildSYNPacket(localIP, ip4, base+uint16(i), uint16(port), rand.Uint32())
+		pkt := buildSYNPacket(localIP, ip4, base+uint16(i), uint16(port), rand.Uint32(), i)
 		if err := syscall.Sendto(fd, pkt, 0, &dst); err != nil {
 			if i == 0 {
 				return SYNProbeInfo{}
@@ -90,15 +91,17 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 	return analyzeReplies(replies, "raw")
 }
 
-// buildSYNPacket crafts a 60-byte IPv4/TCP SYN packet with options.
-// Options: MSS(1460) SACK-permitted Timestamp NOP WScale(7) — 20 bytes.
-func buildSYNPacket(srcIP, dstIP net.IP, srcPort, dstPort uint16, seqNum uint32) []byte {
-	pkt := make([]byte, 60) // 20 IP + 20 TCP + 20 opts
+// buildSYNPacket crafts an IPv4/TCP SYN packet carrying the options and
+// window of synVariants[variant].
+func buildSYNPacket(srcIP, dstIP net.IP, srcPort, dstPort uint16, seqNum uint32, variant int) []byte {
+	v := synVariants[variant]
+	n := 40 + len(v.opts)
+	pkt := make([]byte, n) // 20 IP + 20 TCP + options
 
 	// --- IP header ---
 	pkt[0] = 0x45 // version=4, IHL=5
 	// [1] DSCP/ECN = 0
-	binary.BigEndian.PutUint16(pkt[2:4], 60)
+	binary.BigEndian.PutUint16(pkt[2:4], uint16(n))
 	binary.BigEndian.PutUint16(pkt[4:6], uint16(rand.Uint32()))
 	pkt[6] = 0x40 // DF bit set
 	pkt[8] = 64   // TTL
@@ -113,30 +116,15 @@ func buildSYNPacket(srcIP, dstIP net.IP, srcPort, dstPort uint16, seqNum uint32)
 	binary.BigEndian.PutUint16(tcp[2:4], dstPort)
 	binary.BigEndian.PutUint32(tcp[4:8], seqNum)
 	// [8:12] ack = 0
-	tcp[12] = 0xA0                                // data offset = 10 (40 bytes total TCP)
-	tcp[13] = 0x02                                // SYN
-	binary.BigEndian.PutUint16(tcp[14:16], 65535) // window
+	tcp[12] = byte((20+len(v.opts))/4) << 4 // data offset
+	tcp[13] = 0x02                          // SYN
+	binary.BigEndian.PutUint16(tcp[14:16], v.win)
 	// [16:18] checksum computed below
 	// [18:20] urgent = 0
+	copy(tcp[20:], v.opts)
 
-	// --- TCP options (20 bytes) ---
-	opts := tcp[20:]
-	// MSS 1460: kind=2 len=4
-	opts[0], opts[1], opts[2], opts[3] = 2, 4, 0x05, 0xB4
-	// SACK permitted: kind=4 len=2
-	opts[4], opts[5] = 4, 2
-	// Timestamp: kind=8 len=10, TSval=0xFFFFFFFF, TSecr=0
-	opts[6], opts[7] = 8, 10
-	binary.BigEndian.PutUint32(opts[8:12], 0xFFFFFFFF)
-	// opts[12:16] = 0 (TSecr)
-	// NOP
-	opts[16] = 1
-	// Window Scale: kind=3 len=3 value=7
-	opts[17], opts[18], opts[19] = 3, 3, 7
-
-	// Checksums
 	binary.BigEndian.PutUint16(pkt[10:12], internetChecksum(pkt[:20]))
-	binary.BigEndian.PutUint16(tcp[16:18], tcpChecksum(srcIP.To4(), dstIP.To4(), tcp[:40]))
+	binary.BigEndian.PutUint16(tcp[16:18], tcpChecksum(srcIP.To4(), dstIP.To4(), tcp))
 
 	return pkt
 }
