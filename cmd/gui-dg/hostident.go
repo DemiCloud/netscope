@@ -3,6 +3,7 @@ package guidg
 import (
 	"errors"
 	"net"
+	"sort"
 	"strings"
 
 	"github.com/DemiCloud/DemiGlass/ui"
@@ -81,4 +82,32 @@ func (w *window) mergeDialog(ip string) {
 		{Label: "Merge", Default: true, Keep: true, Do: submit},
 	}
 	dlg.Open(w.app)
+}
+
+// identityProps lists what the sensor knows about a host's device identity:
+// the shared device ID, other addresses of the same device and why they were
+// linked. It returns nil for a host the sensor has no record of.
+func identityProps(db map[string]scan.HostRecord, ip string) [][2]string {
+	r, ok := db[ip]
+	if !ok || r.ID == "" {
+		return nil
+	}
+	rows := [][2]string{{"Device ID", r.ID}}
+	var others []string
+	for k, o := range db {
+		if k != ip && o.ID == r.ID {
+			others = append(others, k)
+		}
+	}
+	sort.Strings(others)
+	if len(others) > 0 {
+		rows = append(rows, [2]string{"Same device as", strings.Join(others, ", ")})
+	}
+	if len(r.Via) > 0 {
+		rows = append(rows, [2]string{"Linked via", strings.Join(r.Via, ", ")})
+	}
+	if r.Manual {
+		rows = append(rows, [2]string{"Identity", "set by user"})
+	}
+	return rows
 }
