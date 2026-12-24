@@ -78,8 +78,8 @@ Running with **no subcommand** picks the platform default:
 
 | Platform | Default |
 | ---------- | --------- |
-| Windows (terminal / AttachConsole) | `cli` |
-| Windows (double-click, no parent console) | `gui` |
+| Windows (terminal, shared console) | `cli` |
+| Windows (double-click, own console) | `gui` |
 | Linux static build | `cli` (override with `default_mode = "tui"` in config) |
 | Linux GUI build | `cli` (override with `default_mode = "gui"` or `"tui"`) |
 | FreeBSD / BSD | `cli` |

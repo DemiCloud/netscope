@@ -7,8 +7,8 @@ When run with **no subcommand**, the platform default is used unless
 
 | Platform | Default mode | Notes |
 | --- | --- | --- |
-| Windows (terminal) | `cli` | `AttachConsole` succeeds |
-| Windows (double-click) | `gui` | No parent console |
+| Windows (terminal) | `cli` | Console shared with other processes |
+| Windows (double-click) | `gui` | Console is ours alone; it is freed |
 | Linux (static build) | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
 | macOS | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
 | FreeBSD / BSD | `cli` | TUI is the interactive interface; the GUI is untested there |
@@ -27,7 +27,7 @@ cmd/
     main.go           ← InitVendorDB + calls run()
     cli.go            ← runCLI() — all platforms
     tui_notwindows.go ← runTUI() — Linux/BSD only (!windows build tag)
-    dispatch_windows.go  ← subcommand dispatch; AttachConsole heuristic for default
+    dispatch_windows.go  ← subcommand dispatch; console-sharing heuristic for default
     dispatch_other.go       ← subcommand dispatch; CLI default for Linux, macOS and BSD
   gui-dg/             ← package guidg — DemiGlass GUI (all platforms, no CGo)
   gen-ico/            ← go run ./cmd/gen-ico/ → cmd/netscope/icon.ico
