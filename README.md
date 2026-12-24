@@ -103,3 +103,7 @@ open port. Details and the security model: [Remote Sensors](https://github.com/D
 - [Contributing and layout](AGENTS.md), [source layout](docs/dev/layout.md)
 
 Screenshots are generated from made-up demo data with `make screenshots`.
+
+## License
+
+[MIT](LICENSE)
