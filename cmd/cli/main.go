@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -77,13 +78,15 @@ func main() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Scan a host or CIDR range and print what is found.\n\n")
 		fmt.Fprintf(os.Stderr, "Usage: netscope [OPTIONS] <target>\n\n")
-		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24, 10.0.0.5)\n\n")
-		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
 	}
 
 	if err := fs.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, pflag.ErrHelp) {
+			os.Exit(0) // pflag already printed the usage
+		}
 		fmt.Fprintln(os.Stderr, err)
 		fs.Usage()
 		os.Exit(2)
