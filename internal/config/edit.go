@@ -21,6 +21,7 @@ type ScanForm struct {
 	ServiceMinConfidence                                  string
 	ThrottlePreset                                        string
 	PingFirst, BannerGrab, NetBIOS, AllPorts              bool
+	CloseSensorOnExit                                     bool
 }
 
 // NewScanForm returns the form values for c.
@@ -36,6 +37,7 @@ func NewScanForm(c Config) ScanForm {
 		DefaultTarget: s.DefaultTarget, SOCKSProxy: s.SOCKSProxy,
 		ServiceMinConfidence: strconv.Itoa(conf), ThrottlePreset: s.ThrottlePreset,
 		PingFirst: s.PingFirst, BannerGrab: s.BannerGrab, NetBIOS: s.NetBIOS, AllPorts: s.AllPorts,
+		CloseSensorOnExit: c.CloseSensorOnExit,
 	}
 }
 
@@ -77,6 +79,7 @@ func (c Config) Apply(f ScanForm) (Config, error) {
 		}
 		conf = v
 	}
+	c.CloseSensorOnExit = f.CloseSensorOnExit
 	s := c.Scan
 	s.Timeout, s.Concurrency, s.Ports = timeout, concur, ports
 	s.SNMPCommunity = strings.TrimSpace(f.SNMPCommunity)

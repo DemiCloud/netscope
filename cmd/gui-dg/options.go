@@ -33,6 +33,7 @@ type settingsForm struct {
 	timeout, concurrency, ports, snmp, iface ui.Field
 	bcast, target, socks, conf               ui.Field
 	ping, banner, netbios, allPorts          bool
+	closeSensor                              bool
 	preset                                   int
 	err                                      string
 	focused                                  bool
@@ -80,6 +81,8 @@ func (b *settingsForm) Draw(c *ui.Canvas, r ui.Rect) {
 	x += c.Checkbox(x, y, b.netbios, "NetBIOS", func() { b.netbios = !b.netbios }) + c.Px(16)
 	c.Checkbox(x, y, b.allPorts, "All ports", func() { b.allPorts = !b.allPorts })
 	y += pitch
+	c.Checkbox(r.X, y, b.closeSensor, "Close sensor on exit", func() { b.closeSensor = !b.closeSensor })
+	y += pitch
 	c.Text("Config file: "+configPathLabel(), r.X, y, 13, false, th.Muted)
 	y += pitch
 	if b.err != "" {
@@ -97,6 +100,7 @@ func (b *settingsForm) form() config.ScanForm {
 		DefaultTarget: b.target.Text, SOCKSProxy: b.socks.Text, ServiceMinConfidence: b.conf.Text,
 		ThrottlePreset: presetValues[b.preset],
 		PingFirst:      b.ping, BannerGrab: b.banner, NetBIOS: b.netbios, AllPorts: b.allPorts,
+		CloseSensorOnExit: b.closeSensor,
 	}
 }
 
@@ -105,6 +109,7 @@ func (b *settingsForm) load(f config.ScanForm) {
 	b.snmp.Text, b.iface.Text, b.bcast.Text = f.SNMPCommunity, f.Interface, f.BroadcastListen
 	b.target.Text, b.socks.Text, b.conf.Text = f.DefaultTarget, f.SOCKSProxy, f.ServiceMinConfidence
 	b.ping, b.banner, b.netbios, b.allPorts = f.PingFirst, f.BannerGrab, f.NetBIOS, f.AllPorts
+	b.closeSensor = f.CloseSensorOnExit
 	b.preset = presetIndex(f.ThrottlePreset)
 }
 
@@ -135,7 +140,7 @@ func (w *window) applySettings(next config.Config) {
 func (w *window) openSettings() {
 	b := &settingsForm{w: w}
 	b.load(config.NewScanForm(w.cfg))
-	dlg := &ui.Dialog{Title: "Settings", Body: b, BodySize: ui.Size{W: 560, H: 20 + 12*40}}
+	dlg := &ui.Dialog{Title: "Settings", Body: b, BodySize: ui.Size{W: 560, H: 20 + 13*40}}
 	dlg.Right = []ui.DialogButton{
 		{Label: "Cancel", Cancel: true},
 		{Label: "Save", Default: true, Keep: true, Do: func() {

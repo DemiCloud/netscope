@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -68,5 +70,22 @@ func TestWithProtocolHandlers(t *testing.T) {
 	}
 	if c = c.WithProtocolHandlers(nil); c.Scan.ProtocolHandlers != nil {
 		t.Error("empty set should be nil")
+	}
+}
+
+func TestCloseSensorOnExitDefaultAndLegacy(t *testing.T) {
+	if !Default().CloseSensorOnExit {
+		t.Fatal("close_sensor_on_exit should default to on")
+	}
+	dir := t.TempDir()
+	for legacy, want := range map[string]bool{"keep": false, "stop": true, "ask": true, "": true} {
+		p := filepath.Join(dir, "c.toml")
+		if err := os.WriteFile(p, []byte("close_sensor = \""+legacy+"\"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := loadFile(p)
+		if err != nil || c.CloseSensorOnExit != want || c.CloseSensor != "" {
+			t.Errorf("close_sensor=%q: on=%v legacy=%q err=%v, want on=%v", legacy, c.CloseSensorOnExit, c.CloseSensor, err, want)
+		}
 	}
 }

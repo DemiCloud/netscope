@@ -33,10 +33,14 @@ type Config struct {
 	// default: GUI on Windows, CLI elsewhere).
 	DefaultMode string `toml:"default_mode"`
 
-	// CloseSensor is what closing the GUI does to the local sensor daemon:
-	// "keep" leaves it running (the next launch reattaches), "stop" ends it,
-	// "" or "ask" asks each time.
-	CloseSensor string `toml:"close_sensor"`
+	// CloseSensorOnExit stops the local sensor daemon when the GUI closes, as
+	// a traditional desktop application would. When false the daemon keeps
+	// running and the next launch reattaches to it. Default true.
+	CloseSensorOnExit bool `toml:"close_sensor_on_exit"`
+
+	// CloseSensor is the retired keep/stop/ask form of CloseSensorOnExit. It
+	// is read once to carry an old choice over and never written back.
+	CloseSensor string `toml:"close_sensor,omitempty"`
 
 	// Sensors are the saved remote sensors shown in the GUI sensor picker.
 	// They hold no secrets: SSH authentication is left to the system ssh client
@@ -136,6 +140,7 @@ type ScanConfig struct {
 // and as a baseline before merging a loaded file.
 func Default() Config {
 	return Config{
+		CloseSensorOnExit: true,
 		Scan: ScanConfig{
 			Timeout:     "1s",
 			Concurrency: 256,
@@ -230,6 +235,13 @@ func loadFile(path string) (Config, error) {
 	}
 	cfg := Default()
 	err := demibase.LoadTOML(path, &cfg)
+	switch cfg.CloseSensor {
+	case "keep":
+		cfg.CloseSensorOnExit = false
+	case "stop":
+		cfg.CloseSensorOnExit = true
+	}
+	cfg.CloseSensor = ""
 	return cfg, err
 }
 
