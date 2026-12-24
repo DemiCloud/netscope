@@ -1,8 +1,10 @@
 package guidg
 
 import (
+	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
 
@@ -66,8 +68,13 @@ func TestSensorCardAndTiles(t *testing.T) {
 		}
 	}
 	w.hosts = []scan.Result{{Alive: true}, {Alive: false}}
+	w.reg = newRegistry()
+	now := time.Now()
+	w.reg.setResult(scan.Result{IP: net.ParseIP("192.0.2.1"), Alive: true}, now)
+	w.reg.setResult(scan.Result{IP: net.ParseIP("192.0.2.2")}, now)
+	w.reg.addService("192.0.2.9", scan.ServiceInfo{Source: "ssdp", Name: "box"}, now)
 	tiles := w.dashTiles()
-	if tiles[0].value != "2" || tiles[0].delta != "1 responding" {
+	if tiles[0].value != "2" || tiles[0].delta != "1 responding to scan" {
 		t.Errorf("hosts tile = %+v", tiles[0])
 	}
 }

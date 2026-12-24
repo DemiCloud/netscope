@@ -77,6 +77,7 @@ func (w *window) dashTiles() []dashTile {
 			alive++
 		}
 	}
+	known := w.reg.knownHosts()
 	n := func(g *grid) string {
 		if g == nil {
 			return "0"
@@ -88,7 +89,7 @@ func (w *window) dashTiles() []dashTile {
 		events = len(w.tl.events)
 	}
 	return []dashTile{
-		{"\u2302", "Hosts Discovered", fmt.Sprint(len(w.hosts)), fmt.Sprintf("%d responding", alive), "hosts"},
+		{"\u2302", "Hosts Discovered", fmt.Sprint(known), fmt.Sprintf("%d responding to scan", alive), "hosts"},
 		{"\u25B2", "Open Issues", n(w.issues), "", "issues"},
 		{"\u2666", "Changes Detected", n(w.changesG), "", "changes"},
 		{"\u2261", "Events Recorded", fmt.Sprint(events), "", "timeline"},
