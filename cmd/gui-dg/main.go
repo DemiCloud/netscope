@@ -696,21 +696,35 @@ func (w *window) startScan() {
 
 // --- menus ---
 
+// canElevate reports whether the local sensor runs without admin/root rights.
+func (w *window) canElevate() bool {
+	return w.local != nil && w.svc == w.local && !w.local.Elevated()
+}
+
+// fileItems is the File menu; Elevate Sensor appears only while it can apply.
+func (w *window) fileItems() []ui.MenuItem {
+	items := []ui.MenuItem{
+		{Label: "Export Current Scan as JSON...", Do: func() { w.exportScan("json") }},
+		{Label: "Export Current Scan as CSV...", Do: func() { w.exportScan("csv") }},
+		{Label: "Export All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
+		{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
+		{Separator: true},
+	}
+	if w.canElevate() {
+		items = append(items, ui.MenuItem{Label: "Elevate Sensor...", Do: w.elevateSensor}, ui.MenuItem{Separator: true})
+	}
+	return append(items, ui.MenuItem{Label: "Quit", Do: w.quit})
+}
+
 func (w *window) menus() []ui.Menu {
 	return []ui.Menu{
-		{Label: "File", Items: []ui.MenuItem{
-			{Label: "Export Current Scan as JSON...", Do: func() { w.exportScan("json") }},
-			{Label: "Export Current Scan as CSV...", Do: func() { w.exportScan("csv") }},
-			{Label: "Export All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
-			{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
-			{Separator: true},
-			{Label: "Quit", Do: w.quit},
-		}},
+		{Label: "File", Items: w.fileItems()},
 		{Label: "Edit", Items: []ui.MenuItem{
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
 		}},
 		{Label: "Scan", Items: []ui.MenuItem{
 			{Label: "Profile", Sub: w.profileMenu()},
+			{Label: "Proxy Mode", CheckedFn: func() bool { return w.proxyOn }, Do: w.toggleProxy},
 		}},
 		{Label: "Tools", Items: w.toolsMenu()},
 		{Label: "Options", Items: []ui.MenuItem{
@@ -1016,7 +1030,9 @@ func (w *window) elevateSensor() {
 	if err := w.local.Elevate(); err != nil {
 		w.status = "elevation failed: " + err.Error()
 		w.app.Toast("Elevation failed: " + err.Error())
+		return
 	}
+	w.menu.Menus = w.menus() // drop "Elevate Sensor..." once elevated
 }
 
 // sensorText is the status-bar sensor state.
@@ -1053,19 +1069,11 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	if w.findOpen {
 		findH = c.Px(36)
 	}
-	rows := ui.Down(r, 0, ui.Fixed(c.Rows(36, 1)), ui.Fixed(c.Px(40)), ui.Fixed(findH), ui.Flex(1), ui.Fixed(h))
+	rows := ui.Down(r, 0, ui.Fixed(c.Rows(36, 1)), ui.Fixed(findH), ui.Flex(1), ui.Fixed(h))
 	w.title.Draw(c, rows[0])
 
-	bar := rows[1]
-	by := bar.Y + c.Px(6)
-	x := bar.X + c.Px(8)
-	if w.svc == w.local && !w.local.Elevated() {
-		x += c.Button("Elevate Sensor", x, by, 0, w.elevateSensor) + c.Px(16)
-	}
-	c.Checkbox(x, by, w.proxyOn, "Proxy Mode", w.toggleProxy)
-
 	if w.findOpen {
-		fr := rows[2]
+		fr := rows[1]
 		if w.focusFnd {
 			c.Focus(&w.find)
 			w.focusFnd = false
@@ -1074,7 +1082,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 		c.Button("Close", fr.X+c.Px(376), fr.Y+c.Px(4), 0, w.closeFind)
 	}
 
-	w.tabs.Draw(c, rows[3])
+	w.tabs.Draw(c, rows[2])
 
 	w.bar.Sections = []ui.StatusSection{
 		{Runs: w.listener.runs(), Width: fitWidth(c, "Not listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP \u00b7 LLDP/CDP \u00b7 NDP")},
@@ -1083,7 +1091,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},
 		{Text: w.version, Width: fitWidth(c, w.version), Align: ui.AlignCenter},
 	}
-	w.bar.Draw(c, rows[4])
+	w.bar.Draw(c, rows[3])
 }
 
 func (w *window) Event(e ui.Event) bool {

@@ -20,6 +20,8 @@ type dashLine struct {
 type dashCard struct {
 	icon, title string
 	lines       []dashLine
+	action      string // label of a button under the lines; "" is none
+	do          func()
 }
 
 // dashTile is one clickable figure at the top of the Status tab.
@@ -120,6 +122,9 @@ func (w *window) sensorCard() dashCard {
 		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Elevated"})
 	} else {
 		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Standard (limited capture)", off: true})
+	}
+	if w.canElevate() {
+		c.action, c.do = "Elevate Sensor", w.elevateSensor
 	}
 	mode := "Subprocess"
 	if w.svc.IsDaemon() {
@@ -232,7 +237,11 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 	labelW := c.Px(86)
 	for i, k := range cards {
 		kc := ui.Card{Icon: k.icon, Title: k.title}
-		h := min(kc.Height(c, int32(len(k.lines))*lh), max(r.Y+r.H-top, 0))
+		btnH := int32(0)
+		if k.action != "" {
+			btnH = c.Px(40)
+		}
+		h := min(kc.Height(c, int32(len(k.lines))*lh+btnH), max(r.Y+r.H-top, 0))
 		in := kc.Draw(c, ui.Rect{X: r.X + int32(i)*(cw+gap), Y: top, W: cw, H: h})
 		y := in.Y
 		for _, l := range k.lines {
@@ -246,6 +255,9 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 			}
 			c.Text(c.Ellipsize(l.value, max(in.W-labelW, 0), 13, false), in.X+labelW, y, 13, false, col)
 			y += lh
+		}
+		if k.action != "" {
+			c.Button(k.action, in.X, y+c.Px(8), 0, k.do)
 		}
 	}
 }
