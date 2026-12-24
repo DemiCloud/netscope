@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 
 	guidg "github.com/demicloud/netscope/cmd/gui-dg"
@@ -74,6 +75,28 @@ func run() {
 		return
 	}
 
-	// Platform default for Linux static / BSD: CLI.
+	// Bare `netscope` in a graphical session opens the GUI; a target or flags,
+	// no display, or an SSH login keep the CLI.
+	if len(os.Args) == 1 && graphicalSession() {
+		guidg.Run(version, "")
+		return
+	}
 	runCLI()
+}
+
+// modes lists the front-end subcommands for the usage text.
+const modes = "cli|gui|tui"
+
+// graphicalSession reports whether a desktop is available to open a window on.
+func graphicalSession() bool {
+	if os.Getenv("SSH_CONNECTION") != "" {
+		return false
+	}
+	switch runtime.GOOS {
+	case "darwin":
+		return true
+	case "linux":
+		return os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+	}
+	return false
 }

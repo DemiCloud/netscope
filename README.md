@@ -71,8 +71,32 @@ netscope cli --socks 127.0.0.1:1080 10.0.0.0/8
 netscope cli    [target] [flags]   # Plain-text output — all platforms
 netscope tui    [target] [flags]   # Bubbletea TUI — Linux/BSD only
 netscope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
+netscope sensor serve|attach|pair|clients|fingerprint   # Sensor daemon (see Sensors below)
 netscope service <addr> <token>    # Internal: sensor service subprocess (spawned by GUI)
 ```
+
+With a target or flags and no subcommand, `netscope` runs the CLI. Bare `netscope` opens the GUI
+in a graphical session (Windows, Linux, macOS) and prints usage otherwise (SSH, no display).
+
+## Sensors
+
+A **sensor** does all the network work; the GUI only displays. The GUI starts one on your own
+machine. To scan another LAN from your desktop, run a sensor there (a server, a firewall) and add it in the GUI.
+
+```text
+netscope sensor serve                      # on the remote host: start the daemon
+netscope sensor pair --host 192.0.2.10     # prints a one-time netscope://… string (valid 10 minutes)
+netscope sensor fingerprint                # prints the sensor's fingerprint to compare
+netscope sensor clients [revoke NAME|PIN]  # list or revoke paired GUIs
+```
+
+- **Mutual TLS:** set `listen = "192.0.2.10:8443"` in the sensor's `config.toml`, run `sensor pair`,
+  then in the GUI choose Tools > Sensor > add and paste the string. Leave the fingerprint empty to be asked to confirm it.
+- **SSH:** add a sensor with an `ssh` destination; the GUI runs `ssh host netscope sensor attach`, so no port is opened.
+- **Windows service:** `netscope sensor install` (as Administrator). Linux and BSD unit files are in `packaging/`.
+- The sensor can keep a host and change-event database (`--database`, off by default).
+
+Details, config keys and the safety model: [Remote Sensors](https://github.com/DemiCloud/netscope/wiki/Remote-Sensors).
 
 Running with **no subcommand** picks the platform default:
 
@@ -80,8 +104,7 @@ Running with **no subcommand** picks the platform default:
 | ---------- | --------- |
 | Windows (terminal, shared console) | `cli` |
 | Windows (double-click, own console) | `gui` |
-| Linux static build | `cli` (override with `default_mode = "tui"` in config) |
-| Linux GUI build | `cli` (override with `default_mode = "gui"` or `"tui"`) |
+| Linux, macOS | `gui` when bare `netscope` runs in a graphical session; otherwise `cli` (override with `default_mode = "gui"`, `"tui"` or `"cli"`) |
 | FreeBSD / BSD | `cli` |
 
 ---

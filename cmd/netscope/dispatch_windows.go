@@ -62,6 +62,9 @@ func dropConsole() {
 	}
 }
 
+// modes lists the front-end subcommands for the usage text.
+const modes = "cli|gui"
+
 func run() {
 	// ── service subcommand ──────────────────────────────────────────────────
 	// Spawned internally by the GUI: netscope service <addr> <fingerprint>

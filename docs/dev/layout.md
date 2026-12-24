@@ -9,8 +9,7 @@ When run with **no subcommand**, the platform default is used unless
 | --- | --- | --- |
 | Windows (terminal) | `cli` | Console shared with other processes |
 | Windows (double-click) | `gui` | Console is ours alone; it is freed |
-| Linux (static build) | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
-| macOS | `cli` | Override via `default_mode = "gui"` or `"tui"` in config |
+| Linux, macOS | `gui` | Only for bare `netscope` with a display (`DISPLAY`/`WAYLAND_DISPLAY`) and no `SSH_CONNECTION`; a target or flags give `cli`; override via `default_mode` |
 | FreeBSD / BSD | `cli` | TUI is the interactive interface; the GUI is untested there |
 
 The old `cmd/cli/` and `cmd/tui/` entry points still exist and are buildable

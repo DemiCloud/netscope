@@ -71,8 +71,9 @@ func runCLI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: netscope [OPTIONS] <target>\n\n")
-		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24, 10.0.0.5)\n\n")
+		fmt.Fprintf(os.Stderr, "Network inspection and reconnaissance for LAN environments.\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope [%s] [OPTIONS] [target]\n", modes)
+		fmt.Fprintf(os.Stderr, "       netscope sensor serve|attach|pair|clients|fingerprint\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
 	}
