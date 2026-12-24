@@ -78,13 +78,14 @@ func copyOf(r *HostRecord) HostRecord {
 	return c
 }
 
-func recordsOf(m map[string]*HostRecord) []HostRecord {
-	out := make([]HostRecord, 0, len(m))
+// recordsOf returns the entities of the devices holding the changed records
+// and of the extra device IDs (devices that lost an address).
+func (t *hostTable) recordsOf(m map[string]*HostRecord, ids ...string) []HostRecord {
+	recs := make([]*HostRecord, 0, len(m))
 	for _, r := range m {
-		out = append(out, copyOf(r))
+		recs = append(recs, r)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].IP < out[j].IP })
-	return out
+	return t.entitiesLocked(recs, ids...)
 }
 
 // merge joins the devices holding ipA and ipB into one, by hand. It returns
@@ -119,7 +120,7 @@ func (t *hostTable) merge(ipA, ipB string) ([]HostRecord, error) {
 		changed[r.IP] = r
 	}
 	t.rebuildIndex()
-	return recordsOf(changed), nil
+	return t.recordsOf(changed, keep, drop), nil
 }
 
 // move puts the address ip on the device holding toIP, or on a new device
@@ -158,7 +159,7 @@ func (t *hostTable) move(ip, toIP string) ([]HostRecord, error) {
 	r.ID, r.MaybeSame = newID, ""
 	r.Manual, r.Via = true, []string{viaManual}
 	t.rebuildIndex()
-	return recordsOf(map[string]*HostRecord{ip: r}), nil
+	return t.recordsOf(map[string]*HostRecord{ip: r}, old), nil
 }
 
 // clearOverride hands ip back to the matcher: it forgets the manual
@@ -171,6 +172,7 @@ func (t *hostTable) clearOverride(ip string) ([]HostRecord, error) {
 		return nil, errUnknownHost
 	}
 	changed := map[string]*HostRecord{ip: r}
+	oldID := r.ID
 	for ip2, o := range t.hosts {
 		if len(o.Apart) > 0 && containsStr(o.Apart, ip) {
 			o.Apart = removeStr(o.Apart, ip)
@@ -180,7 +182,7 @@ func (t *hostTable) clearOverride(ip string) ([]HostRecord, error) {
 	r.Manual, r.Apart, r.Via, r.ID, r.MaybeSame = false, nil, nil, "", ""
 	t.rebuildIndex()
 	t.bindIdents(r, nil)
-	return recordsOf(changed), nil
+	return t.recordsOf(changed, oldID), nil
 }
 
 func removeStr(s []string, v string) []string {

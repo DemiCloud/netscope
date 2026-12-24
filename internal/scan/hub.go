@@ -251,6 +251,11 @@ func (h *Hub) retain(m ServiceMsg) {
 	case m.WorkerStatus != nil:
 		h.keep("ws:"+m.WorkerStatus.Name, m)
 	case m.HostRec != nil:
+		for _, a := range m.HostRec.Addrs { // the entity replaces its other addresses
+			if a != m.HostRec.IP {
+				h.forget("h:" + a)
+			}
+		}
 		h.keep("h:"+m.HostRec.IP, m)
 	case m.SvcUpdate != nil:
 		h.keep("s:"+m.SvcUpdate.ID, m)

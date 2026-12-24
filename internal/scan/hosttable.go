@@ -31,6 +31,9 @@ type HostRecord struct {
 	OS           OSHint `json:"os,omitempty"`
 	OSConfidence uint8  `json:"os_confidence,omitempty"`
 	// What the entity is and offers, from every source that spoke about it.
+	// Addrs and MACs list every address and MAC of the device; IP is the lowest address.
+	Addrs         []string       `json:"addrs,omitempty"`
+	MACs          []string       `json:"macs,omitempty"`
 	Class         string         `json:"class,omitempty"`
 	ClassInferred bool           `json:"class_inferred,omitempty"`
 	Gateway       bool           `json:"gateway,omitempty"`
@@ -168,7 +171,7 @@ func (t *hostTable) observe(m *ServiceMsg, now time.Time) []HostRecord {
 // reports whether the scan that produced m probed a port (nil = all ports);
 // a port that was not probed cannot be reported closed.
 func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool) ([]HostRecord, []HostEvent) {
-	var out []HostRecord
+	var changedRecs []*HostRecord
 	var evs []HostEvent
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -267,22 +270,13 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		}
 		if changed {
 			r.LastSeen = now
-			c := *r
-			c.Sources = append([]string(nil), r.Sources...)
-			c.Ports = append([]int(nil), r.Ports...)
-			if r.Banners != nil {
-				c.Banners = make(map[int]string, len(r.Banners))
-				for p, b := range r.Banners {
-					c.Banners[p] = b
-				}
-			}
-			out = append(out, c)
+			changedRecs = append(changedRecs, r)
 		}
 	}
 	if res := m.Result; res != nil && res.Alive && !res.Partial && unicastHost(res.IP.String()) {
 		evs = append(evs, t.diffPorts(res, now, cover)...)
 	}
-	return out, evs
+	return t.entitiesLocked(changedRecs), evs
 }
 
 // knownElsewhere reports whether mac is already known at another address of
@@ -410,12 +404,11 @@ func (t *hostTable) probed(ip string, alive bool, now time.Time) []HostEvent {
 func (t *hostTable) snapshot() []HostRecord {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	out := make([]HostRecord, 0, len(t.hosts))
+	all := make([]*HostRecord, 0, len(t.hosts))
 	for _, r := range t.hosts {
-		out = append(out, copyOf(r))
+		all = append(all, r)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].IP < out[j].IP })
-	return out
+	return t.entitiesLocked(all)
 }
 
 // export captures the table for persistence.

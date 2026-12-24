@@ -54,45 +54,21 @@ func (w *window) hostRow(ip string) []string {
 	if e := w.reg.hosts[ips[0]]; e != nil && e.HasResult {
 		res = e.Result
 	}
-	osName, conf := r.OS, r.OSConfidence
-	var macs, srcs, others []string
-	alive := r.Alive || res.Alive
-	for i, a := range ips {
-		rec := w.reg.db[a]
-		if i > 0 {
-			others = append(others, a)
-			r.Hostname = cmpOr(r.Hostname, rec.Hostname)
-			r.Vendor = cmpOr(r.Vendor, rec.Vendor)
-			if rec.FirstSeen.Before(r.FirstSeen) {
-				r.FirstSeen = rec.FirstSeen
-			}
-			if rec.LastSeen.After(r.LastSeen) {
-				r.LastSeen = rec.LastSeen
-			}
-			alive = alive || rec.Alive
-			if rec.OS != "" && rec.OSConfidence > conf {
-				osName, conf = rec.OS, rec.OSConfidence
-			}
-		}
-		if rec.MAC != "" && !slices.Contains(macs, rec.MAC) {
-			macs = append(macs, rec.MAC)
-		}
-		for _, s := range rec.Sources {
-			if !slices.Contains(srcs, s) {
-				srcs = append(srcs, s)
-			}
-		}
-	}
-	if res.OS != "" && res.OSConfidence >= conf {
+	osName := r.OS
+	if res.OS != "" && res.OSConfidence >= r.OSConfidence {
 		osName = res.OS
 	}
 	yes := ""
-	if alive {
+	if r.Alive || res.Alive {
 		yes = "yes"
+	}
+	macs := r.MACs
+	if len(macs) == 0 && r.MAC != "" {
+		macs = []string{r.MAC}
 	}
 	const f = "Jan 2 15:04"
 	return []string{ips[0], r.Hostname, strings.Join(macs, ", "), r.Vendor, string(osName), deviceLabel(w.reg.allDevice(ips[0])),
-		strings.Join(srcs, ", "), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(others, ", ")}
+		strings.Join(r.Sources, ", "), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(ips[1:], ", ")}
 }
 
 func cmpOr(a, b string) string {

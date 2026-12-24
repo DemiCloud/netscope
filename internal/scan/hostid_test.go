@@ -169,14 +169,21 @@ func twoHosts(t *testing.T) (*hostTable, time.Time) {
 func TestHostManualMergeAndMove(t *testing.T) {
 	h, _ := twoHosts(t)
 	recs, err := h.merge("192.0.2.1", "192.0.2.2")
-	if err != nil || len(recs) != 2 {
+	if err != nil || len(recs) != 1 {
 		t.Fatalf("merge = %d records, %v", len(recs), err)
+	}
+	if r := recs[0]; r.IP != "192.0.2.1" || len(r.Addrs) != 2 || len(r.MACs) != 2 {
+		t.Errorf("merged entity = %+v", r)
 	}
 	if idOf(h, "192.0.2.1") != idOf(h, "192.0.2.2") || !h.hosts["192.0.2.1"].Manual {
 		t.Error("manual merge did not join the devices")
 	}
-	if _, err := h.move("192.0.2.2", ""); err != nil {
+	moved, err := h.move("192.0.2.2", "")
+	if err != nil {
 		t.Fatal(err)
+	}
+	if len(moved) != 2 || len(moved[0].Addrs) != 1 || len(moved[1].Addrs) != 1 {
+		t.Errorf("move should re-emit both devices, got %+v", moved)
 	}
 	if idOf(h, "192.0.2.1") == idOf(h, "192.0.2.2") {
 		t.Error("move to a new device left the address on the old one")
@@ -273,5 +280,20 @@ func TestHostEditEvent(t *testing.T) {
 	}
 	if _, ok = hostEditEvent(ServiceCmd{Cmd: "host-clear-override", HostIP: "192.0.2.1"}, recs, time.Now()); ok {
 		t.Error("clearing an override logged an event")
+	}
+}
+
+func TestHostEntityMergesAddressesOfOneDevice(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	m := arpMsg("192.0.2.9", "00:00:5e:00:53:01")
+	h.observe(&m, now)
+	m = arpMsg("192.0.2.5", "00:00:5e:00:53:01") // same MAC: same device
+	recs := h.observe(&m, now.Add(time.Second))
+	if len(recs) != 1 || recs[0].IP != "192.0.2.5" || len(recs[0].Addrs) != 2 || recs[0].Addrs[1] != "192.0.2.9" {
+		t.Fatalf("entity = %+v", recs)
+	}
+	if snap := h.snapshot(); len(snap) != 1 || len(snap[0].MACs) != 1 {
+		t.Errorf("snapshot = %+v, want one entity", snap)
 	}
 }

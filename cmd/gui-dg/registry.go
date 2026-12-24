@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -49,6 +50,11 @@ func (g *registry) reset() { *g = *newRegistry() }
 func (g *registry) setRecord(r scan.HostRecord, now time.Time) {
 	if g.db == nil {
 		g.db = map[string]scan.HostRecord{}
+	}
+	for _, a := range r.Addrs { // the entity stands for its other addresses
+		if a != r.IP {
+			delete(g.db, a)
+		}
 	}
 	g.db[r.IP] = r
 	g.ensure(r.IP, now)
@@ -190,22 +196,18 @@ func (g *registry) ips() []string {
 	return out
 }
 
-// deviceIPs lists the addresses of the device ip belongs to, lowest first.
-// Addresses the sensor has linked share a record ID; the first one is the
-// device's primary address, the one that stands for it in lists and maps.
+// deviceIPs lists the addresses of the device ip belongs to, as the sensor
+// reported them, lowest first. The first is the device's primary address.
 func (g *registry) deviceIPs(ip string) []string {
-	id := g.db[ip].ID
-	if id == "" {
-		return []string{ip}
+	if r, ok := g.db[ip]; ok && len(r.Addrs) > 0 {
+		return r.Addrs
 	}
-	var out []string
-	for a, r := range g.db {
-		if r.ID == id {
-			out = append(out, a)
+	for _, r := range g.db {
+		if slices.Contains(r.Addrs, ip) {
+			return r.Addrs
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return ipLess(out[i], out[j]) })
-	return out
+	return []string{ip}
 }
 
 // allHosts is every device the sensor knows as one scan.Result each, whether
@@ -219,41 +221,31 @@ func (g *registry) allHosts() []scan.Result {
 	ips := g.ips()
 	out := make([]scan.Result, 0, len(ips))
 	for _, ip := range ips {
-		if _, ok := g.db[ip]; ok && g.deviceIPs(ip)[0] != ip {
-			continue
-		}
 		var r scan.Result
 		if e := g.hosts[ip]; e != nil && e.HasResult {
 			r = e.merged()
 		} else {
 			r.IP = net.ParseIP(ip)
 		}
-		if _, ok := g.db[ip]; ok {
+		if rec, ok := g.db[ip]; ok {
 			r.Alive = true
-			for _, a := range g.deviceIPs(ip) {
-				rec := g.db[a]
-				if r.MAC == nil && rec.MAC != "" {
-					r.MAC, _ = net.ParseMAC(rec.MAC)
+			if r.MAC == nil && rec.MAC != "" {
+				r.MAC, _ = net.ParseMAC(rec.MAC)
+			}
+			r.Vendor = cmpOr(r.Vendor, rec.Vendor)
+			r.Hostname = cmpOr(r.Hostname, rec.Hostname)
+			if r.OS == "" || rec.OSConfidence > r.OSConfidence {
+				r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
+			}
+			if r.Device.Class.Value == "" && rec.Class != "" {
+				r.Device.Class = scan.IdentField{Value: rec.Class, Provenance: scan.Confirmed}
+				if rec.ClassInferred {
+					r.Device.Class.Provenance = scan.Inferred
 				}
-				if r.Vendor == "" {
-					r.Vendor = rec.Vendor
-				}
-				if r.Hostname == "" {
-					r.Hostname = rec.Hostname
-				}
-				if r.OS == "" || rec.OSConfidence > r.OSConfidence {
-					r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
-				}
-				if r.Device.Class.Value == "" && rec.Class != "" {
-					r.Device.Class = scan.IdentField{Value: rec.Class, Provenance: scan.Confirmed}
-					if rec.ClassInferred {
-						r.Device.Class.Provenance = scan.Inferred
-					}
-				}
-				r.IsGateway = r.IsGateway || rec.Gateway
-				if len(r.OpenPorts) == 0 {
-					r.OpenPorts = rec.Ports
-				}
+			}
+			r.IsGateway = r.IsGateway || rec.Gateway
+			if len(r.OpenPorts) == 0 {
+				r.OpenPorts = rec.Ports
 			}
 		}
 		if r.IP != nil {
@@ -869,14 +861,12 @@ func (g *registry) allDevice(ip string) scan.DeviceIdentity {
 	if e := g.hosts[ip]; e != nil && e.HasResult && e.Result.Device.Class.Value != "" {
 		return e.Result.Device
 	}
-	for _, a := range g.deviceIPs(ip) {
-		if c := g.db[a].Class; c != "" {
-			p := scan.Confirmed
-			if g.db[a].ClassInferred {
-				p = scan.Inferred
-			}
-			return scan.DeviceIdentity{Class: scan.IdentField{Value: c, Provenance: p}}
+	if rec := g.db[ip]; rec.Class != "" {
+		p := scan.Confirmed
+		if rec.ClassInferred {
+			p = scan.Inferred
 		}
+		return scan.DeviceIdentity{Class: scan.IdentField{Value: rec.Class, Provenance: p}}
 	}
 	return scan.DeviceIdentity{}
 }
