@@ -47,3 +47,12 @@ func TestHostOSScanReplacesPassive(t *testing.T) {
 		t.Errorf("os = %q", os)
 	}
 }
+
+func TestHostOSFromBroadcastService(t *testing.T) {
+	var h hostTable
+	h.observe(ptr(ServiceMsg{BcastIP: "192.0.2.60",
+		BcastSvc: &ServiceInfo{Source: "mdns", Name: "files", Type: "_afpovertcp._tcp"}}), time.Now())
+	if os, conf := osOf(&h, "192.0.2.60"); os != OSMacOS || conf < minScore {
+		t.Errorf("os = %q conf %d", os, conf)
+	}
+}

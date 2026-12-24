@@ -60,9 +60,9 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 
 // passiveOSGuess guesses from evidence any host gives without being scanned:
 // its MAC vendor and the DHCP vendor class it sent.
-func passiveOSGuess(vendor, dhcpVendorClass string) (OSHint, uint8) {
+func passiveOSGuess(vendor, dhcpVendorClass string, svcs []ServiceInfo) (OSHint, uint8) {
 	return guessOSWith(func(vote func(OSHint, int)) { dhcpVotes(dhcpVendorClass, vote) },
-		0, BannerInfo{}, nil, nil, vendor, SYNProbeInfo{})
+		0, BannerInfo{}, svcs, nil, vendor, SYNProbeInfo{})
 }
 
 // dhcpVotes turns a DHCP option 60 string into OS votes.

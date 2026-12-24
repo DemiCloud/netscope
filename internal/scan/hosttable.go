@@ -112,6 +112,7 @@ func factsOf(m *ServiceMsg) []hostFact {
 	}
 	if s := m.BcastSvc; s != nil {
 		hf := hostFact{ip: m.BcastIP, source: s.Source}
+		hf.os, hf.osConf = passiveOSGuess("", "", []ServiceInfo{*s})
 		if v := m.WSDView; v != nil && v.EndpointUUID != "" && v.EndpointUUID != "—" {
 			hf.uuid = v.EndpointUUID
 		}
@@ -124,7 +125,7 @@ func factsOf(m *ServiceMsg) []hostFact {
 		for _, ip := range []string{d.ClientIP, d.OfferedIP} {
 			hf := hostFact{ip: ip, source: "dhcp", mac: d.ClientMAC, hostname: d.Hostname}
 			if d.VendorClass != "" {
-				hf.os, hf.osConf = passiveOSGuess("", d.VendorClass)
+				hf.os, hf.osConf = passiveOSGuess("", d.VendorClass, nil)
 			}
 			f = append(f, hf)
 		}
@@ -202,7 +203,7 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		set(&r.Vendor, f.vendor)
 		set(&r.Hostname, f.hostname)
 		if f.os == OSUnknown && f.vendor != "" && r.OS == OSUnknown {
-			f.os, f.osConf = passiveOSGuess(f.vendor, "")
+			f.os, f.osConf = passiveOSGuess(f.vendor, "", nil)
 		}
 		// A scan's guess uses the most evidence, so it replaces; others only improve.
 		if f.os != OSUnknown && (f.source == "scan" || f.osConf > r.OSConfidence) && (r.OS != f.os || r.OSConfidence != f.osConf) {
