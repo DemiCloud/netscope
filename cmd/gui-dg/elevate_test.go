@@ -22,11 +22,8 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 	}
 	s.elevated = true
 	for _, it := range w.fileItems() {
-		if it.Label == "Elevate Sensor" {
-			t.Error("Elevate still offered while elevated")
-		}
-		if it.Label == "Sensor Elevated" && !(it.Disabled && it.Dot.A > 0) {
-			t.Error("elevated item should be grayed with a status light")
+		if it.Label == "Elevate Sensor" && !(it.Checked && it.Disabled && it.Dot.A > 0) {
+			t.Error("elevated item should be a grayed, green check")
 		}
 	}
 	if w.sensorCard().action != "" {

@@ -713,9 +713,10 @@ func (w *window) fileItems() []ui.MenuItem {
 		{Separator: true},
 	}
 	if w.local != nil && w.svc == w.local {
-		it := ui.MenuItem{Label: "Elevate Sensor", Do: w.elevateSensor}
-		if w.local.Elevated() { // cannot be undone: a green light and a grayed item say it is done
-			it = ui.MenuItem{Label: "Sensor Elevated", Disabled: true, Dot: ui.RGBA{R: 0x3c, G: 0xc8, B: 0x5a, A: 0xff}}
+		done := w.local.Elevated() // cannot be undone: a green check and a grayed item say it is done
+		it := ui.MenuItem{Label: "Elevate Sensor", Checked: done, Disabled: done, Do: w.elevateSensor}
+		if done {
+			it.Dot = ui.RGBA{R: 0x3c, G: 0xc8, B: 0x5a, A: 0xff}
 		}
 		items = append(items, it, ui.MenuItem{Separator: true})
 	}
