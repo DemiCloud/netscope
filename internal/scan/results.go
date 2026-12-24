@@ -168,8 +168,9 @@ type Result struct {
 	Banner       BannerInfo    // per-port service banners (derived from PortServices)
 	PortServices []PortService // per-port service identification (populated when BannerGrab is on)
 	SNMP         *SNMPInfo
-	SYNProbe     SYNProbeInfo  // TCP stack fingerprint from SYN-ACK (elevation-gated)
-	Services     []ServiceInfo // mDNS, SSDP discoveries
+	SYNProbe     SYNProbeInfo   // TCP stack fingerprint from SYN-ACK (elevation-gated)
+	Services     []ServiceInfo  // mDNS, SSDP discoveries
+	Device       DeviceIdentity // what the host is, each field marked confirmed or inferred
 }
 
 // Final reports whether r is the last result Scan emits for its host. A live

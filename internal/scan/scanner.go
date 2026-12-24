@@ -476,6 +476,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 			broadcastMu.Unlock()
 
 			r.OS, r.OSConfidence = guessOS(r.TTL, r.Banner, r.Services, r.SNMP, r.Vendor, r.SYNProbe)
+			r.Device = identify(r)
 			select {
 			case out <- r:
 			case <-ctx.Done():
