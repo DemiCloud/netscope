@@ -163,7 +163,7 @@ func TestRemoveStaleRefusesNonSocket(t *testing.T) {
 }
 
 func TestAuthorizedClients(t *testing.T) {
-	pin := strings.Repeat("ab", 32)
+	pin := strings.Repeat("ab", 16)
 	if !ValidPin(pin) {
 		t.Skip("test pin format no longer valid")
 	}
@@ -172,10 +172,24 @@ func TestAuthorizedClients(t *testing.T) {
 	if !st.IsPaired(pin) {
 		t.Fatal("authorized pin should be accepted without pairing")
 	}
-	if st.IsPaired(strings.Repeat("cd", 32)) {
+	if st.IsPaired(strings.Repeat("cd", 16)) {
 		t.Fatal("unknown pin accepted")
 	}
 	if _, err := st.Revoke("alice"); err == nil || !strings.Contains(err.Error(), "config") {
 		t.Fatalf("revoke of a config client should point at the config, got %v", err)
+	}
+}
+
+func TestPinFormat(t *testing.T) {
+	p := strings.Repeat("ab12", 8)
+	g := FormatPin(p)
+	if g != strings.TrimSpace(strings.Repeat("ab12 ", 8)) {
+		t.Fatalf("FormatPin = %q", g)
+	}
+	if got := NormalizePin(strings.ToUpper(g)); got != p || !ValidPin(got) {
+		t.Fatalf("NormalizePin = %q", got)
+	}
+	if ValidPin(strings.Repeat("ab", 32)) {
+		t.Fatal("64-char pin should no longer be valid")
 	}
 }

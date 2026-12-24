@@ -51,7 +51,7 @@ func TestSensorStatusVia(t *testing.T) {
 }
 
 func TestValidateTLSSensor(t *testing.T) {
-	pin := strings.Repeat("ab", 32)
+	pin := strings.Repeat("ab", 16)
 	ok := config.SensorConfig{Name: "fw", TLS: "192.0.2.1:4000", Pin: pin, Socks: "127.0.0.1:1080"}
 	if err := validateSensor(nil, -1, ok); err != nil {
 		t.Fatal(err)

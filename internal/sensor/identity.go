@@ -14,7 +14,9 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"strings"
 	"time"
+	"unicode"
 
 	demibase "github.com/DemiCloud/DemiBase"
 )
@@ -78,7 +80,12 @@ func Certificate(key *ecdsa.PrivateKey, cn string) (tls.Certificate, error) {
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, nil
 }
 
-// SPKIPin returns the hex SHA-256 of the key's DER SubjectPublicKeyInfo.
+// pinBytes is how much of the SHA-256 a pin keeps: 128 bits, 32 hex
+// characters, short enough to compare and paste by hand.
+const pinBytes = 16
+
+// SPKIPin returns the pin of the key: the first 128 bits of the SHA-256 of its
+// DER SubjectPublicKeyInfo, in hex.
 func SPKIPin(key *ecdsa.PublicKey) (string, error) {
 	spki, err := x509.MarshalPKIXPublicKey(key)
 	if err != nil {
@@ -89,14 +96,38 @@ func SPKIPin(key *ecdsa.PublicKey) (string, error) {
 
 func pinOf(spki []byte) string {
 	sum := sha256.Sum256(spki)
-	return hex.EncodeToString(sum[:])
+	return hex.EncodeToString(sum[:pinBytes])
 }
 
-// ValidPin reports whether s looks like an SPKI pin (64 hex characters).
+// ValidPin reports whether s is a canonical pin (32 lowercase hex characters).
 func ValidPin(s string) bool {
-	if len(s) != 64 {
+	if len(s) != pinBytes*2 || s != strings.ToLower(s) {
 		return false
 	}
 	_, err := hex.DecodeString(s)
 	return err == nil
+}
+
+// NormalizePin lowercases s and drops spaces, dashes and colons, so a pin may
+// be written in groups ("ab12 cd34 ...") and still compare equal.
+func NormalizePin(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '-', ':', '\t', '\n', '\r':
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, s)
+}
+
+// FormatPin groups a pin in fours for display and copying.
+func FormatPin(p string) string {
+	var b strings.Builder
+	for i := 0; i < len(p); i += 4 {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(p[i:min(i+4, len(p))])
+	}
+	return b.String()
 }

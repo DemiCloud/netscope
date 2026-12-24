@@ -243,7 +243,7 @@ func (b *sensorForm) save() bool {
 	}
 	if b.isTLS {
 		s = config.SensorConfig{Name: strings.TrimSpace(b.name.Text), TLS: strings.TrimSpace(b.tls.Text),
-			Pin: strings.ToLower(strings.TrimSpace(b.pin.Text)), Socks: strings.TrimSpace(b.socks.Text)}
+			Pin: sensor.NormalizePin(b.pin.Text), Socks: strings.TrimSpace(b.socks.Text)}
 	}
 	if err := validateSensor(b.w.cfg.Sensors, b.idx, s); err != nil {
 		b.err = err.Error()
@@ -392,7 +392,7 @@ func (w *window) copyClientFingerprint() {
 		if key, err = sensor.LoadOrCreateKey(path); err == nil {
 			var pin string
 			if pin, err = sensor.SPKIPin(&key.PublicKey); err == nil {
-				w.app.SetClipboard(pin)
+				w.app.SetClipboard(sensor.FormatPin(pin))
 				w.app.Toast("Client fingerprint copied")
 				return
 			}

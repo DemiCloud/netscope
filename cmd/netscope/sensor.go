@@ -154,7 +154,7 @@ func runFingerprint(cfgPath string) int {
 		fmt.Fprintln(os.Stderr, "sensor:", err)
 		return 1
 	}
-	fmt.Println(pin)
+	fmt.Println(sensor.FormatPin(pin))
 	return 0
 }
 

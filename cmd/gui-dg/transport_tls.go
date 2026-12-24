@@ -63,7 +63,7 @@ func validateTLSEndpoint(ep sensor.Endpoint) error {
 		return errors.New("TLS address must be host:port")
 	}
 	if !sensor.ValidPin(ep.Pin) {
-		return errors.New("sensor pin must be 64 hex characters (pair the sensor to get it)")
+		return errors.New("sensor pin must be 32 hex characters (pair the sensor to get it)")
 	}
 	if ep.Socks != "" {
 		if h, p, err := net.SplitHostPort(ep.Socks); err != nil || h == "" || p == "" {

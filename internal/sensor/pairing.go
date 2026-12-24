@@ -57,7 +57,7 @@ func ParsePairingURI(s string) (PairingURI, error) {
 	if err != nil || host == "" || port == "" {
 		return PairingURI{}, errors.New("pairing string needs host:port")
 	}
-	p := PairingURI{Addr: u.Host, Pin: u.Query().Get("pin"), Token: u.Query().Get("token")}
+	p := PairingURI{Addr: u.Host, Pin: NormalizePin(u.Query().Get("pin")), Token: u.Query().Get("token")}
 	if !ValidPin(p.Pin) {
 		return PairingURI{}, errors.New("pairing string has a bad pin")
 	}
@@ -123,6 +123,7 @@ func (s *Store) IsPaired(pin string) bool {
 
 // AddClient pairs a client; an existing entry with the same pin is renamed.
 func (s *Store) AddClient(name, pin string) error {
+	pin = NormalizePin(pin)
 	if !ValidPin(pin) {
 		return errors.New("bad pin")
 	}
@@ -156,14 +157,14 @@ func (s *Store) Revoke(sel string) (Client, error) {
 	}
 	var hit []int
 	for i, c := range l {
-		if c.Name == sel || (len(sel) >= 8 && strings.HasPrefix(c.Pin, strings.ToLower(sel))) {
+		if c.Name == sel || (len(sel) >= 8 && strings.HasPrefix(c.Pin, NormalizePin(sel))) {
 			hit = append(hit, i)
 		}
 	}
 	switch len(hit) {
 	case 0:
 		for _, a := range s.Authorized {
-			if a.Name == sel || (len(sel) >= 8 && strings.HasPrefix(a.Pin, strings.ToLower(sel))) {
+			if a.Name == sel || (len(sel) >= 8 && strings.HasPrefix(a.Pin, NormalizePin(sel))) {
 				return Client{}, fmt.Errorf("%q is set in the config (authorized_clients); remove it there", sel)
 			}
 		}

@@ -118,6 +118,8 @@ func LoadConfig(path string) (Config, error) {
 	}
 	seen := map[string]bool{}
 	for i, a := range c.AuthorizedClients {
+		a.Pin = NormalizePin(a.Pin)
+		c.AuthorizedClients[i].Pin = a.Pin
 		if !ValidPin(a.Pin) {
 			return c, fmt.Errorf("config: authorized_clients[%d]: pin is missing or malformed", i)
 		}
@@ -264,7 +266,7 @@ func Serve(ctx context.Context, o ServeOptions) error {
 			return err
 		}
 		pin, _ := SPKIPin(&key.PublicKey)
-		logf("mutual TLS listening on %s (sensor pin %s, state %s)", tln.Addr(), pin, st.Dir)
+		logf("mutual TLS listening on %s (sensor pin %s, state %s)", tln.Addr(), FormatPin(pin), st.Dir)
 		go func() {
 			if err := ServeTLS(ctx, tln, key, st, hub, logf); err != nil {
 				logf("tls listener stopped: %v", err)

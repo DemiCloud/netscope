@@ -227,7 +227,7 @@ func TestTLSFailureRateLimit(t *testing.T) {
 }
 
 func TestPairingURIRoundTrip(t *testing.T) {
-	u := PairingURI{Addr: "192.0.2.1:4000", Pin: strings.Repeat("a1", 32), Token: strings.Repeat("0f", 16)}
+	u := PairingURI{Addr: "192.0.2.1:4000", Pin: strings.Repeat("a1", 16), Token: strings.Repeat("0f", 16)}
 	got, err := ParsePairingURI(u.String())
 	if err != nil || got != u {
 		t.Fatalf("%+v %v", got, err)
@@ -262,7 +262,7 @@ func TestKeyPermissionsAndReload(t *testing.T) {
 
 func TestRevokeSelectors(t *testing.T) {
 	st := &Store{Dir: t.TempDir()}
-	a, b := strings.Repeat("ab", 32), "ab"+strings.Repeat("cd", 31)
+	a, b := strings.Repeat("ab", 16), "ab"+strings.Repeat("cd", 15)
 	_ = st.AddClient("one", a)
 	_ = st.AddClient("two", b)
 	if _, err := st.Revoke("abab"); err == nil {
