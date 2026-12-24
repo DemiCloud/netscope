@@ -119,7 +119,7 @@ func RunProbe(ctx context.Context, ip string, spec ProbeSpec, timeout time.Durat
 		// feed it with any ICMP TTL already known about this host.
 		res.Port = 0 // no single target port
 		synPort := 80
-		syn := probeSYN(ctx, parsed, synPort, timeout)
+		syn := probeStack(ctx, parsed, synPort, timeout)
 		os, conf := guessOS(0, BannerInfo{}, nil, nil, "", syn)
 		if string(os) != "" {
 			res.Result = fmt.Sprintf("%s  (%d%% confidence)", os, conf)

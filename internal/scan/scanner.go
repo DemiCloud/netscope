@@ -703,7 +703,7 @@ func (s *Scanner) deepProbe(ctx context.Context, r Result, dial DialFunc) Result
 			postWg.Add(1)
 			go func() {
 				defer postWg.Done()
-				r.SYNProbe = probeSYN(ctx, r.IP, synPort, s.Config.Timeout)
+				r.SYNProbe = probeStack(ctx, r.IP, synPort, s.Config.Timeout)
 			}()
 			postWg.Wait()
 		} else if s.Config.BannerGrab && len(r.OpenPorts) > 0 {

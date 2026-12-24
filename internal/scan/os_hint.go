@@ -132,20 +132,8 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 		}
 	}
 
-	// ---------- TCP SYN-ACK window + options ----------
-	// Well-known initial window sizes are highly OS-specific.
-	// Linux 3.12+ default: 29200; Windows 10/11: 64240; macOS: 65535+timestamps.
-	if syn.WindowSize > 0 {
-		hasTS := strings.Contains(syn.Options, "TS")
-		switch {
-		case syn.WindowSize == 64240:
-			vote(OSWindows, wSYN)
-		case syn.WindowSize == 29200:
-			vote(OSLinux, wSYN)
-		case syn.WindowSize == 65535 && hasTS:
-			vote(OSMacOS, wSYN)
-		}
-	}
+	// ---------- TCP/IP stack fingerprint (stackfp.go) ----------
+	stackVotes(syn, vote)
 
 	// ---------- HTTP Server header ----------
 	for _, hdr := range []string{banner.HTTP, banner.HTTPS} {

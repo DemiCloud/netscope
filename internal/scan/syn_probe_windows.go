@@ -128,6 +128,7 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 			// Full parse (verifies source IP, SYN+ACK flag, extracts options).
 			// ourSrcPort=0: skip dst-port check (kernel chose it, we don't know it).
 			if info, ok := parseSYNACK(buf[:n], ip4, 0); ok {
+				info.Tier = "capture"
 				select {
 				case resultCh <- info:
 				default:

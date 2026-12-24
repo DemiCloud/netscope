@@ -359,7 +359,7 @@ func (e *hostEntry) observations() []observation {
 		add("OS Guess", emDash, "Inference", label)
 	}
 	if r.SYNProbe.WindowSize > 0 {
-		add("TCP Fingerprint", emDash, "Scan", fmt.Sprintf("window=%d  opts=%s", r.SYNProbe.WindowSize, r.SYNProbe.Options))
+		add("TCP Fingerprint", emDash, "Scan", stackSummary(r.SYNProbe))
 	}
 	if r.SNMP != nil && r.SNMP.SysDescr != "" {
 		add("SNMP", emDash, "SNMP", r.SNMP.SysDescr)
@@ -512,6 +512,13 @@ func fpJSON(r scan.Result) string {
 	type jSYN struct {
 		WindowSize uint16 `json:"window_size"`
 		Options    string `json:"options"`
+		Tier       string `json:"tier,omitempty"`
+		TTL        uint8  `json:"ttl,omitempty"`
+		DF         bool   `json:"df,omitempty"`
+		Samples    uint8  `json:"samples,omitempty"`
+		IPID       string `json:"ip_id,omitempty"`
+		ISN        string `json:"isn,omitempty"`
+		TSHz       uint16 `json:"ts_hz,omitempty"`
 	}
 	type jBanner struct {
 		SSH     string `json:"ssh,omitempty"`
@@ -564,7 +571,8 @@ func fpJSON(r scan.Result) string {
 		out.LatencyMs = &ms
 	}
 	if r.SYNProbe.WindowSize > 0 {
-		out.SYN = &jSYN{r.SYNProbe.WindowSize, r.SYNProbe.Options}
+		sp := r.SYNProbe
+		out.SYN = &jSYN{sp.WindowSize, sp.Options, sp.Tier, sp.TTL, sp.DF, sp.Samples, sp.IPID, sp.ISN, sp.TSHz}
 	}
 	if b := r.Banner; b != (scan.BannerInfo{}) {
 		out.Banner = &jBanner{b.SSH, b.HTTP, b.HTTPS, b.TLSCert, b.FTP, b.SMTP, b.Telnet}
@@ -729,4 +737,33 @@ func (g *registry) refreshV6(mac string, now time.Time) {
 func (e *hostEntry) known() bool {
 	heard := len(e.DHCPEvents)+len(e.Neighbors)+len(e.ExtraServices)+len(e.ProbeResults) > 0
 	return !e.HasResult || e.Result.Alive || heard
+}
+
+// stackSummary is the one-line TCP Fingerprint description.
+func stackSummary(s scan.SYNProbeInfo) string {
+	if s.WindowSize == 0 {
+		return ""
+	}
+	out := fmt.Sprintf("window=%d", s.WindowSize)
+	if s.Options != "" {
+		out += "  opts=" + s.Options
+	} else if s.Tier == "tcpinfo" {
+		out += fmt.Sprintf("  mss=%d wscale=%d sack=%t ts=%t", s.MSS, s.WScale, s.SACK, s.TS)
+	}
+	if s.TTL > 0 {
+		out += fmt.Sprintf("  ttl=%d", s.TTL)
+	}
+	if s.IPID != "" {
+		out += "  ipid=" + s.IPID
+	}
+	if s.ISN != "" {
+		out += "  isn=" + s.ISN
+	}
+	if s.TSHz > 0 {
+		out += fmt.Sprintf("  tsHz=%d", s.TSHz)
+	}
+	if s.Tier != "" {
+		out += "  [" + s.Tier + "]"
+	}
+	return out
 }

@@ -15,12 +15,29 @@ type SNMPInfo struct {
 	SysContact  string
 }
 
-// SYNProbeInfo holds TCP stack fingerprint data extracted from a SYN-ACK.
-// WindowSize and Options are zero/empty when the probe could not be performed
-// (no raw socket privilege on Linux, always on Windows, no open ports found).
+// SYNProbeInfo holds the TCP/IP stack fingerprint of a host, gathered from its
+// SYN-ACK replies. The fields are empty/zero when no probe tier could run.
+//
+// Tier says how it was gathered, strongest first:
+//
+//	"raw"     elevated Unix sensor: several crafted SYNs, replies analysed
+//	"capture" elevated Windows sensor: one kernel SYN-ACK sniffed
+//	"tcpinfo" unprivileged Linux sensor: peer options read from a normal connect
 type SYNProbeInfo struct {
 	WindowSize uint16 // initial advertised receive window
 	Options    string // options in order, e.g. "MSS(1460) SACK TS NOP WScale(7)"
+
+	Tier    string // "raw", "capture", "tcpinfo" or "" (legacy/unknown)
+	TTL     uint8  // IP TTL of the reply as received (0 = unknown)
+	DF      bool   // reply carried the Don't Fragment bit
+	Samples uint8  // SYN-ACKs analysed
+	IPID    string // IP ID sequence: "zero", "const", "incr", "random" or ""
+	ISN     string // initial sequence numbers: "const", "incr", "random" or ""
+	TSHz    uint16 // TCP timestamp clock rate in Hz (0 = unknown)
+	MSS     uint16 // peer MSS (tcpinfo tier)
+	WScale  int8   // peer window scale; -1 = not offered (tcpinfo tier)
+	SACK    bool   // peer offered SACK (tcpinfo tier)
+	TS      bool   // peer offered timestamps (tcpinfo tier)
 }
 
 // ServiceInfo describes a service or device discovered via broadcast protocols.

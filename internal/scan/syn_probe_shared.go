@@ -13,48 +13,11 @@ import (
 // When ourSrcPort is 0, the destination-port check is skipped (Windows: the
 // kernel picks the ephemeral port and we don't know it in advance).
 func parseSYNACK(buf []byte, targetIP net.IP, ourSrcPort uint16) (SYNProbeInfo, bool) {
-	if len(buf) < 40 {
+	r, ok := parseSYNReply(buf, targetIP, func(p uint16) bool { return ourSrcPort == 0 || p == ourSrcPort })
+	if !ok {
 		return SYNProbeInfo{}, false
 	}
-	ihl := int(buf[0]&0x0F) * 4
-	if len(buf) < ihl+20 {
-		return SYNProbeInfo{}, false
-	}
-
-	// Must be TCP (protocol field in IP header).
-	if buf[9] != 6 {
-		return SYNProbeInfo{}, false
-	}
-
-	// Source IP must be our target.
-	if !net.IP(buf[12:16]).Equal(targetIP) {
-		return SYNProbeInfo{}, false
-	}
-
-	tcp := buf[ihl:]
-	if len(tcp) < 20 {
-		return SYNProbeInfo{}, false
-	}
-
-	// Optionally filter by destination port (our ephemeral source port).
-	if ourSrcPort != 0 && binary.BigEndian.Uint16(tcp[2:4]) != ourSrcPort {
-		return SYNProbeInfo{}, false
-	}
-
-	// Flags must be SYN+ACK (0x12).
-	if tcp[13]&0x12 != 0x12 {
-		return SYNProbeInfo{}, false
-	}
-
-	window := binary.BigEndian.Uint16(tcp[14:16])
-
-	dataOff := int((tcp[12] >> 4) * 4)
-	if dataOff < 20 || ihl+dataOff > len(buf) {
-		return SYNProbeInfo{WindowSize: window}, true
-	}
-
-	opts := parseTCPOpts(tcp[20:dataOff])
-	return SYNProbeInfo{WindowSize: window, Options: opts}, true
+	return analyzeReplies([]synReply{r}, ""), true
 }
 
 // parseTCPOpts walks TCP option bytes and returns a human-readable string

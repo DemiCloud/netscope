@@ -99,6 +99,13 @@ type fpOutput struct {
 type fpSYN struct {
 	WindowSize uint16 `json:"window_size"`
 	Options    string `json:"options"`
+	Tier       string `json:"tier,omitempty"`
+	TTL        uint8  `json:"ttl,omitempty"`
+	DF         bool   `json:"df,omitempty"`
+	Samples    uint8  `json:"samples,omitempty"`
+	IPID       string `json:"ip_id,omitempty"`
+	ISN        string `json:"isn,omitempty"`
+	TSHz       uint16 `json:"ts_hz,omitempty"`
 }
 
 type fpBanner struct {
@@ -145,6 +152,13 @@ func buildOutput(r scan.Result) fpOutput {
 		out.SYN = &fpSYN{
 			WindowSize: r.SYNProbe.WindowSize,
 			Options:    r.SYNProbe.Options,
+			Tier:       r.SYNProbe.Tier,
+			TTL:        r.SYNProbe.TTL,
+			DF:         r.SYNProbe.DF,
+			Samples:    r.SYNProbe.Samples,
+			IPID:       r.SYNProbe.IPID,
+			ISN:        r.SYNProbe.ISN,
+			TSHz:       r.SYNProbe.TSHz,
 		}
 	}
 

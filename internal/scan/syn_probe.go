@@ -11,14 +11,20 @@ import (
 	"time"
 )
 
-// probeSYN sends a raw TCP SYN to ip:port, reads the SYN-ACK, and returns the
-// remote initial window size and TCP options string. Requires CAP_NET_RAW on
-// Linux (or equivalent); degrades gracefully to empty SYNProbeInfo on
+// Raw probe tuning: synSamples SYNs gap apart give the IP ID, ISN and
+// timestamp-clock series that a single reply cannot.
+const (
+	synSamples = 6
+	synGap     = 100 * time.Millisecond
+)
+
+// probeSYN sends synSamples raw TCP SYNs to ip:port from distinct source
+// ports, collects the SYN-ACKs and returns the analysed fingerprint (tier
+// "raw"). Requires CAP_NET_RAW or root; degrades to an empty SYNProbeInfo on
 // permission error, timeout, or non-IPv4 address.
 //
-// Only the first SYN-ACK matching our (srcPort, seqNum) probe is returned.
-// The kernel will automatically RST the half-open connection since nothing is
-// listening on our random source port — this is expected and harmless.
+// The kernel RSTs each half-open connection because nothing listens on our
+// source ports; this is expected and harmless.
 func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) SYNProbeInfo {
 	ip4 := ip.To4()
 	if ip4 == nil {
@@ -35,37 +41,53 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 		return SYNProbeInfo{}
 	}
 
-	// Bound receive wait to the caller's timeout.
-	tv := syscall.NsecToTimeval(timeout.Nanoseconds())
-	_ = syscall.SetsockoptTimeval(fd, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &tv)
-
-	srcPort := uint16(49152 + rand.Intn(16383))
-	seqNum := rand.Uint32()
-
+	base := uint16(49152 + rand.Intn(16383-synSamples))
 	localIP := localIPFor(ip4)
-	pkt := buildSYNPacket(localIP, ip4, srcPort, uint16(port), seqNum)
-
 	dst := syscall.SockaddrInet4{Port: port}
 	copy(dst.Addr[:], ip4)
+	portOK := func(p uint16) bool { return p >= base && p < base+synSamples }
 
-	if err := syscall.Sendto(fd, pkt, 0, &dst); err != nil {
-		return SYNProbeInfo{}
-	}
-
+	var replies []synReply
 	buf := make([]byte, 1500)
-	for {
-		if ctx.Err() != nil {
-			return SYNProbeInfo{}
+	recvFor := func(d time.Duration) {
+		deadline := time.Now().Add(d)
+		for len(replies) < synSamples && ctx.Err() == nil {
+			left := time.Until(deadline)
+			if left <= 0 {
+				return
+			}
+			tv := syscall.NsecToTimeval(left.Nanoseconds())
+			_ = syscall.SetsockoptTimeval(fd, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &tv)
+			n, _, err := syscall.Recvfrom(fd, buf, 0)
+			if err != nil {
+				return // SO_RCVTIMEO expired or other error
+			}
+			if r, ok := parseSYNReply(buf[:n], ip4, portOK); ok {
+				replies = append(replies, r)
+			}
 		}
-		n, _, err := syscall.Recvfrom(fd, buf, 0)
-		if err != nil {
-			return SYNProbeInfo{} // SO_RCVTIMEO expired or other error
-		}
-		if info, ok := parseSYNACK(buf[:n], ip4, srcPort); ok {
-			return info
-		}
-		// Non-matching packet (different flow); keep reading.
 	}
+
+	for i := 0; i < synSamples && ctx.Err() == nil; i++ {
+		pkt := buildSYNPacket(localIP, ip4, base+uint16(i), uint16(port), rand.Uint32())
+		if err := syscall.Sendto(fd, pkt, 0, &dst); err != nil {
+			if i == 0 {
+				return SYNProbeInfo{}
+			}
+			break
+		}
+		recvFor(synGap)
+		if i == 0 && len(replies) == 0 && timeout < synGap {
+			break
+		}
+	}
+	// Late replies: the full timeout if the host has been silent, else a short grace.
+	if len(replies) == 0 {
+		recvFor(timeout)
+	} else {
+		recvFor(3 * synGap)
+	}
+	return analyzeReplies(replies, "raw")
 }
 
 // buildSYNPacket crafts a 60-byte IPv4/TCP SYN packet with options.
