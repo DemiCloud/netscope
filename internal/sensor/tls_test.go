@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -37,8 +38,25 @@ func newTLSFixture(t *testing.T) *tlsFixture {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { _ = ServeTLS(ctx, ln, key, st, hub, t.Logf); close(done) }()
-	t.Cleanup(func() { cancel(); <-done })
+	// Connection handlers can outlive ServeTLS; logging through t after the
+	// test ends would panic, so drop log lines once cleanup has run.
+	var logMu sync.Mutex
+	finished := false
+	logf := func(format string, args ...any) {
+		logMu.Lock()
+		defer logMu.Unlock()
+		if !finished {
+			t.Logf(format, args...)
+		}
+	}
+	go func() { _ = ServeTLS(ctx, ln, key, st, hub, logf); close(done) }()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+		logMu.Lock()
+		finished = true
+		logMu.Unlock()
+	})
 	return &tlsFixture{addr: ln.Addr().String(), pin: pin, store: st}
 }
 

@@ -116,8 +116,10 @@ func TestServeAttachEndToEnd(t *testing.T) {
 		done <- Serve(ctx, ServeOptions{Socket: sock, Config: Config{Passive: &off}})
 	}()
 	t.Cleanup(func() { cancel(); <-done })
+	// The socket appears at bind time and is chmodded just after, inside a
+	// 0700 directory, so wait for the final mode before asserting on it.
 	for i := 0; i < 100; i++ {
-		if _, err := os.Stat(sock); err == nil {
+		if fi, err := os.Stat(sock); err == nil && fi.Mode().Perm() == 0o600 {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
