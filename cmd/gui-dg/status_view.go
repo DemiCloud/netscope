@@ -115,7 +115,7 @@ func (w *window) sensorCard() dashCard {
 	if w.svc.Elevated() {
 		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Elevated"})
 	} else {
-		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Standard (limited capture)", off: true})
+		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Standard (limited)", off: true})
 	}
 	if w.canElevate() {
 		c.action, c.do = "Elevate Sensor", w.elevateSensor
