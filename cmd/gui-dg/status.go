@@ -94,9 +94,156 @@ func statusText(in statusInfo) string {
 	return strings.Join(groups, "\n\n")
 }
 
+// statusBody draws the Sensor Status snapshot as headed sections: a label and
+// value grid, listener states and the capabilities as chips.
+type statusBody struct {
+	in statusInfo
+}
+
+const statusW = 540
+
+// statusRow is one label/value row; col picks the value colour (nil: text).
+type statusRow struct {
+	label, value string
+	col          func(th *ui.Theme) ui.RGBA
+}
+
+func (b *statusBody) sensorRows() []statusRow {
+	in := b.in
+	kind, transport := "local", "child process"
+	if in.Daemon {
+		transport = "daemon"
+	}
+	if in.Remote {
+		kind, transport = "remote", in.Via
+	}
+	state, stateCol := "starting", func(th *ui.Theme) ui.RGBA { return th.Muted }
+	if in.Running {
+		state, stateCol = "running", func(th *ui.Theme) ui.RGBA { return th.Accent }
+	}
+	priv := "User"
+	if in.Elevated {
+		priv = "Elevated"
+	}
+	i := in.Info
+	osArch := strings.TrimSpace(i.OS + " " + i.Arch)
+	if i.OS != "" && i.Arch != "" {
+		osArch = i.OS + "/" + i.Arch
+	}
+	proto := ""
+	if i.ProtoVersion != 0 {
+		proto = strconv.Itoa(i.ProtoVersion)
+	}
+	changes := "no"
+	if i.HostChangesAllowed {
+		changes = "yes"
+	}
+	all := []statusRow{
+		{"Kind", kind + " (" + transport + ")", nil},
+		{"State", state, stateCol},
+		{"Privilege", priv, nil},
+		{"Version", i.AppVersion, nil},
+		{"Protocol", proto, nil},
+		{"Hostname", i.Hostname, nil},
+		{"OS/Arch", osArch, nil},
+		{"Sensor ID", i.SensorID, nil},
+		{"Host changes", changes, nil},
+	}
+	var rows []statusRow
+	for _, r := range all {
+		if r.value != "" {
+			rows = append(rows, r)
+		}
+	}
+	return rows
+}
+
+func (b *statusBody) listenerRows() []statusRow {
+	var rows []statusRow
+	for n, name := range listenerNames {
+		if b.in.Listener.on[n] {
+			rows = append(rows, statusRow{name, "listening", func(th *ui.Theme) ui.RGBA { return th.Accent }})
+		} else {
+			rows = append(rows, statusRow{name, "not listening", func(th *ui.Theme) ui.RGBA { return th.Faint }})
+		}
+	}
+	if b.in.Listener.msg != "" {
+		rows = append(rows, statusRow{"Listener", b.in.Listener.msg, nil})
+	}
+	if b.in.ProxyOn {
+		rows = append(rows, statusRow{"Proxy mode", "on (multicast is not routable over SOCKS5)", nil})
+	}
+	return rows
+}
+
+// size estimates the body height in logical pixels for BodySize.
+func (b *statusBody) size() ui.Size {
+	const row, head = 20, 30
+	h := 40 // sensor name line
+	h += head + row*len(b.sensorRows())
+	h += head + row*len(b.listenerRows())
+	if n := len(b.in.Info.Capabilities); n > 0 {
+		h += head + 28*(n/6+1)
+	}
+	h += head + row*2
+	return ui.Size{W: statusW, H: int32(h)}
+}
+
+func (b *statusBody) Draw(c *ui.Canvas, r ui.Rect) {
+	th := c.Theme()
+	lh := c.LineHeight(13, false)
+	gap := c.Px(6)
+	labelW := c.Px(110)
+	y := r.Y
+
+	name := b.in.Name
+	if name == "" {
+		name = "Sensor"
+	}
+	c.Text(name, r.X, y, 16, true, th.Text)
+	y += c.LineHeight(16, true) + gap*2
+
+	heading := func(s string) {
+		c.Text(s, r.X, y, 13, true, th.Accent)
+		y += lh + c.Px(2)
+		c.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: 1}, th.Line)
+		y += gap
+	}
+	rows := func(rs []statusRow) {
+		for _, row := range rs {
+			c.Text(row.label, r.X, y, 13, false, th.Muted)
+			col := th.Text
+			if row.col != nil {
+				col = row.col(th)
+			}
+			ls := c.Wrap(row.value, r.W-labelW, 13)
+			for i, l := range ls {
+				c.Text(l, r.X+labelW, y, 13, false, col)
+				if i < len(ls)-1 {
+					y += lh
+				}
+			}
+			y += lh + c.Px(3)
+		}
+		y += gap
+	}
+
+	heading("SENSOR")
+	rows(b.sensorRows())
+	heading("LISTENERS")
+	rows(b.listenerRows())
+	if caps := b.in.Info.Capabilities; len(caps) > 0 {
+		heading("CAPABILITIES")
+		y += c.Chips(r.X, y, r.W, caps, ui.ChipStyle{}) + gap*2
+	}
+	heading("SESSION")
+	rows([]statusRow{{"Hosts", strconv.Itoa(b.in.Hosts), nil}, {"GUI version", b.in.GUIVersion, nil}})
+}
+func (b *statusBody) Event(ui.Event) bool { return false }
+
 // openStatus shows a read-only snapshot of the active sensor.
 func (w *window) openStatus() {
-	text := statusText(statusInfo{
+	in := statusInfo{
 		Name:       w.svc.Label,
 		Remote:     w.svc != w.local,
 		Via:        w.svc.Via,
@@ -108,13 +255,10 @@ func (w *window) openStatus() {
 		ProxyOn:    w.proxyOn,
 		Hosts:      len(w.hosts),
 		GUIVersion: w.version,
-	})
-	lines := strings.Split(text, "\n")
-	dlg := &ui.Dialog{
-		Title:    "Sensor Status",
-		Body:     &textBody{lines: lines},
-		BodySize: ui.Size{W: 480, H: int32(16*len(lines) + 20)},
 	}
+	text := statusText(in)
+	body := &statusBody{in: in}
+	dlg := &ui.Dialog{Title: "Sensor Status", Body: body, BodySize: body.size()}
 	dlg.Left = []ui.DialogButton{{Label: "Copy to Clipboard", Keep: true, Do: func() { w.app.SetClipboard(text) }}}
 	dlg.Right = []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}
 	dlg.Open(w.app)
