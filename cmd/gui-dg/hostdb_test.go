@@ -20,7 +20,7 @@ func TestHostsTabShowsSensorRecords(t *testing.T) {
 	if len(w.hostDB.rows) != 2 {
 		t.Fatalf("rows = %d, want one per host", len(w.hostDB.rows))
 	}
-	if got := w.hostDB.rows[0].cells[4]; got != "scan, arp, dhcp" {
+	if got := w.hostDB.rows[0].cells[6]; got != "scan, arp, dhcp" {
 		t.Errorf("sources = %q", got)
 	}
 	if n := len(w.reg.ips()); n != 2 {

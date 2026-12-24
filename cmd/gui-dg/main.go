@@ -575,6 +575,11 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.putHost(*m.Result)
 		w.reg.setResult(*m.Result, now)
+		if ip := m.Result.IP.String(); w.hostDB != nil {
+			if _, ok := w.reg.db[ip]; ok {
+				w.hostDB.upsert(ip, w.hostRow(ip), now)
+			}
+		}
 		w.tl.hostSeen(*m.Result, now)
 	case m.PTRUpdate != nil:
 		w.reg.setHostname(m.PTRUpdate.IP, m.PTRUpdate.Hostname, now)

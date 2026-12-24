@@ -11,7 +11,7 @@ import (
 // hostDBGrid is the Hosts tab: the sensor's host database, one row per host.
 func hostDBGrid(w *window) *grid {
 	g := newGrid([]ui.Column{{Title: "IP", Width: 130}, {Title: "Name", Width: 220}, {Title: "MAC", Width: 140},
-		{Title: "Vendor", Width: 200}, {Title: "Sources", Width: 200}, {Title: "Alive", Width: 60},
+		{Title: "Vendor", Width: 200}, {Title: "OS", Width: 150}, {Title: "Type", Width: 120}, {Title: "Sources", Width: 200}, {Title: "Alive", Width: 60},
 		{Title: "First Seen", Width: 120}, {Title: "Last Seen", Width: 120}},
 		"The sensor has not seen any hosts yet.")
 	g.t.Less = func(c, a, b int) bool {
@@ -43,21 +43,31 @@ func hostDBGrid(w *window) *grid {
 	return g
 }
 
-// hostRecordCells are the Hosts tab cells of one sensor record.
-func hostRecordCells(r scan.HostRecord) []string {
+// hostRow are the Hosts tab cells of ip: the sensor's record with whatever a
+// scan found folded in. A scan is one contributor to a host, not its source.
+func (w *window) hostRow(ip string) []string {
+	r := w.reg.db[ip]
+	var res scan.Result
+	if e := w.reg.hosts[ip]; e != nil && e.HasResult {
+		res = e.Result
+	}
+	osName, conf := r.OS, r.OSConfidence
+	if res.OS != "" && res.OSConfidence >= conf {
+		osName = res.OS
+	}
 	alive := ""
-	if r.Alive {
+	if r.Alive || res.Alive {
 		alive = "yes"
 	}
 	const f = "Jan 2 15:04"
-	return []string{r.IP, r.Hostname, r.MAC, r.Vendor, strings.Join(r.Sources, ", "), alive,
-		r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f)}
+	return []string{r.IP, r.Hostname, r.MAC, r.Vendor, string(osName), deviceLabel(res.Device),
+		strings.Join(r.Sources, ", "), alive, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f)}
 }
 
 // hostRecord shows a record the sensor sent in the Hosts tab.
 func (w *window) hostRecord(r scan.HostRecord, now time.Time) {
 	w.reg.setRecord(r, now)
-	w.hostDB.upsert(r.IP, hostRecordCells(r), now)
+	w.hostDB.upsert(r.IP, w.hostRow(r.IP), now)
 }
 
 // hostsMenu is the context menu of the Hosts tab for the hosts ips.
