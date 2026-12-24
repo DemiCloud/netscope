@@ -1,0 +1,49 @@
+package scan
+
+import (
+	"net"
+	"testing"
+	"time"
+
+	"github.com/demicloud/netscope/internal/netinfo"
+)
+
+func osOf(h *hostTable, ip string) (OSHint, uint8) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	r := h.hosts[ip]
+	return r.OS, r.OSConfidence
+}
+
+func TestHostOSFromDHCPVendorClass(t *testing.T) {
+	var h hostTable
+	h.observe(ptr(ServiceMsg{DHCP: &netinfo.DHCPEvent{ClientIP: "192.0.2.50",
+		ClientMAC: "00:00:5e:00:53:01", VendorClass: "MSFT 5.0"}}), time.Now())
+	if os, conf := osOf(&h, "192.0.2.50"); os != OSWindows || conf < minScore {
+		t.Errorf("os = %q conf %d", os, conf)
+	}
+}
+
+func TestHostOSFromVendorWithoutScan(t *testing.T) {
+	var h hostTable
+	h.observe(ptr(ServiceMsg{Result: &Result{IP: net.ParseIP("192.0.2.9"), Alive: true, Vendor: "MikroTik"}}), time.Now())
+	if os, _ := osOf(&h, "192.0.2.9"); os != OSRouterOS {
+		t.Errorf("os = %q", os)
+	}
+}
+
+func TestHostOSScanReplacesPassive(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	h.observe(ptr(ServiceMsg{DHCP: &netinfo.DHCPEvent{ClientIP: "192.0.2.50", VendorClass: "MSFT 5.0"}}), now)
+	h.observe(ptr(ServiceMsg{Result: &Result{IP: net.ParseIP("192.0.2.50"), Alive: true,
+		OS: OSLinux, OSConfidence: 40}}), now)
+	if os, conf := osOf(&h, "192.0.2.50"); os != OSLinux || conf != 40 {
+		t.Errorf("os = %q conf %d", os, conf)
+	}
+	// A later weaker passive hint does not undo it.
+	h.observe(ptr(ServiceMsg{DHCP: &netinfo.DHCPEvent{ClientIP: "192.0.2.50", VendorClass: "udhcp 1.0"}}), now)
+	if os, _ := osOf(&h, "192.0.2.50"); os != OSLinux {
+		t.Errorf("os = %q", os)
+	}
+}

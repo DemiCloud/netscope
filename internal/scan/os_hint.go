@@ -35,6 +35,8 @@ const (
 	wOUI         = 75 // MAC OUI vendor that ships exactly one OS (MikroTik, Cisco...)
 	wOUIWeak     = 40 // MAC OUI vendor with several OS families (Apple: macOS/iOS/tvOS; Pi: Linux but also others)
 	wMDNS        = 65 // mDNS / SSDP service type or name
+	wDHCPVendor  = 70 // DHCP vendor class naming the client stack (MSFT 5.0)
+	wDHCPGeneric = 50 // DHCP client names (udhcp, dhcpcd, android-dhcp)
 	wSYN         = 55 // TCP SYN-ACK initial window fingerprint
 	wHTTPGeneric = 50 // Apache / nginx (runs on any OS)
 	wSSHGeneric  = 40 // SSH present but no distro/vendor info → probably Linux
@@ -53,6 +55,30 @@ const (
 // vendor is the OUI vendor string from the MAC address (empty if unknown).
 // syn holds the TCP SYN-ACK window and options (zero when unavailable).
 func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNMPInfo, vendor string, syn SYNProbeInfo) (OSHint, uint8) {
+	return guessOSWith(nil, icmpTTL, banner, services, snmp, vendor, syn)
+}
+
+// passiveOSGuess guesses from evidence any host gives without being scanned:
+// its MAC vendor and the DHCP vendor class it sent.
+func passiveOSGuess(vendor, dhcpVendorClass string) (OSHint, uint8) {
+	return guessOSWith(func(vote func(OSHint, int)) { dhcpVotes(dhcpVendorClass, vote) },
+		0, BannerInfo{}, nil, nil, vendor, SYNProbeInfo{})
+}
+
+// dhcpVotes turns a DHCP option 60 string into OS votes.
+func dhcpVotes(class string, vote func(OSHint, int)) {
+	c := strings.ToLower(class)
+	switch {
+	case strings.HasPrefix(c, "msft "):
+		vote(OSWindows, wDHCPVendor)
+	case strings.HasPrefix(c, "android-dhcp-"), strings.HasPrefix(c, "udhcp"),
+		strings.HasPrefix(c, "dhcpcd"):
+		vote(OSLinux, wDHCPGeneric)
+	}
+}
+
+// guessOSWith is guessOS plus extra, which may cast further votes.
+func guessOSWith(extra func(vote func(OSHint, int)), icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNMPInfo, vendor string, syn SYNProbeInfo) (OSHint, uint8) {
 	allVotes := make(map[OSHint][]int)
 	vote := func(hint OSHint, weight int) {
 		if hint != OSUnknown {
@@ -134,6 +160,9 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 
 	// ---------- TCP/IP stack fingerprint (stackfp.go) ----------
 	stackVotes(syn, vote)
+	if extra != nil {
+		extra(vote)
+	}
 
 	// ---------- HTTP Server header ----------
 	for _, hdr := range []string{banner.HTTP, banner.HTTPS} {

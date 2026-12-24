@@ -26,6 +26,9 @@ type HostRecord struct {
 	MaybeSame string   `json:"maybe_same,omitempty"` // ID of a device that may be the same
 	// Via lists the identifiers (or "manual") that linked this address to its device.
 	Via []string `json:"via,omitempty"`
+	// OS is the best guess from everything heard about the host, scanned or not.
+	OS           OSHint `json:"os,omitempty"`
+	OSConfidence uint8  `json:"os_confidence,omitempty"`
 	// Manual marks an address the user placed on its device; the matcher never moves it.
 	// Apart lists the addresses the user separated it from (see hostoverride.go).
 	Manual bool     `json:"manual,omitempty"`
@@ -94,13 +97,15 @@ func unicastHost(s string) bool {
 type hostFact struct {
 	ip, source, mac, vendor, hostname, uuid string
 	alive                                   bool
+	os                                      OSHint // OS guess this evidence supports
+	osConf                                  uint8
 }
 
 func factsOf(m *ServiceMsg) []hostFact {
 	var f []hostFact
 	if r := m.Result; r != nil && r.Alive {
 		f = append(f, hostFact{ip: r.IP.String(), source: "scan", mac: r.MAC.String(),
-			vendor: r.Vendor, hostname: r.Hostname, alive: true})
+			vendor: r.Vendor, hostname: r.Hostname, alive: true, os: r.OS, osConf: r.OSConfidence})
 	}
 	if a := m.ARPEntry; a != nil {
 		f = append(f, hostFact{ip: a.IP, source: "arp", mac: a.MAC})
@@ -117,7 +122,11 @@ func factsOf(m *ServiceMsg) []hostFact {
 	}
 	if d := m.DHCP; d != nil {
 		for _, ip := range []string{d.ClientIP, d.OfferedIP} {
-			f = append(f, hostFact{ip: ip, source: "dhcp", mac: d.ClientMAC, hostname: d.Hostname})
+			hf := hostFact{ip: ip, source: "dhcp", mac: d.ClientMAC, hostname: d.Hostname}
+			if d.VendorClass != "" {
+				hf.os, hf.osConf = passiveOSGuess("", d.VendorClass)
+			}
+			f = append(f, hf)
 		}
 	}
 	return f
@@ -192,6 +201,13 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		set(&r.MAC, f.mac)
 		set(&r.Vendor, f.vendor)
 		set(&r.Hostname, f.hostname)
+		if f.os == OSUnknown && f.vendor != "" && r.OS == OSUnknown {
+			f.os, f.osConf = passiveOSGuess(f.vendor, "")
+		}
+		// A scan's guess uses the most evidence, so it replaces; others only improve.
+		if f.os != OSUnknown && (f.source == "scan" || f.osConf > r.OSConfidence) && (r.OS != f.os || r.OSConfidence != f.osConf) {
+			r.OS, r.OSConfidence, changed = f.os, f.osConf, true
+		}
 		if f.alive && !r.Alive {
 			r.Alive, changed = true, true
 		}
