@@ -244,6 +244,16 @@ func (g *registry) allHosts() []scan.Result {
 				if r.OS == "" || rec.OSConfidence > r.OSConfidence {
 					r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
 				}
+				if r.Device.Class.Value == "" && rec.Class != "" {
+					r.Device.Class = scan.IdentField{Value: rec.Class, Provenance: scan.Confirmed}
+					if rec.ClassInferred {
+						r.Device.Class.Provenance = scan.Inferred
+					}
+				}
+				r.IsGateway = r.IsGateway || rec.Gateway
+				if len(r.OpenPorts) == 0 {
+					r.OpenPorts = rec.Ports
+				}
 			}
 		}
 		if r.IP != nil {
@@ -851,4 +861,22 @@ func evidenceSuffix(f scan.IdentField) string {
 		return ""
 	}
 	return "  (" + f.Evidence + ")"
+}
+
+// allDevice is the device identity of the entity at ip: a scan's, else the
+// class any source recorded for it.
+func (g *registry) allDevice(ip string) scan.DeviceIdentity {
+	if e := g.hosts[ip]; e != nil && e.HasResult && e.Result.Device.Class.Value != "" {
+		return e.Result.Device
+	}
+	for _, a := range g.deviceIPs(ip) {
+		if c := g.db[a].Class; c != "" {
+			p := scan.Confirmed
+			if g.db[a].ClassInferred {
+				p = scan.Inferred
+			}
+			return scan.DeviceIdentity{Class: scan.IdentField{Value: c, Provenance: p}}
+		}
+	}
+	return scan.DeviceIdentity{}
 }

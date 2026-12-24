@@ -91,7 +91,7 @@ func (w *window) hostRow(ip string) []string {
 		yes = "yes"
 	}
 	const f = "Jan 2 15:04"
-	return []string{ips[0], r.Hostname, strings.Join(macs, ", "), r.Vendor, string(osName), deviceLabel(res.Device),
+	return []string{ips[0], r.Hostname, strings.Join(macs, ", "), r.Vendor, string(osName), deviceLabel(w.reg.allDevice(ips[0])),
 		strings.Join(srcs, ", "), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(others, ", ")}
 }
 

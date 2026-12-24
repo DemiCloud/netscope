@@ -623,6 +623,7 @@ func (s *session) run() error {
 				go func() {
 					dial, _ := MakeDialFunc(proxy)
 					result := RunProbe(context.Background(), target, spec, 3*time.Second, dial)
+					result.IP = target
 					_ = safeSend(ServiceMsg{ProbeResult: &result})
 				}()
 			}

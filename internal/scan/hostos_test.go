@@ -56,3 +56,17 @@ func TestHostOSFromBroadcastService(t *testing.T) {
 		t.Errorf("os = %q conf %d", os, conf)
 	}
 }
+
+func TestHostRecordEnrichedByScanAndProbe(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	h.observe(ptr(ServiceMsg{Result: &Result{IP: net.ParseIP("192.0.2.70"), Alive: true, IsGateway: true,
+		OpenPorts: []int{80}, Device: DeviceIdentity{Class: IdentField{Value: ClassRouter, Provenance: Inferred}}}}), now)
+	h.observe(ptr(ServiceMsg{ProbeResult: &ProbeResult{IP: "192.0.2.70", Port: 22, Type: "SSH", Result: "SSH-2.0-test"}}), now)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	r := h.hosts["192.0.2.70"]
+	if r.Class != ClassRouter || !r.ClassInferred || !r.Gateway || len(r.Ports) != 2 || r.Banners[22] != "SSH-2.0-test" {
+		t.Errorf("record = %+v", r)
+	}
+}

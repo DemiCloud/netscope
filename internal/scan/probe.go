@@ -25,6 +25,7 @@ type ProbeSpec struct {
 
 // ProbeResult is the outcome of one on-demand probe.
 type ProbeResult struct {
+	IP     string `json:",omitempty"` // the probed host, so the result can enrich its record
 	Port   int
 	Type   string
 	Result string // e.g. banner, "open", "timeout", "refused"

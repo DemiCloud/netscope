@@ -2,6 +2,7 @@ package scan
 
 import (
 	"net"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -29,6 +30,12 @@ type HostRecord struct {
 	// OS is the best guess from everything heard about the host, scanned or not.
 	OS           OSHint `json:"os,omitempty"`
 	OSConfidence uint8  `json:"os_confidence,omitempty"`
+	// What the entity is and offers, from every source that spoke about it.
+	Class         string         `json:"class,omitempty"`
+	ClassInferred bool           `json:"class_inferred,omitempty"`
+	Gateway       bool           `json:"gateway,omitempty"`
+	Ports         []int          `json:"ports,omitempty"`   // open TCP ports seen by a scan or probe
+	Banners       map[int]string `json:"banners,omitempty"` // latest probe banner per port
 	// Manual marks an address the user placed on its device; the matcher never moves it.
 	// Apart lists the addresses the user separated it from (see hostoverride.go).
 	Manual bool     `json:"manual,omitempty"`
@@ -99,13 +106,30 @@ type hostFact struct {
 	alive                                   bool
 	os                                      OSHint // OS guess this evidence supports
 	osConf                                  uint8
+	class                                   IdentField
+	gateway                                 bool
+	ports                                   []int
+	banners                                 map[int]string
 }
 
 func factsOf(m *ServiceMsg) []hostFact {
 	var f []hostFact
 	if r := m.Result; r != nil && r.Alive {
 		f = append(f, hostFact{ip: r.IP.String(), source: "scan", mac: r.MAC.String(),
-			vendor: r.Vendor, hostname: r.Hostname, alive: true, os: r.OS, osConf: r.OSConfidence})
+			vendor: r.Vendor, hostname: r.Hostname, alive: true, os: r.OS, osConf: r.OSConfidence,
+			class: r.Device.Class, gateway: r.IsGateway, ports: r.OpenPorts})
+	}
+	if p := m.ProbeResult; p != nil && p.IP != "" {
+		hf := hostFact{ip: p.IP, source: "probe"}
+		switch p.Result {
+		case "", "timeout", "refused":
+		default:
+			hf.ports = []int{p.Port}
+			if p.Result != "open" {
+				hf.banners = map[int]string{p.Port: p.Result}
+			}
+		}
+		f = append(f, hf)
 	}
 	if a := m.ARPEntry; a != nil {
 		f = append(f, hostFact{ip: a.IP, source: "arp", mac: a.MAC})
@@ -209,6 +233,30 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		if f.os != OSUnknown && (f.source == "scan" || f.osConf > r.OSConfidence) && (r.OS != f.os || r.OSConfidence != f.osConf) {
 			r.OS, r.OSConfidence, changed = f.os, f.osConf, true
 		}
+		if f.class.Value != "" && (r.Class == "" || f.source == "scan" || (r.ClassInferred && f.class.Provenance != Inferred)) &&
+			(r.Class != f.class.Value || r.ClassInferred != (f.class.Provenance == Inferred)) {
+			r.Class, r.ClassInferred, changed = f.class.Value, f.class.Provenance == Inferred, true
+		}
+		if f.gateway && !r.Gateway {
+			r.Gateway, changed = true, true
+		}
+		if f.source == "scan" && len(f.ports) > 0 || f.source == "probe" {
+			for _, p := range f.ports {
+				if !slices.Contains(r.Ports, p) {
+					r.Ports = append(r.Ports, p)
+					sort.Ints(r.Ports)
+					changed = true
+				}
+			}
+		}
+		for p, b := range f.banners {
+			if r.Banners[p] != b {
+				if r.Banners == nil {
+					r.Banners = map[int]string{}
+				}
+				r.Banners[p], changed = b, true
+			}
+		}
 		if f.alive && !r.Alive {
 			r.Alive, changed = true, true
 		}
@@ -221,6 +269,13 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 			r.LastSeen = now
 			c := *r
 			c.Sources = append([]string(nil), r.Sources...)
+			c.Ports = append([]int(nil), r.Ports...)
+			if r.Banners != nil {
+				c.Banners = make(map[int]string, len(r.Banners))
+				for p, b := range r.Banners {
+					c.Banners[p] = b
+				}
+			}
 			out = append(out, c)
 		}
 	}
