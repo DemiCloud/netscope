@@ -24,6 +24,12 @@ type HostRecord struct {
 	ID        string   `json:"id,omitempty"`
 	Idents    []string `json:"idents,omitempty"`     // identifiers seen at this address
 	MaybeSame string   `json:"maybe_same,omitempty"` // ID of a device that may be the same
+	// Via lists the identifiers (or "manual") that linked this address to its device.
+	Via []string `json:"via,omitempty"`
+	// Manual marks an address the user placed on its device; the matcher never moves it.
+	// Apart lists the addresses the user separated it from (see hostoverride.go).
+	Manual bool     `json:"manual,omitempty"`
+	Apart  []string `json:"apart,omitempty"`
 }
 
 // hostTable is the Engine's host database. It persists across scans and
@@ -334,10 +340,7 @@ func (t *hostTable) snapshot() []HostRecord {
 	defer t.mu.Unlock()
 	out := make([]HostRecord, 0, len(t.hosts))
 	for _, r := range t.hosts {
-		c := *r
-		c.Sources = append([]string(nil), r.Sources...)
-		c.Idents = append([]string(nil), r.Idents...)
-		out = append(out, c)
+		out = append(out, copyOf(r))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].IP < out[j].IP })
 	return out

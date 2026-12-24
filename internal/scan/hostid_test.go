@@ -152,3 +152,112 @@ func TestHostIDIPChangeViaSuccessor(t *testing.T) {
 		t.Errorf("events = %+v", evs)
 	}
 }
+
+func twoHosts(t *testing.T) (*hostTable, time.Time) {
+	t.Helper()
+	var h hostTable
+	now := time.Now()
+	for _, m := range []ServiceMsg{arpMsg("192.0.2.1", "02:00:00:00:00:01"), arpMsg("192.0.2.2", "02:00:00:00:00:02")} {
+		h.observe(&m, now)
+	}
+	if idOf(&h, "192.0.2.1") == idOf(&h, "192.0.2.2") {
+		t.Fatal("setup: devices already merged")
+	}
+	return &h, now
+}
+
+func TestHostManualMergeAndMove(t *testing.T) {
+	h, _ := twoHosts(t)
+	recs, err := h.merge("192.0.2.1", "192.0.2.2")
+	if err != nil || len(recs) != 2 {
+		t.Fatalf("merge = %d records, %v", len(recs), err)
+	}
+	if idOf(h, "192.0.2.1") != idOf(h, "192.0.2.2") || !h.hosts["192.0.2.1"].Manual {
+		t.Error("manual merge did not join the devices")
+	}
+	if _, err := h.move("192.0.2.2", ""); err != nil {
+		t.Fatal(err)
+	}
+	if idOf(h, "192.0.2.1") == idOf(h, "192.0.2.2") {
+		t.Error("move to a new device left the address on the old one")
+	}
+	if _, err := h.merge("192.0.2.1", "192.0.2.9"); err == nil {
+		t.Error("merge with an unknown address succeeded")
+	}
+}
+
+func TestHostSeparationSurvivesEvidence(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	for _, m := range []ServiceMsg{arpMsg("192.0.2.1", "00:00:5e:00:53:01"), arpMsg("192.0.2.2", "00:00:5e:00:53:01")} {
+		h.observe(&m, now)
+	}
+	if idOf(&h, "192.0.2.1") != idOf(&h, "192.0.2.2") {
+		t.Fatal("setup: the shared global MAC did not link the addresses")
+	}
+	if _, err := h.move("192.0.2.2", ""); err != nil {
+		t.Fatal(err)
+	}
+	m := arpMsg("192.0.2.2", "00:00:5e:00:53:01") // the same evidence again
+	h.observe(&m, now.Add(time.Minute))
+	m = arpMsg("192.0.2.1", "00:00:5e:00:53:01")
+	h.observe(&m, now.Add(time.Minute))
+	if idOf(&h, "192.0.2.1") == idOf(&h, "192.0.2.2") {
+		t.Error("the matcher re-merged devices the user separated")
+	}
+}
+
+func TestHostClearOverrideReturnsToMatcher(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	for _, m := range []ServiceMsg{arpMsg("192.0.2.1", "00:00:5e:00:53:01"), arpMsg("192.0.2.2", "00:00:5e:00:53:01")} {
+		h.observe(&m, now)
+	}
+	h.move("192.0.2.2", "")
+	if _, err := h.clearOverride("192.0.2.2"); err != nil {
+		t.Fatal(err)
+	}
+	r := h.hosts["192.0.2.2"]
+	if r.Manual || len(r.Apart) != 0 || idOf(&h, "192.0.2.1") != r.ID {
+		t.Errorf("after clear: manual=%v apart=%v ids %q/%q", r.Manual, r.Apart, idOf(&h, "192.0.2.1"), r.ID)
+	}
+}
+
+func TestHostViaRecordsWhyLinked(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	for _, m := range []ServiceMsg{arpMsg("192.0.2.1", "00:00:5e:00:53:01"), arpMsg("192.0.2.2", "00:00:5e:00:53:01")} {
+		h.observe(&m, now)
+	}
+	via := h.hosts["192.0.2.2"].Via
+	if len(via) != 1 || via[0] != "mac:00:00:5e:00:53:01" {
+		t.Errorf("Via = %v, want the shared MAC", via)
+	}
+}
+
+func TestHostOverridePersists(t *testing.T) {
+	h, now := twoHosts(t)
+	h.merge("192.0.2.1", "192.0.2.2")
+	h.move("192.0.2.2", "")
+	var g hostTable
+	g.load(h.export(), now)
+	r := g.hosts["192.0.2.2"]
+	if !r.Manual || len(r.Apart) != 1 || r.ID == g.hosts["192.0.2.1"].ID {
+		t.Errorf("override lost on reload: manual=%v apart=%v", r.Manual, r.Apart)
+	}
+}
+
+func TestHostEditCommands(t *testing.T) {
+	e := NewEngine(EngineOptions{Daemon: true})
+	for _, c := range []string{"host-merge", "host-move", "host-clear-override"} {
+		if got := e.authorize(c); got != "" {
+			t.Errorf("authorize(%s) = %q", c, got)
+		}
+	}
+	if !hasCap(capabilities(), "host-identity") {
+		t.Error("host-identity capability missing")
+	}
+	if _, err := e.hostEdit(ServiceCmd{Cmd: "host-move", HostIP: "192.0.2.1"}); err == nil {
+		t.Error("move of an unknown address succeeded")
+	}
+}

@@ -66,6 +66,7 @@ type ServiceCmd struct {
 	// "socket-snapshot",
 	// "hosts-snapshot", "hosts-add", "hosts-delete",
 	// "history",
+	// "host-merge", "host-move", "host-clear-override",
 	// "if-snapshot",
 	// "eventlog-snapshot",
 	// "wake",
@@ -99,6 +100,11 @@ type ServiceCmd struct {
 	Since      int64  `json:"since,omitempty"`
 	HistoryIP  string `json:"history_ip,omitempty"`
 	HistoryMAC string `json:"history_mac,omitempty"`
+	// HostIP and HostTo address the "host-merge", "host-move" and
+	// "host-clear-override" commands: HostIP is the address acted on, HostTo
+	// an address of the device to join (empty for "host-move" = a new device).
+	HostIP string `json:"host_ip,omitempty"`
+	HostTo string `json:"host_to,omitempty"`
 }
 
 // ServiceMsg is sent by the service to the GUI.

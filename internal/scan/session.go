@@ -913,6 +913,20 @@ func (s *session) run() error {
 				return werr
 			}
 
+		case "host-merge", "host-move", "host-clear-override":
+			recs, err := s.e.hostEdit(cmd)
+			if err != nil {
+				_ = safeSend(ServiceMsg{Err: cmd.Cmd + ": " + err.Error()})
+				continue
+			}
+			for _, r := range recs {
+				r := r
+				if werr := safeSend(ServiceMsg{HostRec: &r}); werr != nil {
+					return werr
+				}
+			}
+			s.e.saveHistory()
+
 		case "hosts-snapshot":
 			// One-shot: stream all hosts-file entries and signal completion.
 			if werr := streamSnapshot(safeSend, netinfo.ReadHostsFile(), func(e netinfo.HostsEntry) ServiceMsg {

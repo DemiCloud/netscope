@@ -102,7 +102,7 @@ func (t *hostTable) matchHost(self string, ids []string) (best, rival string) {
 	}
 	sort.Strings(hosts) // deterministic ties
 	for _, h := range hosts {
-		if h == self || t.conflicts(h, ids) {
+		if h == self || t.conflicts(h, ids) || t.separated(self, h) {
 			continue
 		}
 		switch s := score[h]; {
@@ -145,15 +145,19 @@ func (t *hostTable) bindIdents(r *HostRecord, fresh []string) bool {
 	changed := false
 	all := append(append([]string(nil), r.Idents...), fresh...)
 	best, rival := t.matchHost(r.ID, all)
+	if r.Manual {
+		best, rival = "", "" // the user placed this address: evidence cannot move it
+	}
 	switch {
 	case r.ID == "" && best != "" && rival == "":
-		r.ID, changed = best, true
+		r.ID, r.Via, changed = best, t.shared(best, all), true
 	case r.ID == "":
 		r.ID, changed = newHostID(), true
 		if best != "" {
 			r.MaybeSame = best
 		}
 	case best != "" && rival == "":
+		r.Via = t.shared(best, all)
 		t.mergeHosts(r.ID, best)
 		changed = true
 	case best != "" && r.MaybeSame != best:
@@ -170,6 +174,19 @@ func (t *hostTable) bindIdents(r *HostRecord, fresh []string) bool {
 		t.index(r.ID, id)
 	}
 	return changed
+}
+
+// shared lists the identifiers in ids that the device already holds: why a
+// record was linked to it.
+func (t *hostTable) shared(host string, ids []string) []string {
+	var out []string
+	for _, id := range ids {
+		if t.hostIdents[host][id] {
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func (t *hostTable) initIdent() {

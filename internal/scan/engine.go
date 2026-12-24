@@ -123,6 +123,7 @@ var knownCmds = map[string]bool{
 	"hosts-snapshot": true, "if-snapshot": true, "eventlog-snapshot": true,
 	"wake": true, "netbios": true, "proxy-test": true, "oui-update": true,
 	"resolve": true, "shutdown": true,
+	"host-merge": true, "host-move": true, "host-clear-override": true,
 }
 
 // authorize is the single policy check applied at command dispatch. It
@@ -159,7 +160,7 @@ func capabilities() []string {
 	caps := []string{
 		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
-		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history",
+		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity",
 	}
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")
