@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -62,13 +64,15 @@ func (t DHCPMsgType) String() string {
 type DHCPEvent struct {
 	Time        time.Time   `json:"time"`
 	Type        DHCPMsgType `json:"type"`
-	XID         uint32      `json:"xid"`          // transaction ID (links request → reply)
-	ClientMAC   string      `json:"client_mac"`   // chaddr field (6-byte MAC as string)
-	ClientIP    string      `json:"client_ip"`    // ciaddr (already has a lease) or 0.0.0.0
-	OfferedIP   string      `json:"offered_ip"`   // yiaddr (address offered/acked by server)
-	ServerIP    string      `json:"server_ip"`    // option 54 (DHCP Server Identifier)
-	Hostname    string      `json:"hostname"`     // option 12 (Client Hostname)
-	RequestedIP string      `json:"requested_ip"` // option 50 (Requested IP Address)
+	XID         uint32      `json:"xid"`                    // transaction ID (links request → reply)
+	ClientMAC   string      `json:"client_mac"`             // chaddr field (6-byte MAC as string)
+	ClientIP    string      `json:"client_ip"`              // ciaddr (already has a lease) or 0.0.0.0
+	OfferedIP   string      `json:"offered_ip"`             // yiaddr (address offered/acked by server)
+	ServerIP    string      `json:"server_ip"`              // option 54 (DHCP Server Identifier)
+	Hostname    string      `json:"hostname"`               // option 12 (Client Hostname)
+	RequestedIP string      `json:"requested_ip"`           // option 50 (Requested IP Address)
+	ParamReq    string      `json:"param_req,omitempty"`    // option 55 (Parameter Request List), comma-separated codes in client order
+	VendorClass string      `json:"vendor_class,omitempty"` // option 60 (Vendor Class Identifier), e.g. "MSFT 5.0"
 }
 
 // ---------------------------------------------------------------------------
@@ -144,6 +148,8 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 		serverID    string
 		hostname    string
 		requestedIP string
+		paramReq    string
+		vendorClass string
 	)
 	opts := payload[240:]
 	for i := 0; i < len(opts); {
@@ -174,6 +180,14 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 			}
 		case 12: // Host Name
 			hostname = string(val)
+		case 55: // Parameter Request List
+			codes := make([]string, len(val))
+			for j, b := range val {
+				codes[j] = strconv.Itoa(int(b))
+			}
+			paramReq = strings.Join(codes, ",")
+		case 60: // Vendor Class Identifier
+			vendorClass = string(val)
 		case 50: // Requested IP Address
 			if length == 4 {
 				requestedIP = net.IP(val).String()
@@ -204,6 +218,8 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 		ServerIP:    serverID,
 		Hostname:    hostname,
 		RequestedIP: requestedIP,
+		ParamReq:    paramReq,
+		VendorClass: vendorClass,
 	}, true
 }
 

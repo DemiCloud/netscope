@@ -10,6 +10,11 @@ import (
 // dhcpTestFrame builds Ethernet+IPv4+UDP+BOOTP/DHCP for 192.0.2.0/24 with the
 // given UDP ports, DHCP message type and client MAC 02:00:00:00:00:01.
 func dhcpTestFrame(srcPort, dstPort uint16, msgType byte, ipFlagsFrag uint16, proto byte) []byte {
+	return dhcpTestFrameOpts(srcPort, dstPort, msgType, ipFlagsFrag, proto, nil)
+}
+
+// dhcpTestFrameOpts is dhcpTestFrame with extra raw options before END.
+func dhcpTestFrameOpts(srcPort, dstPort uint16, msgType byte, ipFlagsFrag uint16, proto byte, extra []byte) []byte {
 	bootp := make([]byte, 240)
 	bootp[0] = 1
 	bootp[1] = 1
@@ -18,7 +23,8 @@ func dhcpTestFrame(srcPort, dstPort uint16, msgType byte, ipFlagsFrag uint16, pr
 	copy(bootp[16:20], []byte{192, 0, 2, 50}) // yiaddr
 	copy(bootp[28:34], []byte{2, 0, 0, 0, 0, 1})
 	binary.BigEndian.PutUint32(bootp[236:], dhcpMagic)
-	opts := []byte{53, 1, msgType, 54, 4, 192, 0, 2, 1, 12, 4, 'h', 'o', 's', 't', 255}
+	opts := []byte{53, 1, msgType, 54, 4, 192, 0, 2, 1, 12, 4, 'h', 'o', 's', 't'}
+	opts = append(append(opts, extra...), 255)
 	bootp = append(bootp, opts...)
 
 	udp := make([]byte, 8)
@@ -164,5 +170,16 @@ func TestBPFRecords(t *testing.T) {
 	}
 	if len(bpfRecords(nil, 16, 8)) != 0 {
 		t.Fatal("nil buffer")
+	}
+}
+
+func TestDHCPFingerprintOptions(t *testing.T) {
+	extra := []byte{55, 4, 1, 3, 6, 15, 60, 8, 'M', 'S', 'F', 'T', ' ', '5', '.', '0'}
+	ev, ok := dhcpFromEthernet(dhcpTestFrameOpts(68, 67, byte(DHCPRequest), 0, 17, extra))
+	if !ok {
+		t.Fatal("not parsed")
+	}
+	if ev.ParamReq != "1,3,6,15" || ev.VendorClass != "MSFT 5.0" || ev.Hostname != "host" {
+		t.Errorf("got %+v", ev)
 	}
 }
