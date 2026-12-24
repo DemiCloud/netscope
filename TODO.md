@@ -125,9 +125,9 @@
 
 ## Protocol-Aware UDP Probing
 
-- [ ] **DNS probe (UDP 53)** — send a well-formed DNS query (e.g. `A` for `version.bind` or a benign hostname) to port 53; record whether a valid DNS response is received; classify as DNS resolver in the Services tab; no generic UDP sweep
-- [ ] **NTP version check (UDP 123)** — send a minimal NTP request (mode 3 client); record stratum, reference ID, and NTP version from the response; surface in Services tab; avoid the monlist (REQ_MON_GETLIST) request that amplifies traffic
-- [ ] **TFTP detection (UDP 69)** — send a minimal RRQ for a non-existent file; classify port as TFTP if an error packet (opcode 5) is returned; a positive response is a security finding (unauthenticated TFTP); surface a warning badge
+- [x] **DNS probe (UDP 53)** — send a well-formed DNS query (e.g. `A` for `version.bind` or a benign hostname) to port 53; record whether a valid DNS response is received; classify as DNS resolver in the Services tab; no generic UDP sweep
+- [x] **NTP version check (UDP 123)** — send a minimal NTP request (mode 3 client); record stratum, reference ID, and NTP version from the response; surface in Services tab; avoid the monlist (REQ_MON_GETLIST) request that amplifies traffic
+- [x] **TFTP detection (UDP 69)** — send a minimal RRQ for a non-existent file; classify port as TFTP if an error packet (opcode 5) is returned; a positive response is a security finding (unauthenticated TFTP); surface a warning badge
 
 ## LLDP / CDP Passive Parsing
 
