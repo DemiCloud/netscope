@@ -3,6 +3,7 @@ package guidg
 import (
 	"net"
 	"testing"
+	"time"
 
 	"github.com/demicloud/netscope/internal/scan"
 )
@@ -46,5 +47,24 @@ func TestTopologyOmitsHostsWithoutLife(t *testing.T) {
 	}
 	if hostSig([]scan.Result{up}) != hostSig([]scan.Result{down, up}) {
 		t.Fatal("a dead address changed the map signature")
+	}
+}
+
+func TestTopologyIncludesUnscannedHosts(t *testing.T) {
+	g := newRegistry()
+	now := time.Now()
+	g.setRecord(scan.HostRecord{IP: "192.0.2.20", Hostname: "laptop", MAC: "00:00:5e:00:53:20",
+		OS: "Windows", OSConfidence: 70, Sources: []string{"dhcp"}}, now)
+	g.setRecord(scan.HostRecord{IP: "192.0.2.1", Sources: []string{"scan"}}, now)
+	g.setResult(scan.Result{IP: net.ParseIP("192.0.2.1"), Alive: true, IsGateway: true}, now)
+	hosts := g.allHosts()
+	nodes, edges, root := topologyGraph(hosts)
+	if root != "192.0.2.1" || len(nodes) != 2 || len(edges) != 1 {
+		t.Fatalf("root %q nodes %d edges %d", root, len(nodes), len(edges))
+	}
+	for _, r := range hosts {
+		if r.IP.String() == "192.0.2.20" && (r.OS != "Windows" || r.Hostname != "laptop" || r.MAC == nil) {
+			t.Errorf("record not folded in: %+v", r)
+		}
 	}
 }

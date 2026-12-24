@@ -190,6 +190,44 @@ func (g *registry) ips() []string {
 	return out
 }
 
+// allHosts is every host the sensor knows as one scan.Result each, whether
+// or not a scan reached it: a scan is one source of detail, not the host list.
+// A host the sensor has a record for counts as alive, since it was heard from.
+func (g *registry) allHosts() []scan.Result {
+	if g == nil {
+		return nil
+	}
+	ips := g.ips()
+	out := make([]scan.Result, 0, len(ips))
+	for _, ip := range ips {
+		var r scan.Result
+		if e := g.hosts[ip]; e != nil && e.HasResult {
+			r = e.merged()
+		} else {
+			r.IP = net.ParseIP(ip)
+		}
+		if rec, ok := g.db[ip]; ok {
+			r.Alive = true
+			if r.MAC == nil && rec.MAC != "" {
+				r.MAC, _ = net.ParseMAC(rec.MAC)
+			}
+			if r.Vendor == "" {
+				r.Vendor = rec.Vendor
+			}
+			if r.Hostname == "" {
+				r.Hostname = rec.Hostname
+			}
+			if r.OS == "" || rec.OSConfidence > r.OSConfidence {
+				r.OS, r.OSConfidence = rec.OS, rec.OSConfidence
+			}
+		}
+		if r.IP != nil {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // hostName is the best display name of an entry, or "".
 func (e *hostEntry) hostName() string {
 	if e.Result.Hostname != "" {

@@ -110,7 +110,7 @@ func hostSig(hosts []scan.Result) string {
 	return b.String()
 }
 
-// topologyView is the Topology tab: a map of the scanned hosts.
+// topologyView is the Topology tab: a map of every host the sensor knows.
 type topologyView struct {
 	w   *window
 	g   ui.Graph
@@ -126,11 +126,15 @@ func newTopologyView(w *window) *topologyView {
 		}
 	}
 	v.g.OnHover = func(id string) string {
-		if i, ok := w.byIP[id]; ok && i < len(w.hosts) {
-			r := w.hosts[i]
-			s := r.IP.String()
+		for _, r := range w.reg.allHosts() {
+			if r.IP.String() != id {
+				continue
+			}
+			s := id
 			if l := deviceLabel(r.Device); l != "" {
 				s += " - " + l
+			} else if r.OS != "" {
+				s += " - " + string(r.OS)
 			}
 			return s
 		}
@@ -140,9 +144,10 @@ func newTopologyView(w *window) *topologyView {
 }
 
 func (v *topologyView) Draw(c *ui.Canvas, r ui.Rect) {
-	if s := hostSig(v.w.hosts); s != v.sig {
+	hosts := v.w.reg.allHosts()
+	if s := hostSig(hosts); s != v.sig {
 		v.sig = s
-		nodes, edges, root := topologyGraph(v.w.hosts)
+		nodes, edges, root := topologyGraph(hosts)
 		v.g.Root = root
 		v.g.SetGraph(nodes, edges)
 	}
