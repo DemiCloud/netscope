@@ -31,6 +31,8 @@ const (
 	tlServiceUp  = "Service up"
 	tlServiceDwn = "Service down"
 	tlConfig     = "Config change"
+	tlHostMerged = "Devices merged"
+	tlHostSplit  = "Device split"
 )
 
 const (

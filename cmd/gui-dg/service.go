@@ -323,6 +323,13 @@ func cmdRouteDelete(e netinfo.RouteEntry) scan.ServiceCmd {
 func cmdHostsDelete(e netinfo.HostsEntry) scan.ServiceCmd {
 	return scan.ServiceCmd{Cmd: "hosts-delete", Target: e.IP + "\t" + strings.Join(e.Hostnames, " ")}
 }
+func cmdHostMerge(ip, to string) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "host-merge", HostIP: ip, HostTo: to}
+}
+func cmdHostSeparate(ip string) scan.ServiceCmd { return scan.ServiceCmd{Cmd: "host-move", HostIP: ip} }
+func cmdHostClear(ip string) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "host-clear-override", HostIP: ip}
+}
 func cmdHostsAdd(ip string, names []string) scan.ServiceCmd {
 	return scan.ServiceCmd{Cmd: "hosts-add", HostsAdd: &scan.HostsAddParams{IP: ip, Hostnames: names}}
 }

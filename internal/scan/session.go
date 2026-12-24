@@ -925,6 +925,12 @@ func (s *session) run() error {
 					return werr
 				}
 			}
+			if ev, ok := hostEditEvent(cmd, recs, time.Now()); ok {
+				ev = s.e.events.add(ev)
+				if werr := safeSend(ServiceMsg{Event: &ev}); werr != nil {
+					return werr
+				}
+			}
 			s.e.saveHistory()
 
 		case "hosts-snapshot":

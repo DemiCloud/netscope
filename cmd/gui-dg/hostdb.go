@@ -62,6 +62,14 @@ func (w *window) hostRecord(r scan.HostRecord, now time.Time) {
 
 // hostsMenu is the context menu of the Hosts tab for the hosts ips.
 func (w *window) hostsMenu(ips []string) []ui.MenuItem {
+	items := w.hostsMenuBase(ips)
+	if len(ips) == 1 {
+		items = append(items, w.hostIdentityItems(ips[0])...)
+	}
+	return items
+}
+
+func (w *window) hostsMenuBase(ips []string) []ui.MenuItem {
 	return []ui.MenuItem{
 		{Label: "View Host", Disabled: len(ips) != 1, Do: func() { w.hostDetailsIP(ips[0]) }},
 		{Label: "Copy Data", Do: func() {

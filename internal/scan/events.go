@@ -23,6 +23,8 @@ const (
 	EventServiceUp     EventKind = "service-up"
 	EventServiceDown   EventKind = "service-down"
 	EventConfigChanged EventKind = "config-changed"
+	EventHostMerged    EventKind = "host-merged" // two addresses became one device
+	EventHostSplit     EventKind = "host-split"  // an address left its device
 )
 
 // HostEvent is one change the sensor observed. The sensor owns the log, so

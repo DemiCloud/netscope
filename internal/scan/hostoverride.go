@@ -3,6 +3,7 @@ package scan
 import (
 	"errors"
 	"sort"
+	"time"
 )
 
 // Manual host assignment. The matcher decides identity automatically; the
@@ -190,6 +191,29 @@ func removeStr(s []string, v string) []string {
 		}
 	}
 	return out
+}
+
+// hostEditEvent is the timeline event a manual command caused. Clearing an
+// override is not one: the matcher's own decision then logs nothing.
+func hostEditEvent(cmd ServiceCmd, recs []HostRecord, now time.Time) (HostEvent, bool) {
+	if len(recs) == 0 {
+		return HostEvent{}, false
+	}
+	ev := HostEvent{Time: now, IP: cmd.HostIP, Detail: "by user"}
+	for _, r := range recs {
+		if r.IP == cmd.HostIP {
+			ev.MAC, ev.Hostname, ev.Vendor = normMAC(r.MAC), r.Hostname, r.Vendor
+		}
+	}
+	switch cmd.Cmd {
+	case "host-merge":
+		ev.Kind, ev.Old, ev.New = EventHostMerged, cmd.HostIP, cmd.HostTo
+	case "host-move":
+		ev.Kind, ev.Old, ev.New = EventHostSplit, cmd.HostIP, cmd.HostTo
+	default:
+		return HostEvent{}, false
+	}
+	return ev, true
 }
 
 // hostEdit runs a manual identity command and returns the records it changed.

@@ -261,3 +261,17 @@ func TestHostEditCommands(t *testing.T) {
 		t.Error("move of an unknown address succeeded")
 	}
 }
+
+func TestHostEditEvent(t *testing.T) {
+	recs := []HostRecord{{IP: "192.0.2.1", MAC: "00:00:5e:00:53:01"}}
+	ev, ok := hostEditEvent(ServiceCmd{Cmd: "host-move", HostIP: "192.0.2.1"}, recs, time.Now())
+	if !ok || ev.Kind != EventHostSplit || ev.MAC != "00:00:5e:00:53:01" || ev.Detail != "by user" {
+		t.Errorf("split event = %+v, %v", ev, ok)
+	}
+	if ev, ok = hostEditEvent(ServiceCmd{Cmd: "host-merge", HostIP: "192.0.2.1", HostTo: "192.0.2.2"}, recs, time.Now()); !ok || ev.Kind != EventHostMerged || ev.New != "192.0.2.2" {
+		t.Errorf("merge event = %+v, %v", ev, ok)
+	}
+	if _, ok = hostEditEvent(ServiceCmd{Cmd: "host-clear-override", HostIP: "192.0.2.1"}, recs, time.Now()); ok {
+		t.Error("clearing an override logged an event")
+	}
+}

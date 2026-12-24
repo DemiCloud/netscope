@@ -115,6 +115,10 @@ func eventType(k scan.EventKind) string {
 		return tlServiceDwn
 	case scan.EventConfigChanged:
 		return tlConfig
+	case scan.EventHostMerged:
+		return tlHostMerged
+	case scan.EventHostSplit:
+		return tlHostSplit
 	}
 	return string(k)
 }
@@ -142,6 +146,13 @@ func eventText(ev scan.HostEvent) string {
 		return joinNonEmpty(" ", fmt.Sprintf("port %d", ev.Port), ev.Service, "closed")
 	case scan.EventConfigChanged:
 		return ev.Detail + ": " + ev.Old + " \u2192 " + ev.New
+	case scan.EventHostMerged:
+		return ev.Old + " is the same device as " + ev.New + " (" + ev.Detail + ")"
+	case scan.EventHostSplit:
+		if ev.New == "" {
+			return ev.Old + " is a separate device (" + ev.Detail + ")"
+		}
+		return ev.Old + " moved to the device of " + ev.New + " (" + ev.Detail + ")"
 	}
 	return ev.Detail
 }
