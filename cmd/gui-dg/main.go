@@ -79,6 +79,7 @@ type window struct {
 	changesG       *grid
 	timelineG      *grid
 	tl             *timeline     // session event log behind the Timeline tab
+	tlv            *timelineView // swimlane above the Timeline table
 	lastDone       []scan.Result // hosts of the last completed scan
 	haveLast       bool          // lastDone holds a completed scan
 	scansDone      int           // completed scans this session
@@ -294,7 +295,13 @@ func (w *window) buildPages(state config.State) {
 		p := byKey[k]
 		w.pages = append(w.pages, p)
 		w.tabs.Titles = append(w.tabs.Titles, p.title)
-		w.tabs.Pages = append(w.tabs.Pages, &pageView{w: w, t: p.t})
+		pv := &pageView{w: w, t: p.t}
+		if k == "timeline" {
+			w.tlv = newTimelineView(pv)
+			w.tabs.Pages = append(w.tabs.Pages, w.tlv)
+		} else {
+			w.tabs.Pages = append(w.tabs.Pages, pv)
+		}
 		if l := state.Layouts[k]; l != "" {
 			p.t.SetLayout(l)
 		}
@@ -350,6 +357,9 @@ func (w *window) flushTimeline() {
 	if w.tl.dirty {
 		w.tl.dirty = false
 		w.timelineG.reset(w.tl.rows())
+		if w.tlv != nil {
+			w.tlv.setEvents(w.tl.events)
+		}
 	}
 	w.timelineG.flush()
 }
