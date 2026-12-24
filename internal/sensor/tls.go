@@ -271,6 +271,45 @@ func DialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey) (net.Conn,
 	return dialTLS(ctx, ep, key, SessionALPN)
 }
 
+// ProbePin connects to a sensor without trusting it and returns the pin of the
+// key it presents, for the user to confirm (trust on first use, as ssh does).
+// The connection is closed at once and carries no session.
+func ProbePin(ctx context.Context, addr, socks string, key *ecdsa.PrivateKey) (string, error) {
+	cert, err := Certificate(key, "netscope-client")
+	if err != nil {
+		return "", err
+	}
+	dial, err := scan.MakeDialFunc(socks)
+	if err != nil {
+		return "", err
+	}
+	if dial == nil {
+		dial = (&net.Dialer{Timeout: 15 * time.Second}).DialContext
+	}
+	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	raw, err := dial(dctx, "tcp", addr)
+	if err != nil {
+		return "", err
+	}
+	defer raw.Close()
+	tc := tls.Client(raw, &tls.Config{
+		Certificates:       []tls.Certificate{cert},
+		MinVersion:         tls.VersionTLS13,
+		NextProtos:         []string{SessionALPN},
+		ServerName:         "netscope-sensor",
+		InsecureSkipVerify: true, //nolint:gosec // only reads the key; the caller asks the user to trust it
+	})
+	if err := tc.HandshakeContext(dctx); err != nil {
+		return "", fmt.Errorf("tls handshake with %s: %w", addr, err)
+	}
+	pcs := tc.ConnectionState().PeerCertificates
+	if len(pcs) == 0 {
+		return "", errors.New("sensor presented no certificate")
+	}
+	return pinOf(pcs[0].RawSubjectPublicKeyInfo), nil
+}
+
 func dialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey, alpn string) (*tlsClientConn, error) {
 	if !ValidPin(ep.Pin) {
 		return nil, errors.New("sensor pin is missing or malformed")

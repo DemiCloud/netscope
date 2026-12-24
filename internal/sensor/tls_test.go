@@ -275,3 +275,12 @@ func TestRevokeSelectors(t *testing.T) {
 		t.Errorf("revoke by name: %v", err)
 	}
 }
+
+func TestProbePin(t *testing.T) {
+	f := newTLSFixture(t)
+	key, _ := clientKey(t)
+	got, err := ProbePin(context.Background(), f.addr, "", key)
+	if err != nil || got != f.pin {
+		t.Fatalf("ProbePin = %q, %v; want %q", got, err, f.pin)
+	}
+}

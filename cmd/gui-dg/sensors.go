@@ -220,7 +220,7 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 		rows = []row{
 			{"Name", &b.name},
 			{"TLS address (host:port)", &b.tls},
-			{"Sensor pin (SHA-256 of its public key)", &b.pin},
+			{"Sensor fingerprint (leave empty to check it on first connect)", &b.pin},
 			{"SOCKS5 proxy (optional host:port)", &b.socks},
 		}
 	}
@@ -245,10 +245,59 @@ func (b *sensorForm) save() bool {
 		s = config.SensorConfig{Name: strings.TrimSpace(b.name.Text), TLS: strings.TrimSpace(b.tls.Text),
 			Pin: sensor.NormalizePin(b.pin.Text), Socks: strings.TrimSpace(b.socks.Text)}
 	}
+	if b.isTLS && s.Pin == "" {
+		return b.trustOnFirstUse(s)
+	}
 	if err := validateSensor(b.w.cfg.Sensors, b.idx, s); err != nil {
 		b.err = err.Error()
 		return false
 	}
+	b.store(s)
+	return true
+}
+
+// trustOnFirstUse connects to the sensor, shows the fingerprint it presents
+// and saves the sensor with that pin once the user confirms it.
+func (b *sensorForm) trustOnFirstUse(s config.SensorConfig) bool {
+	w := b.w
+	probe := s
+	probe.Pin = strings.Repeat("0", 32) // only the address and proxy are checked here
+	if err := validateSensor(w.cfg.Sensors, b.idx, probe); err != nil {
+		b.err = err.Error()
+		return false
+	}
+	path, err := clientKeyPath()
+	if err != nil {
+		b.err = err.Error()
+		return false
+	}
+	key, err := sensor.LoadOrCreateKey(path)
+	if err != nil {
+		b.err = err.Error()
+		return false
+	}
+	w.app.Toast("Contacting " + s.TLS + "...")
+	go func() {
+		pin, err := sensor.ProbePin(context.Background(), s.TLS, s.Socks, key)
+		w.app.Post(func() {
+			if err != nil {
+				w.app.Toast("Could not reach the sensor: " + err.Error())
+				return
+			}
+			s.Pin = pin
+			w.app.Confirm("Trust this sensor?", "The sensor at "+s.TLS+" presents the fingerprint\n\n"+
+				sensor.FormatPin(pin)+"\n\nCompare it with `netscope sensor fingerprint` on the sensor. "+
+				"Trust it only if they match.", "Trust", func() {
+				b.store(s)
+				w.app.Toast("Trusted " + s.Name)
+			})
+		})
+	}()
+	return true
+}
+
+// store saves s as a new sensor or over the one being edited.
+func (b *sensorForm) store(s config.SensorConfig) {
 	w := b.w
 	list := append([]config.SensorConfig(nil), w.cfg.Sensors...)
 	if b.idx < 0 {
@@ -261,7 +310,6 @@ func (b *sensorForm) save() bool {
 		w.app.Toast("Save failed: " + err.Error())
 	}
 	w.menu.Menus = w.menus()
-	return true
 }
 
 func (w *window) openSensorForm(idx int) {
