@@ -14,7 +14,7 @@ func hasItem(w *window, label string) bool {
 func TestElevateOfferedWhileStandard(t *testing.T) {
 	s := &Service{}
 	w := &window{local: s, svc: s}
-	if !hasItem(w, "Elevate Sensor...") {
+	if !hasItem(w, "Elevate Sensor") {
 		t.Error("File menu lacks Elevate Sensor while standard")
 	}
 	if c := w.sensorCard(); c.action != "Elevate Sensor" || c.do == nil {
@@ -22,8 +22,11 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 	}
 	s.elevated = true
 	for _, it := range w.fileItems() {
-		if it.Label == "Elevate Sensor..." && !(it.Checked && it.Disabled) {
-			t.Error("Elevate item not checked and disabled while elevated")
+		if it.Label == "Elevate Sensor" {
+			t.Error("Elevate still offered while elevated")
+		}
+		if it.Label == "Sensor Elevated" && !(it.Disabled && it.Dot.A > 0) {
+			t.Error("elevated item should be grayed with a status light")
 		}
 	}
 	if w.sensorCard().action != "" {
@@ -31,7 +34,7 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 	}
 	w.svc = &Service{}
 	s.elevated = false
-	if hasItem(w, "Elevate Sensor...") {
+	if hasItem(w, "Elevate Sensor") {
 		t.Error("Elevate shown for a remote sensor")
 	}
 }

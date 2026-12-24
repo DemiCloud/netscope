@@ -704,15 +704,20 @@ func (w *window) canElevate() bool {
 // fileItems is the File menu; Elevate Sensor is checked and grayed once elevated.
 func (w *window) fileItems() []ui.MenuItem {
 	items := []ui.MenuItem{
-		{Label: "Export Current Scan as JSON...", Do: func() { w.exportScan("json") }},
-		{Label: "Export Current Scan as CSV...", Do: func() { w.exportScan("csv") }},
-		{Label: "Export All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
-		{Label: "Export All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
+		{Label: "Export", Sub: []ui.MenuItem{
+			{Label: "Current Scan as JSON...", Do: func() { w.exportScan("json") }},
+			{Label: "Current Scan as CSV...", Do: func() { w.exportScan("csv") }},
+			{Label: "All Hosts as JSON...", Do: func() { w.exportHosts("json") }},
+			{Label: "All Hosts as CSV...", Do: func() { w.exportHosts("csv") }},
+		}},
 		{Separator: true},
 	}
 	if w.local != nil && w.svc == w.local {
-		done := w.local.Elevated() // cannot be undone, so it stays checked and disabled
-		items = append(items, ui.MenuItem{Label: "Elevate Sensor...", Checked: done, Disabled: done, Do: w.elevateSensor}, ui.MenuItem{Separator: true})
+		it := ui.MenuItem{Label: "Elevate Sensor", Do: w.elevateSensor}
+		if w.local.Elevated() { // cannot be undone: a green light and a grayed item say it is done
+			it = ui.MenuItem{Label: "Sensor Elevated", Disabled: true, Dot: ui.RGBA{R: 0x3c, G: 0xc8, B: 0x5a, A: 0xff}}
+		}
+		items = append(items, it, ui.MenuItem{Separator: true})
 	}
 	return append(items, ui.MenuItem{Label: "Quit", Do: w.quit})
 }
@@ -729,20 +734,20 @@ func (w *window) menus() []ui.Menu {
 		}},
 		{Label: "Tools", Items: w.toolsMenu()},
 		{Label: "Options", Items: []ui.MenuItem{
-			{Label: "Settings...", Do: w.openSettings},
-			{Label: "Manage Profiles...", Do: w.openProfiles},
+			{Label: "Settings", Do: w.openSettings},
+			{Label: "Manage Profiles", Do: w.openProfiles},
 			{Label: "Theme", Sub: w.themeItems()},
 			{Label: "Databases", Sub: []ui.MenuItem{
-				{Label: "Mac Vendors...", Do: w.openDatabases},
+				{Label: "Mac Vendors", Do: w.openDatabases},
 			}},
 		}},
 		{Label: "Help", Items: []ui.MenuItem{
-			{Label: "Help / FAQ...", Do: w.openFAQ},
-			{Label: "Connection Handlers...", Do: w.openHandlers},
+			{Label: "Help / FAQ", Do: w.openFAQ},
+			{Label: "Connection Handlers", Do: w.openHandlers},
 			{Separator: true},
 			{Label: "Version Info", Do: w.openVersion},
-			{Label: "Sensor Status...", Do: w.openStatus},
-			{Label: "Software Bill of Materials...", Do: w.openSBOM},
+			{Label: "Sensor Status", Do: w.openStatus},
+			{Label: "Software Bill of Materials", Do: w.openSBOM},
 			{Label: "About", Do: w.openAbout},
 		}},
 	}
@@ -754,7 +759,7 @@ func (w *window) menus() []ui.Menu {
 func (w *window) toolsMenu() []ui.MenuItem {
 	items := []ui.MenuItem{
 		{Label: "Hosts...", Do: w.openHostPicker},
-		{Label: "Services...", Do: w.openServices},
+		{Label: "Services", Do: w.openServices},
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},
 		{Separator: true},
@@ -768,7 +773,7 @@ func (w *window) toolsMenu() []ui.MenuItem {
 		ui.MenuItem{Separator: true},
 		ui.MenuItem{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, w.selectedIP()) }},
 		ui.MenuItem{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, w.selectedIP()) }},
-		ui.MenuItem{Label: "Background Workers...", Do: func() { w.openWorkers(w.svc) }},
+		ui.MenuItem{Label: "Background Workers", Do: func() { w.openWorkers(w.svc) }},
 	)
 }
 
@@ -778,15 +783,15 @@ func (w *window) toolsMenu() []ui.MenuItem {
 func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
 	return []ui.MenuItem{
 		{Label: "Cache", Sub: []ui.MenuItem{
-			{Label: "ARP Cache...", Disabled: !svc.Has("arp"), Do: func() { w.openARP(svc) }},
-			{Label: "Warm ARP Cache...", Disabled: !svc.Has("arp-ping"), Do: func() { w.warmARP(svc) }},
+			{Label: "ARP Cache", Disabled: !svc.Has("arp"), Do: func() { w.openARP(svc) }},
+			{Label: "Warm ARP Cache", Disabled: !svc.Has("arp-ping"), Do: func() { w.warmARP(svc) }},
 			{Label: dnsMenuLabel(svc), Disabled: !svc.Has("dns-snapshot") && !svc.Has("dns-flush"), Do: func() { w.openDNS(svc) }},
 		}},
-		{Label: "Route Table...", Disabled: !svc.Has("route-snapshot"), Do: func() { w.openRoutes(svc) }},
-		{Label: "Active Connections...", Disabled: !svc.Has("socket-snapshot"), Do: func() { w.openConnections(svc) }},
-		{Label: "Hosts File...", Disabled: !svc.Has("hosts-snapshot"), Do: func() { w.openHostsFile(svc) }},
-		{Label: "Local Interfaces...", Disabled: !svc.Has("if-snapshot"), Do: func() { w.openInterfaces(svc) }},
-		{Label: "Network Event Log...", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
+		{Label: "Route Table", Disabled: !svc.Has("route-snapshot"), Do: func() { w.openRoutes(svc) }},
+		{Label: "Active Connections", Disabled: !svc.Has("socket-snapshot"), Do: func() { w.openConnections(svc) }},
+		{Label: "Hosts File", Disabled: !svc.Has("hosts-snapshot"), Do: func() { w.openHostsFile(svc) }},
+		{Label: "Local Interfaces", Disabled: !svc.Has("if-snapshot"), Do: func() { w.openInterfaces(svc) }},
+		{Label: "Network Event Log", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
 	}
 }
 

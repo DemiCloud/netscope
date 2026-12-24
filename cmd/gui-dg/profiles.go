@@ -18,7 +18,7 @@ func (w *window) profileMenu() []ui.MenuItem {
 		items = append(items, ui.MenuItem{Label: name, Radio: true, Checked: strings.EqualFold(w.activeProfile, name),
 			Do: func() { w.selectProfile(name) }})
 	}
-	return append(items, ui.MenuItem{Separator: true}, ui.MenuItem{Label: "Manage Profiles...", Do: w.openProfiles})
+	return append(items, ui.MenuItem{Separator: true}, ui.MenuItem{Label: "Manage Profiles", Do: w.openProfiles})
 }
 
 // activeProfileValue returns the selected profile, if it still exists.
