@@ -42,6 +42,11 @@ type SYNProbeInfo struct {
 	// Variants lists the reply to each differing probe SYN, "kinds@window"
 	// per probe, "-" for none (raw tier only).
 	Variants string
+
+	// Optional extra tests (raw tier only), Nmap-style: ECN is the answer to a
+	// SYN with ECE+CWR, Closed the replies to SYN/ACK/FIN-PSH-URG probes at a
+	// closed port, Echo the answers to two ICMP echo variants.
+	ECN, Closed, Echo string
 }
 
 // ServiceInfo describes a service or device discovered via broadcast protocols.

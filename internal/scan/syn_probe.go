@@ -88,7 +88,12 @@ func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) S
 	} else {
 		recvFor(3 * synGap)
 	}
-	return analyzeReplies(replies, "raw")
+	info := analyzeReplies(replies, "raw")
+	if len(replies) > 0 && ctx.Err() == nil {
+		x := probeExtras(ctx, ip4, port)
+		info.ECN, info.Closed, info.Echo = x.ECN, x.Closed, x.Echo
+	}
+	return info
 }
 
 // buildSYNPacket crafts an IPv4/TCP SYN packet carrying the options and
