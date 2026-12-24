@@ -32,7 +32,8 @@ const (
 	wSSHRouterOS = 90 // SSH-2.0-ROSSSH: proprietary, as reliable as SNMP
 	wSSHSpecific = 85 // SSH banner naming a distro or vendor
 	wHTTPVendor  = 75 // Microsoft-IIS / HTTPAPI
-	wOUI         = 75 // MAC OUI vendor mapping
+	wOUI         = 75 // MAC OUI vendor that ships exactly one OS (MikroTik, Cisco...)
+	wOUIWeak     = 40 // MAC OUI vendor with several OS families (Apple: macOS/iOS/tvOS; Pi: Linux but also others)
 	wMDNS        = 65 // mDNS / SSDP service type or name
 	wSYN         = 55 // TCP SYN-ACK initial window fingerprint
 	wHTTPGeneric = 50 // Apache / nginx (runs on any OS)
@@ -86,9 +87,11 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 		v := strings.ToLower(vendor)
 		switch {
 		case strings.HasPrefix(v, "apple"):
-			vote(OSMacOS, wOUI)
+			// No iOS/tvOS hint exists, and most Apple devices on a LAN are
+			// phones, TVs and speakers, so this is weak evidence for macOS.
+			vote(OSMacOS, wOUIWeak)
 		case strings.Contains(v, "raspberry pi"):
-			vote(OSLinux, wOUI)
+			vote(OSLinux, wOUIWeak)
 		case strings.Contains(v, "mikrotik"):
 			vote(OSRouterOS, wOUI)
 		case strings.Contains(v, "cisco"):
@@ -195,10 +198,12 @@ func guessOS(icmpTTL uint8, banner BannerInfo, services []ServiceInfo, snmp *SNM
 		t := strings.ToLower(svc.Type)
 		n := strings.ToLower(svc.Name + " " + strings.Join(svc.Details, " "))
 		switch {
+		case strings.Contains(t, "_afp"):
+			vote(OSMacOS, wMDNS) // AFP file sharing is macOS-only
 		case strings.Contains(t, "_airplay"), strings.Contains(t, "_raop"),
-			strings.Contains(t, "_afp"), strings.Contains(t, "_device-info"),
-			strings.Contains(n, "apple"):
-			vote(OSMacOS, wMDNS)
+			strings.Contains(t, "_device-info"), strings.Contains(n, "apple"):
+			// AirPlay/RAOP run on iOS, tvOS, HomePod and third-party receivers.
+			vote(OSMacOS, wOUIWeak)
 		case strings.Contains(t, "_workstation") || strings.Contains(n, "linux"):
 			vote(OSLinux, wMDNS)
 		case strings.Contains(t, "windows") || strings.Contains(n, "windows"):

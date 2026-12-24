@@ -145,11 +145,11 @@ func TestGuessOS_SYNProbe(t *testing.T) {
 }
 
 func TestGuessOS_SYNBeatsVendor(t *testing.T) {
-	// Vendor OUI fires BEFORE SYN tier, so Apple OUI should still win over
-	// a Linux-looking window (Apple hardware CAN run Linux via Boot Camp, etc.)
+	// Apple OUI is weak evidence (phones, TVs, speakers), so a Linux-looking
+	// SYN-ACK outweighs it.
 	got, _ := guessOS(0, BannerInfo{}, nil, nil, "Apple, Inc.", SYNProbeInfo{WindowSize: 29200, Options: "MSS(1460) SACK TS NOP WScale(7)"})
-	if got != OSMacOS {
-		t.Errorf("vendor OUI should beat SYN window: got %q", got)
+	if got != OSLinux {
+		t.Errorf("SYN stack should beat weak Apple OUI: got %q", got)
 	}
 }
 
@@ -198,5 +198,16 @@ func TestGuessOS_Confidence(t *testing.T) {
 	)
 	if confMulti <= confSingle {
 		t.Errorf("corroborating signals should raise confidence: single=%d multi=%d", confSingle, confMulti)
+	}
+}
+
+func TestGuessOS_AppleOUIIsWeak(t *testing.T) {
+	_, conf := guessOS(0, BannerInfo{}, nil, nil, "Apple, Inc.", SYNProbeInfo{})
+	if conf == 0 || conf > 50 {
+		t.Errorf("Apple OUI alone should be low confidence, got %d", conf)
+	}
+	_, strong := guessOS(0, BannerInfo{}, nil, nil, "MikroTik", SYNProbeInfo{})
+	if strong < 75 {
+		t.Errorf("single-OS vendor OUI should stay strong, got %d", strong)
 	}
 }
