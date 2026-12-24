@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -236,12 +237,15 @@ func runTUI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: netscope --tui [OPTIONS] <target>\n\n")
-		fmt.Fprintf(os.Stderr, "  <target>  single IP or CIDR (e.g. 192.168.1.0/24)\n\n")
+		fmt.Fprintf(os.Stderr, "Terminal UI for network inspection.\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope tui [OPTIONS] <target>\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, pflag.ErrHelp) {
+			os.Exit(0) // pflag already printed the usage
+		}
 		fmt.Fprintln(os.Stderr, err)
 		fs.Usage()
 		os.Exit(2)

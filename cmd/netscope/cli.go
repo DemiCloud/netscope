@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -79,6 +80,9 @@ func runCLI() {
 	}
 
 	if err := fs.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, pflag.ErrHelp) {
+			os.Exit(0) // pflag already printed the usage
+		}
 		fmt.Fprintln(os.Stderr, err)
 		fs.Usage()
 		os.Exit(2)
