@@ -349,17 +349,17 @@ func (b *hostsAddBody) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	lh := c.LineHeight(13, false)
 	if !b.focused {
-		c.Focus(&b.ip)
+		c.App().Focus(&b.ip)
 		b.focused = true
 	}
 	y := r.Y
 	c.Text("IP address", r.X, y, 13, false, th.Muted)
 	y += lh + c.Px(2)
-	c.Field(&b.ip, r.X, y, r.W)
+	b.ip.Draw(c, r.X, y, r.W)
 	y += c.Px(36)
 	c.Text("Hostnames (space separated)", r.X, y, 13, false, th.Muted)
 	y += lh + c.Px(2)
-	c.Field(&b.names, r.X, y, r.W)
+	b.names.Draw(c, r.X, y, r.W)
 	if b.err != "" {
 		c.Text(b.err, r.X, y+c.Px(36), 13, false, th.Error)
 	}

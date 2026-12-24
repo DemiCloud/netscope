@@ -139,10 +139,10 @@ func (p *probeWin) Draw(c *ui.Canvas, r ui.Rect) {
 	y := r.Y + pad
 	x := r.X + pad
 	x += c.Text("Target", x, y+c.Px(6), 13, false, th.Muted) + c.Px(8)
-	c.Field(&p.ip, x, y, c.Px(170))
+	p.ip.Draw(c, x, y, c.Px(170))
 	x += c.Px(182)
 	x += c.Text("Port", x, y+c.Px(6), 13, false, th.Muted) + c.Px(8)
-	c.Field(&p.port, x, y, c.Px(80))
+	p.port.Draw(c, x, y, c.Px(80))
 	x += c.Px(92)
 	if pr := p.selected(); pr != nil {
 		c.Text(pr.Transport, x, y+c.Px(6), 13, false, th.Muted)
@@ -162,7 +162,7 @@ func (p *probeWin) Draw(c *ui.Canvas, r ui.Rect) {
 	x += c.Button("Copy Output", x, y, 0, func() { p.win.SetClipboard(p.out.text()) }) + pad
 	y += c.Px(40)
 	foot := c.Px(40)
-	c.TextArea(p.out.area, ui.Rect{X: r.X + pad, Y: y, W: r.W - 2*pad, H: r.H - (y - r.Y) - foot}, false)
+	p.out.area.Draw(c, ui.Rect{X: r.X + pad, Y: y, W: r.W - 2*pad, H: r.H - (y - r.Y) - foot})
 	c.Button("Close", r.X+r.W-pad-c.Px(70), r.Y+r.H-foot+c.Px(6), 0, p.win.Quit)
 }
 

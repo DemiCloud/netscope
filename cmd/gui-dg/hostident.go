@@ -52,12 +52,12 @@ func (b *mergeBody) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	lh := c.LineHeight(13, false)
 	if !b.focused {
-		c.Focus(&b.ip)
+		c.App().Focus(&b.ip)
 		b.focused = true
 	}
 	c.Text("IP address of the other host", r.X, r.Y, 13, false, th.Muted)
 	y := r.Y + lh + c.Px(2)
-	c.Field(&b.ip, r.X, y, r.W)
+	b.ip.Draw(c, r.X, y, r.W)
 	if b.err != "" {
 		c.Text(b.err, r.X, y+c.Px(36), 13, false, th.Error)
 	}

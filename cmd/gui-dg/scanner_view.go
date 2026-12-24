@@ -13,7 +13,7 @@ func (v *scannerView) Draw(c *ui.Canvas, r ui.Rect) {
 	rows := ui.Down(r, 0, ui.Fixed(c.Px(40)), ui.Flex(1))
 	bar := rows[0]
 	by := bar.Y + c.Px(6)
-	c.Field(&w.target, bar.X+c.Px(8), by, c.Px(360))
+	w.target.Draw(c, bar.X+c.Px(8), by, c.Px(360))
 	x := bar.X + c.Px(376)
 	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
 	if w.scanning {

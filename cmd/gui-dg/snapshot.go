@@ -370,7 +370,7 @@ func (d *SnapshotDialog[T]) export() {
 		if path == "" {
 			return
 		}
-		data := d.table.CSV(true)
+		data := d.table.Export(ui.ExportCSV, true)
 		if strings.EqualFold(pathExt(path), ".json") {
 			var b []byte
 			if b, err = csvToJSON(data); err == nil {
@@ -395,7 +395,7 @@ func (d *SnapshotDialog[T]) Draw(c *ui.Canvas, r ui.Rect) {
 	rows := ui.Down(r, 0, ui.Fixed(c.Px(40)), ui.Flex(1), ui.Fixed(c.Px(40)))
 
 	top := rows[0]
-	c.Field(&d.filter, top.X+c.Px(8), top.Y+c.Px(6), c.Px(300))
+	d.filter.Draw(c, top.X+c.Px(8), top.Y+c.Px(6), c.Px(300))
 	c.Button("Refresh", top.X+c.Px(316), top.Y+c.Px(6), 0, d.refresh)
 
 	d.table.Draw(c, rows[1])

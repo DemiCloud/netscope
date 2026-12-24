@@ -114,16 +114,16 @@ func (b *wolBody) Draw(c *ui.Canvas, r ui.Rect) {
 	lh := c.LineHeight(13, false)
 	y := r.Y
 	if !b.focused {
-		c.Focus(&b.mac)
+		c.App().Focus(&b.mac)
 		b.focused = true
 	}
 	c.Text("MAC address", r.X, y, 13, false, th.Muted)
 	y += lh + c.Px(2)
-	c.Field(&b.mac, r.X, y, r.W)
+	b.mac.Draw(c, r.X, y, r.W)
 	y += c.Px(36)
 	c.Text("Broadcast address", r.X, y, 13, false, th.Muted)
 	y += lh + c.Px(2)
-	c.Field(&b.bcast, r.X, y, r.W)
+	b.bcast.Draw(c, r.X, y, r.W)
 	y += c.Px(40)
 	col := th.Text
 	if b.isErr {
@@ -202,12 +202,12 @@ func (b *macBody) Draw(c *ui.Canvas, r ui.Rect) {
 	lh := c.LineHeight(13, false)
 	y := r.Y
 	if !b.focused {
-		c.Focus(&b.in)
+		c.App().Focus(&b.in)
 		b.focused = true
 	}
 	c.Text("MAC address", r.X, y, 13, false, th.Muted)
 	y += lh + c.Px(2)
-	c.Field(&b.in, r.X, y, r.W)
+	b.in.Draw(c, r.X, y, r.W)
 	y += c.Px(40)
 	if b.result != "" {
 		c.Text("Vendor", r.X, y, 13, false, th.Muted)

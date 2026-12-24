@@ -168,18 +168,18 @@ func (p *portScanWin) Draw(c *ui.Canvas, r ui.Rect) {
 	y := r.Y + pad
 	x := r.X + pad
 	x += c.Text("Target", x, y+c.Px(6), 13, false, th.Muted) + c.Px(8)
-	c.Field(&p.ip, x, y, c.Px(170))
+	p.ip.Draw(c, x, y, c.Px(170))
 	x += c.Px(182)
 	c.Button(portScanPresetLabel(p.preset), x, y, 0, func() {
-		c.OpenMenu(x, y+c.RowHeight(), presetLabels, func(i int) { p.preset = i })
+		openMenu(c, x, y+c.RowHeight(), presetLabels, func(i int) { p.preset = i })
 	})
 	y += c.Px(40)
 	x = r.X + pad
 	c.Button(portModeLabels[p.mode]+" \u25bc", x, y, 0, func() {
-		c.OpenMenu(x, y+c.RowHeight(), portModeLabels, func(i int) { p.mode = i })
+		openMenu(c, x, y+c.RowHeight(), portModeLabels, func(i int) { p.mode = i })
 	})
 	if p.mode == 1 {
-		c.Field(&p.ports, x+c.Px(150), y, r.W-x-c.Px(150)-pad+r.X)
+		p.ports.Draw(c, x+c.Px(150), y, r.W-x-c.Px(150)-pad+r.X)
 	}
 	y += c.Px(40)
 	foot := c.Px(76)

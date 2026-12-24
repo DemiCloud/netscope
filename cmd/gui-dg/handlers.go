@@ -72,7 +72,7 @@ type handlerForm struct {
 func (b *handlerForm) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	if !b.focused {
-		c.Focus(&b.fields[0])
+		c.App().Focus(&b.fields[0])
 		b.focused = true
 	}
 	pitch := c.RowHeight() + c.Px(8)
@@ -80,7 +80,7 @@ func (b *handlerForm) Draw(c *ui.Canvas, r ui.Rect) {
 	y := r.Y
 	for i, p := range handlerProtocols {
 		c.Text(p.name, r.X, y+(c.RowHeight()-c.LineHeight(13, false))/2, 13, false, th.Muted)
-		c.Field(&b.fields[i], r.X+lw, y, r.W-lw)
+		b.fields[i].Draw(c, r.X+lw, y, r.W-lw)
 		y += pitch
 	}
 	c.Text("%s is the host IP. Blank uses the OS default. Example: putty.exe -ssh %s", r.X, y, 13, false, th.Muted)

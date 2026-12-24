@@ -27,10 +27,10 @@ func newFilterBody(t *ui.Table, onChange, onEnter func()) *filterBody {
 
 func (b *filterBody) Draw(c *ui.Canvas, r ui.Rect) {
 	if !b.focused {
-		c.Focus(&b.f)
+		c.App().Focus(&b.f)
 		b.focused = true
 	}
-	c.Field(&b.f, r.X, r.Y, r.W)
+	b.f.Draw(c, r.X, r.Y, r.W)
 	h := c.Px(36)
 	b.t.Draw(c, ui.Rect{X: r.X, Y: r.Y + h, W: r.W, H: r.H - h})
 }

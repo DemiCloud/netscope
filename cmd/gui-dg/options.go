@@ -44,7 +44,7 @@ const settingsLabelW = 190
 func (b *settingsForm) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	if !b.focused {
-		c.Focus(&b.timeout)
+		c.App().Focus(&b.timeout)
 		b.focused = true
 	}
 	b.ports.Disabled = b.allPorts
@@ -67,12 +67,12 @@ func (b *settingsForm) Draw(c *ui.Canvas, r ui.Rect) {
 		{"Service min. confidence", &b.conf},
 	} {
 		c.Text(row.label, r.X, fy(y), 13, false, th.Muted)
-		c.Field(row.f, r.X+lw, y, r.W-lw)
+		row.f.Draw(c, r.X+lw, y, r.W-lw)
 		y += pitch
 	}
 	c.Text("Throttle preset", r.X, fy(y), 13, false, th.Muted)
 	c.Button(presetLabels[b.preset]+" \u25bc", r.X+lw, y, 0, func() {
-		c.OpenMenu(r.X+lw, y+c.RowHeight(), presetLabels, func(i int) { b.preset = i })
+		openMenu(c, r.X+lw, y+c.RowHeight(), presetLabels, func(i int) { b.preset = i })
 	})
 	y += pitch
 	x := r.X

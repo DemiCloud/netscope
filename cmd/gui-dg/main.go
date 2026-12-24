@@ -997,7 +997,7 @@ func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
 	case 1:
 		w.target.Text, w.autoTarget = subnets[0], false
 	default:
-		c.OpenMenu(x, y+c.Px(30), subnets, func(i int) { w.target.Text, w.autoTarget = subnets[i], false })
+		openMenu(c, x, y+c.Px(30), subnets, func(i int) { w.target.Text, w.autoTarget = subnets[i], false })
 	}
 }
 
@@ -1103,10 +1103,10 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	if w.findOpen {
 		fr := rows[1]
 		if w.focusFnd {
-			c.Focus(&w.find)
+			c.App().Focus(&w.find)
 			w.focusFnd = false
 		}
-		c.Field(&w.find, fr.X+c.Px(8), fr.Y+c.Px(4), c.Px(360))
+		w.find.Draw(c, fr.X+c.Px(8), fr.Y+c.Px(4), c.Px(360))
 		c.Button("Close", fr.X+c.Px(376), fr.Y+c.Px(4), 0, w.closeFind)
 	}
 

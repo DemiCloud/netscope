@@ -202,7 +202,7 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	lh := c.LineHeight(13, false)
 	if !b.focused {
-		c.Focus(&b.name)
+		c.App().Focus(&b.name)
 		b.focused = true
 	}
 	y := r.Y
@@ -227,7 +227,7 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 	for _, f := range rows {
 		c.Text(f.label, r.X, y, 13, false, th.Muted)
 		y += lh + c.Px(2)
-		c.Field(f.f, r.X, y, r.W)
+		f.f.Draw(c, r.X, y, r.W)
 		y += c.Px(40)
 	}
 	if b.err != "" {
@@ -349,7 +349,7 @@ func (b *pairForm) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	lh := c.LineHeight(13, false)
 	if !b.focused {
-		c.Focus(&b.name)
+		c.App().Focus(&b.name)
 		b.focused = true
 	}
 	y := r.Y
@@ -363,7 +363,7 @@ func (b *pairForm) Draw(c *ui.Canvas, r ui.Rect) {
 	} {
 		c.Text(f.label, r.X, y, 13, false, th.Muted)
 		y += lh + c.Px(2)
-		c.Field(f.f, r.X, y, r.W)
+		f.f.Draw(c, r.X, y, r.W)
 		y += c.Px(40)
 	}
 	if b.err != "" {
