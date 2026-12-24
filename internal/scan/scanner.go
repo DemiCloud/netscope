@@ -417,6 +417,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 
 	sem := make(chan struct{}, concurrency)
 	var scanWG sync.WaitGroup
+	gateways := defaultGateways()
 
 	for _, host := range hosts {
 		if ctx.Err() != nil {
@@ -476,6 +477,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 			broadcastMu.Unlock()
 
 			r.OS, r.OSConfidence = guessOS(r.TTL, r.Banner, r.Services, r.SNMP, r.Vendor, r.SYNProbe)
+			r.IsGateway = gateways[r.IP.String()]
 			r.Device = identify(r)
 			select {
 			case out <- r:

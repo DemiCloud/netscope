@@ -170,6 +170,7 @@ type Result struct {
 	SNMP         *SNMPInfo
 	SYNProbe     SYNProbeInfo   // TCP stack fingerprint from SYN-ACK (elevation-gated)
 	Services     []ServiceInfo  // mDNS, SSDP discoveries
+	IsGateway    bool           // the host is a default gateway of one of this sensor's interfaces
 	Device       DeviceIdentity // what the host is, each field marked confirmed or inferred
 }
 

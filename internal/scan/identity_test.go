@@ -59,3 +59,14 @@ func TestBrandIsWholeWord(t *testing.T) {
 		t.Fatal("brand matching must be whole-word")
 	}
 }
+
+func TestIdentifyGatewayIsInferredRouter(t *testing.T) {
+	d := identify(Result{IsGateway: true})
+	if d.Class.Value != ClassRouter || d.Class.Provenance != Inferred {
+		t.Fatalf("got %+v", d.Class)
+	}
+	d = identify(Result{IsGateway: true, OpenPorts: []int{9100}})
+	if d.Class.Value != ClassRouter {
+		t.Errorf("gateway should outrank a print port, got %q", d.Class.Value)
+	}
+}

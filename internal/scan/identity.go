@@ -2,6 +2,8 @@ package scan
 
 import (
 	"strings"
+
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // Provenance says how a piece of device identity is known. The two must never
@@ -93,6 +95,9 @@ func (p identPick) field() IdentField {
 // identify combines everything known about a host into a DeviceIdentity.
 func identify(r Result) DeviceIdentity {
 	var class, mfr, model identPick
+	if r.IsGateway {
+		class.offer(ClassRouter, "default gateway", Inferred, 65)
+	}
 
 	// ---- Self-announced services ----
 	for _, s := range r.Services {
@@ -409,4 +414,16 @@ func clip(s string, n int) string {
 		return s
 	}
 	return s[:n]
+}
+
+// defaultGateways returns the set of default-gateway addresses on this
+// sensor's interfaces.
+func defaultGateways() map[string]bool {
+	out := map[string]bool{}
+	for _, e := range netinfo.ReadInterfaces() {
+		if e.Gateway4 != "" {
+			out[e.Gateway4] = true
+		}
+	}
+	return out
 }
