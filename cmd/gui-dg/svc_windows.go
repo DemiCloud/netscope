@@ -8,6 +8,8 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
+
+	"github.com/DemiCloud/DemiGlass/ui"
 )
 
 func hideWindow(c *exec.Cmd) {
@@ -18,6 +20,9 @@ var shellExecuteW = syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
 
 // launchService starts the sensor subprocess; elevated goes through the UAC
 // "runas" verb (hidden window), otherwise a plain hidden child process.
+// prepareElevation: Windows shows its own UAC prompt.
+func prepareElevation(*ui.App) error { return nil }
+
 func launchService(exe string, args []string, elevated bool) error {
 	if !elevated {
 		cmd := exec.Command(exe, args...)

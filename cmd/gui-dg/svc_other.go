@@ -5,6 +5,7 @@ package guidg
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"syscall"
@@ -32,9 +33,13 @@ func launchService(exe string, args []string, elevated bool) error {
 	if err != nil {
 		return err
 	}
-	// No controlling terminal: a privilege helper must never prompt on, or
-	// write to, the terminal the TUI is drawing on.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	// A privilege helper must never prompt on, or write to, the terminal the
+	// TUI is drawing on. In the GUI, drop the controlling terminal. In the TUI
+	// the helper is `sudo -n`, which never prompts, and it must keep the
+	// terminal so it sees the credentials prepareElevation cached for it.
+	if !inTUI() {
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	}
 	var errOut bytes.Buffer
 	cmd.Stderr = &errOut
 	if err := cmd.Start(); err != nil {
@@ -55,6 +60,22 @@ func launchService(exe string, args []string, elevated bool) error {
 	case <-time.After(2 * time.Second):
 	}
 	return nil
+}
+
+func inTUI() bool { return os.Getenv("DEMIGLASS_BACKEND") == "tui" }
+
+// prepareElevation asks for the password before the sensor is relaunched. In
+// the terminal UI there is no dialog, so sudo gets the terminal for a moment
+// (`sudo -v` caches the credentials); the sensor then starts with `sudo -n`.
+// Call it on the UI thread. It does nothing outside the TUI.
+func prepareElevation(app *ui.App) error {
+	if !inTUI() || os.Getenv("SUDO_ASKPASS") != "" || os.Geteuid() == 0 {
+		return nil
+	}
+	if _, err := exec.LookPath("sudo"); err != nil {
+		return nil
+	}
+	return app.RunAttached("sudo", "-v")
 }
 
 // launchDaemon starts a long-lived sensor in its own session so it outlives

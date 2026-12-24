@@ -1048,7 +1048,11 @@ func (w *window) keepByIP(g *grid, col int) func(int) bool {
 // elevateSensor restarts the sensor with admin/root rights via the OS prompt.
 func (w *window) elevateSensor() {
 	w.status = "requesting elevation..."
-	if err := w.local.Elevate(); err != nil {
+	err := prepareElevation(w.app)
+	if err == nil {
+		err = w.local.Elevate()
+	}
+	if err != nil {
 		w.status = "elevation failed: " + err.Error()
 		w.app.Toast("Elevation failed: " + err.Error())
 		return
