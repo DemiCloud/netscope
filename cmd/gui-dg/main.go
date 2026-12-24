@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -272,6 +273,7 @@ func (w *window) buildPages(state config.State) {
 	}
 
 	def := []*page{
+		{key: "status", title: "Status", flush: func() {}},
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
 		{key: "mdns", title: "mDNS", t: w.mdns.t, flush: w.mdns.flush},
 		{key: "ssdp", title: "SSDP", t: w.ssdp.t, flush: w.ssdp.flush},
@@ -292,12 +294,20 @@ func (w *window) buildPages(state config.State) {
 		byKey[p.key] = p
 		keys = append(keys, p.key)
 	}
-	for _, k := range orderKeys(keys, state.TabOrder) {
+	saved := state.TabOrder
+	fresh := len(saved) > 0 && !slices.Contains(saved, "status")
+	if fresh { // first run with the Status tab: it leads, and opens
+		saved = append([]string{"status"}, saved...)
+		state.ActiveView = "status"
+	}
+	for _, k := range orderKeys(keys, saved) {
 		p := byKey[k]
 		w.pages = append(w.pages, p)
 		w.tabs.Titles = append(w.tabs.Titles, p.title)
 		pv := &pageView{w: w, t: p.t}
 		switch k {
+		case "status":
+			w.tabs.Pages = append(w.tabs.Pages, &statusView{w: w})
 		case "timeline":
 			w.tlv = newTimelineView(pv)
 			w.tabs.Pages = append(w.tabs.Pages, w.tlv)
@@ -306,7 +316,7 @@ func (w *window) buildPages(state config.State) {
 		default:
 			w.tabs.Pages = append(w.tabs.Pages, pv)
 		}
-		if l := state.Layouts[k]; l != "" {
+		if l := state.Layouts[k]; l != "" && p.t != nil {
 			p.t.SetLayout(l)
 		}
 	}
@@ -334,7 +344,9 @@ func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 	state.Layouts = map[string]string{}
 	for _, p := range w.pages {
 		state.TabOrder = append(state.TabOrder, p.key)
-		state.Layouts[p.key] = p.t.Layout()
+		if p.t != nil {
+			state.Layouts[p.key] = p.t.Layout()
+		}
 	}
 	for k, v := range w.dlgState { // dialogs record theirs when they close
 		state.Layouts[k] = v
@@ -791,6 +803,17 @@ func (w *window) closeFind() {
 // from the one that was active before.
 func (w *window) syncFilter() {
 	cur := w.pages[w.tabs.Selected].t
+	if cur == nil { // a page without a table, such as Status
+		if w.filtered != nil {
+			w.filtered.SetFilter("")
+			w.filtered = nil
+		}
+		if prev := w.hostTbl; prev != nil {
+			w.hostTbl, w.hostQ, w.hostFlt = nil, "", scan.ParseFilter("")
+			prev.Refresh()
+		}
+		return
+	}
 	text := ""
 	if w.findOpen {
 		text = w.find.Text
