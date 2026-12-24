@@ -34,6 +34,8 @@ type State struct {
 	// Layouts holds opaque per-tab table layouts (DemiGlass front-end), keyed
 	// by tab name. The front-end owns the string format.
 	Layouts map[string]string `json:"layouts,omitempty"`
+	// Theme is the GUI colour scheme: "system" (or empty), "light" or "dark".
+	Theme string `json:"theme,omitempty"`
 }
 
 // WindowState captures main window geometry and show state.

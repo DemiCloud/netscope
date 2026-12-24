@@ -32,6 +32,7 @@ type page struct {
 }
 
 type window struct {
+	theme   string // "system", "light" or "dark"
 	app     *ui.App
 	svc     *Service // the active sensor: scans, results and the status bar follow it
 	local   *Service // This Computer; the same object as svc unless a remote sensor is selected
@@ -161,7 +162,7 @@ func Run(version, target string) {
 	w.title = ui.TitleBar{Icon: icon, Menu: &w.menu, Tip: strings.TrimSpace("NetScope " + version)}
 	w.app = ui.New(ui.Config{Title: "NetScope", Size: ui.Size{W: 1100, H: 700}, Icon: icon, State: &winState, Root: w, OnCloseRequest: w.onCloseRequest,
 		Borderless: true, HitTest: w.title.HitTest})
-	w.app.FollowSystem(ui.DarkTheme(), ui.LightTheme())
+	w.setTheme(state.Theme)
 
 	// At most one table refresh per frame, however many results arrived.
 	w.app.Every(33*time.Millisecond, w.flush)
@@ -296,10 +297,13 @@ func (w *window) buildPages(state config.State) {
 		w.pages = append(w.pages, p)
 		w.tabs.Titles = append(w.tabs.Titles, p.title)
 		pv := &pageView{w: w, t: p.t}
-		if k == "timeline" {
+		switch k {
+		case "timeline":
 			w.tlv = newTimelineView(pv)
 			w.tabs.Pages = append(w.tabs.Pages, w.tlv)
-		} else {
+		case "hosts":
+			w.tabs.Pages = append(w.tabs.Pages, &scannerView{w: w, pv: pv})
+		default:
 			w.tabs.Pages = append(w.tabs.Pages, pv)
 		}
 		if l := state.Layouts[k]; l != "" {
@@ -339,6 +343,7 @@ func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 		state.Layouts[windowKey] = string(b)
 	}
 	state.ActiveProfile = w.activeProfile
+	state.Theme = w.theme
 	if len(w.pages) > 0 {
 		state.ActiveView = w.pages[w.tabs.Selected].key
 	}
@@ -638,6 +643,7 @@ func (w *window) menus() []ui.Menu {
 		{Label: "Options", Items: []ui.MenuItem{
 			{Label: "Settings...", Do: w.openSettings},
 			{Label: "Manage Profiles...", Do: w.openProfiles},
+			{Label: "Theme", Sub: w.themeItems()},
 			{Label: "Databases", Sub: []ui.MenuItem{
 				{Label: "Mac Vendors...", Do: w.openDatabases},
 			}},
@@ -968,24 +974,11 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 
 	bar := rows[1]
 	by := bar.Y + c.Px(6)
-	c.Field(&w.target, bar.X+c.Px(8), by, c.Px(360))
-	x := bar.X + c.Px(376)
-	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
-	if w.scanning {
-		x += c.Button("Stop", x, by, 0, w.stopScan)
-	} else {
-		x += c.Button("Scan", x, by, 0, w.startScan)
-	}
-	x += c.Px(16)
-	x += c.Checkbox(x, by, w.activeOnly, "Active only", w.toggleActiveOnly) + c.Px(16)
-	w.preset.Draw(c, x, by, c.Px(110))
-	rx := bar.X + bar.W - c.Px(8)
+	x := bar.X + c.Px(8)
 	if w.svc == w.local && !w.local.Elevated() {
-		rx -= c.Px(130)
-		c.Button("Elevate Sensor", rx, by, 0, w.elevateSensor)
-		rx -= c.Px(16)
+		x += c.Button("Elevate Sensor", x, by, 0, w.elevateSensor) + c.Px(16)
 	}
-	c.Checkbox(rx-c.Px(110), by, w.proxyOn, "Proxy Mode", w.toggleProxy)
+	c.Checkbox(x, by, w.proxyOn, "Proxy Mode", w.toggleProxy)
 
 	if w.findOpen {
 		fr := rows[2]
@@ -1018,5 +1011,5 @@ func (w *window) Event(e ui.Event) bool {
 		w.closeFind()
 		return true
 	}
-	return w.menu.Event(e) || w.preset.Event(e) || w.tabs.Event(e)
+	return w.menu.Event(e) || w.tabs.Event(e)
 }
