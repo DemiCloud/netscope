@@ -729,12 +729,31 @@ func (w *window) tabMenu(i int) []ui.MenuItem {
 
 // pageView is one tab's page: the table, with the find filter synced first.
 type pageView struct {
-	w *window
-	t *ui.Table
+	w    *window
+	t    *ui.Table
+	base string // the tab's own empty text, while the filtered one is shown
+}
+
+// filteredEmpty is shown instead of a tab's empty text when the find filter
+// hides every row of a tab that has data.
+const filteredEmpty = "No rows match the filter."
+
+// syncEmpty swaps the table's placeholder for filteredEmpty while the find
+// filter is active and hides all of a non-empty table's rows.
+func (p *pageView) syncEmpty() {
+	if p.t.Placeholder != filteredEmpty {
+		p.base = p.t.Placeholder
+	}
+	if p.w.findOpen && p.w.find.Text != "" && p.t.Len() > 0 && p.t.Shown() == 0 {
+		p.t.Placeholder = filteredEmpty
+	} else {
+		p.t.Placeholder = p.base
+	}
 }
 
 func (p *pageView) Draw(c *ui.Canvas, r ui.Rect) {
 	p.w.syncFilter()
+	p.syncEmpty()
 	p.t.Draw(c, r)
 }
 
