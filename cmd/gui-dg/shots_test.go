@@ -83,8 +83,9 @@ func TestShots(t *testing.T) {
 	w.app = sim.App()
 	for _, tab := range tabs {
 		w.selectTab(tab)
-		sim.Frame()
-		sim.Frame()
+		for i := 0; i < 300; i++ { // let the topology layout settle
+			sim.Frame()
+		}
 		if err := sim.PNG(filepath.Join(dir, "gui-"+tab+".png")); err != nil {
 			t.Fatal(err)
 		}
@@ -95,8 +96,9 @@ func TestShots(t *testing.T) {
 	w.app = cs.App()
 	for _, tab := range tabs {
 		w.selectTab(tab)
-		cs.Frame()
-		cs.Frame()
+		for i := 0; i < 300; i++ { // let the topology layout settle
+			cs.Frame()
+		}
 		if err := cs.PNG(filepath.Join(dir, "tui-"+tab+".png")); err != nil {
 			t.Fatal(err)
 		}
