@@ -67,7 +67,7 @@
 ## GUI
 
 - [x] **Linux / macOS GUI** — covered by the DemiGlass GUI (`cmd/gui-dg`, no CGo); the GTK3 path was removed
-- [ ] **Remove `cmd/gui-win`** (~17.7k lines, legacy Win32 GUI) once `cmd/gui-dg` parity is signed off by the maintainer
+- [x] **Remove `cmd/gui-win`** (~17.7k lines, legacy Win32 GUI) — removed with maintainer sign-off
 
 ## Change Detection
 

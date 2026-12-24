@@ -325,7 +325,6 @@ Version is injected at link time from `git describe`:
 ```text
 cmd/net-scope/       Unified entry point; dispatches to CLI, TUI, or GUI
 cmd/gui-dg/          DemiGlass GUI (Windows, Linux, macOS; no CGo)
-cmd/gui-win/         Legacy Win32 GUI (parity reference; to be removed)
 internal/scan/       All network I/O, scanning, enrichment, result types, wire protocol
 internal/config/     TOML config; Load() / SaveTo()
 ```
@@ -337,7 +336,7 @@ internal/config/     TOML config; Load() / SaveTo()
 - The GUI spawns itself as a `service` subprocess. The parent generates an ephemeral
   ECDSA P-256 TLS certificate and passes its SHA-256 fingerprint on the command line.
   Communication is newline-delimited JSON over a TLS 1.3 loopback connection.
-- The service IPC client (`cmd/gui-win/service.go`) has zero GUI imports — it can be
+- The service IPC client (`cmd/gui-dg/service.go`) has zero GUI imports — it can be
   reused by any front-end.
 - No CGo on Windows, Linux static, or FreeBSD. Win32 accessed entirely via
   `syscall.NewLazyDLL`.

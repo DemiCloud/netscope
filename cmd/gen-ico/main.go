@@ -87,7 +87,7 @@ func main() {
 // teal network-topology rings graduating from bright (outer) to dim (inner),
 // node dots at each ring, asymmetric spokes connecting adjacent layers, and a
 // bright focal anchor at the centre.
-// Kept in sync with cmd/gui-win/icon.go drawIcon().
+// Mirrors the window icon drawn in cmd/gui-dg.
 func drawIcon(size int) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, size, size))
 	cx := float64(size) / 2.0 // center x = center y (square icon)

@@ -25,7 +25,6 @@ Platform defaults and the full directory tree: `docs/dev/layout.md`.
 
 - `cmd/net-scope/`: unified entry point (build this); `cmd/cli/`, `cmd/tui/`: legacy standalone entry points
 - `cmd/gui-dg/`: DemiGlass GUI, no CGo, the one GUI on Windows, Linux (X11/Wayland) and macOS (Cocoa)
-- `cmd/gui-win/`: legacy native Win32 GUI, kept as the parity reference until removed (`package guiwin`, `//go:build windows`)
 - `cmd/gen-ico/`, `cmd/gen-rsrc/`: generate `icon.ico` and the `.syso` (never hand-edit the `.syso`)
 - `internal/scan/`: scanning, probing, discovery, wire types (`ServiceCmd`/`ServiceMsg`)
 - `internal/netinfo/`: read-only OS queries (interfaces, ARP/DNS/route tables, sockets, hosts file, DHCP capture)
@@ -75,13 +74,12 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
   - Display logic (layouts, colours, fonts, widget state) lives in the front-end package only, never in `internal/`.
   - The service IPC client (`service.go` in a front-end) imports no GUI packages, only stdlib and `internal/scan`.
   - Config parsing and defaults live in `internal/config/`; front-ends only call `Load()` / `SaveTo()`.
-  - No Win32 code outside `cmd/gui-win/`; GUI code lives in `cmd/gui-dg/` on the DemiGlass toolkit only.
+  - GUI code lives in `cmd/gui-dg/` on the DemiGlass toolkit only; no direct Win32 GUI code.
 - New feature order: implement in `internal/scan/`, expose via `ServiceCmd`/`ServiceMsg`, wire into the front-end last.
 
 ## Read when relevant
 
 | When | Read |
 | --- | --- |
-| Touching `cmd/gui-win/` (framework/app split, snapshot dialogs, UI state persistence) | `docs/dev/win32-gui.md` |
 | Touching go.mod or offline builds | `docs/dev/deps.md` |
 | Navigating `cmd/`, or changing platform default modes | `docs/dev/layout.md` |

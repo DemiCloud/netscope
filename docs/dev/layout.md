@@ -19,9 +19,6 @@ in isolation, but **the canonical entry point is `cmd/net-scope/`**.
 `cmd/gui-dg/` is **the GUI** on every platform — the DemiGlass toolkit (Win32,
 X11, Wayland and Cocoa backends), no CGo, one static binary.
 
-`cmd/gui-win/` is the **legacy Win32 GUI**, kept only as the parity reference
-until it is removed.
-
 ## Repository layout
 
 ```text
@@ -32,18 +29,9 @@ cmd/
     tui_notwindows.go ← runTUI() — Linux/BSD only (!windows build tag)
     dispatch_windows.go  ← subcommand dispatch; AttachConsole heuristic for default
     dispatch_other.go       ← subcommand dispatch; CLI default for Linux, macOS and BSD
-  gui-win/            ← package guiwin — Win32 GUI (Windows only, primary graphical target)
-    fw_win32.go       ← Win32 types, constants, DLL procs, thin wrappers (no app logic)
-    fw_dialog.go      ← modal loop, registerDialogClass, ctlColorDialog helper
-    fw_listview.go    ← ListView helpers
-    win32.go          ← app constants: WM_APP IDs, IDC_*, IDM_*, isElevated()
-    main.go           ← Run(version, target string); LockOSThread
-    ui.go             ← main window WndProc, layout, menus
-    service.go        ← sensor service IPC client (no Win32 imports; reusable)
-    (other app files: dialog.go, dialog_host.go, listview.go, crash.go, icon.go)
   gui-dg/             ← package guidg — DemiGlass GUI (all platforms, no CGo)
-  gen-ico/            ← go run ./cmd/gen-ico/ → cmd/gui-win/icon.ico
-  gen-rsrc/           ← go run ./cmd/gen-rsrc/ → cmd/gui-win/resource_windows_amd64.syso
+  gen-ico/            ← go run ./cmd/gen-ico/ → cmd/net-scope/icon.ico
+  gen-rsrc/           ← go run ./cmd/gen-rsrc/ → cmd/net-scope/resource_windows_amd64.syso
   cli/                ← standalone CLI (legacy, keep for reference)
   tui/                ← standalone TUI (legacy, keep for reference)
 internal/
