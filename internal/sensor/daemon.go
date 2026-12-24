@@ -62,10 +62,46 @@ func (c Config) retention() time.Duration {
 	return time.Duration(c.RetentionDays) * 24 * time.Hour
 }
 
-// LoadConfig reads path (empty means defaults). A listen address must be an
+// SystemConfigPath is where the sensor looks for its config when none is
+// named: /etc/netscope on Linux, /usr/local/etc/netscope on BSD and macOS,
+// %ProgramData%\netscope on Windows.
+func SystemConfigPath() string {
+	switch runtime.GOOS {
+	case "linux":
+		return "/etc/netscope/config.toml"
+	case "windows":
+		pd := os.Getenv("ProgramData")
+		if pd == "" {
+			pd = `C:\ProgramData`
+		}
+		return filepath.Join(pd, "netscope", "config.toml")
+	}
+	return "/usr/local/etc/netscope/config.toml"
+}
+
+// ResolveConfigPath picks the config file: an explicit path, else
+// $NETSCOPE_CONFIG, else the system path if that file exists, else "" (defaults).
+func ResolveConfigPath(path string) string {
+	if path != "" {
+		return path
+	}
+	if p := os.Getenv("NETSCOPE_CONFIG"); p != "" {
+		return p
+	}
+	if p := SystemConfigPath(); p != "" {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+// LoadConfig reads path, resolved by ResolveConfigPath (empty everywhere means
+// defaults). A listen address must be an
 // explicit host:port.
 func LoadConfig(path string) (Config, error) {
 	var c Config
+	path = ResolveConfigPath(path)
 	if path != "" {
 		if err := demibase.LoadTOML(path, &c); err != nil {
 			return c, err

@@ -42,3 +42,21 @@ func TestDatabaseDefaultsOff(t *testing.T) {
 		t.Fatalf("retention %v", c.retention())
 	}
 }
+
+func TestResolveConfigPath(t *testing.T) {
+	t.Setenv("NETSCOPE_CONFIG", "")
+	if got := ResolveConfigPath("a.toml"); got != "a.toml" {
+		t.Fatalf("explicit path lost: %q", got)
+	}
+	t.Setenv("NETSCOPE_CONFIG", "env.toml")
+	if got := ResolveConfigPath(""); got != "env.toml" {
+		t.Fatalf("env ignored: %q", got)
+	}
+	if got := ResolveConfigPath("a.toml"); got != "a.toml" {
+		t.Fatal("flag must beat env")
+	}
+	t.Setenv("NETSCOPE_CONFIG", "")
+	if p := SystemConfigPath(); p == "" || ResolveConfigPath("") != "" && ResolveConfigPath("") != p {
+		t.Fatalf("system path %q", p)
+	}
+}

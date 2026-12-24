@@ -15,6 +15,7 @@ import (
 )
 
 const sensorUsage = `net-scope sensor: run or reach a long-lived sensor daemon
+config: --config FILE, $NETSCOPE_CONFIG, or the system netscope/config.toml
 usage: net-scope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
        net-scope sensor attach [--socket PATH]
        net-scope sensor pair [--config FILE] [--host HOST]
