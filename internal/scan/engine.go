@@ -40,6 +40,14 @@ type EngineOptions struct {
 	// SensorID is a stable identifier reported in the Ready message. Empty
 	// generates a random one per Engine.
 	SensorID string
+	// HistoryDir enables the persistent store: the change log and the host
+	// table are kept there across restarts. Empty keeps history in memory
+	// for the life of the process. HistoryRetention bounds how long events are
+	// kept (zero = DefaultRetention).
+	HistoryDir       string
+	HistoryRetention time.Duration
+	// Logf receives store diagnostics. May be nil.
+	Logf func(format string, args ...any)
 }
 
 // Engine holds the state shared by every session of one sensor: the unified
@@ -62,6 +70,12 @@ type Engine struct {
 	discoveryViewsMu sync.Mutex
 
 	hosts hostTable
+
+	// events is the change log; netBase is the interface baseline that
+	// configuration changes are measured against.
+	events  *eventLog
+	netMu   sync.Mutex
+	netBase map[string]ifState
 }
 
 type svcRegKey struct {
@@ -78,12 +92,14 @@ func NewEngine(opts EngineOptions) *Engine {
 		_, _ = rand.Read(b[:])
 		opts.SensorID = hex.EncodeToString(b[:])
 	}
-	return &Engine{
+	e := &Engine{
 		opts:      opts,
 		svcReg:    map[svcRegKey]*Service{},
 		ssdpViews: map[string]*SSDPView{},
 		wsdViews:  map[string]*WSDView{},
 	}
+	e.openHistory()
+	return e
 }
 
 // hostChangeCmds are the commands that modify the host; they pass the policy
@@ -143,7 +159,7 @@ func capabilities() []string {
 	caps := []string{
 		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
-		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db",
+		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history",
 	}
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")

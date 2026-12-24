@@ -8,7 +8,7 @@ import "errors"
 func RunAsService(func(stop <-chan struct{}) error) (bool, error) { return false, nil }
 
 // InstallService is Windows only.
-func InstallService(exe, config string) error {
+func InstallService(exe, config string, extra ...string) error {
 	return errors.New("sensor install is only available on Windows")
 }
 

@@ -46,6 +46,22 @@ type session struct {
 	wdone chan struct{} // closed when the writer has exited
 
 	dropErr atomic.Value // error that ended the session abnormally (slow client)
+
+	// cover is the port-coverage predicate of the latest scan, used so that a
+	// port the scan never probed is not reported as closed.
+	cover atomic.Value // func(int) bool
+}
+
+// scanCover returns the predicate for the ports cfg probes.
+func scanCover(cfg *Config) func(int) bool {
+	if cfg.AllPorts {
+		return func(int) bool { return true }
+	}
+	set := make(map[int]bool, len(cfg.Ports))
+	for _, p := range cfg.Ports {
+		set[p] = true
+	}
+	return func(p int) bool { return set[p] }
 }
 
 // RunSession serves one already-authenticated connection until the client
@@ -69,6 +85,7 @@ func (e *Engine) RunSession(conn net.Conn) error {
 		wdone:  make(chan struct{}),
 	}
 	go s.writer()
+	go e.watch(ctx, s)
 	err := s.run()
 	// Flush what is already queued, then tear down.
 	close(s.quit)
@@ -141,9 +158,20 @@ func (s *session) send(msg ServiceMsg) error {
 	if err := s.enqueue(msg); err != nil {
 		return err
 	}
-	for _, r := range s.e.hosts.observe(&msg, time.Now()) {
+	var cover func(int) bool
+	if c, ok := s.cover.Load().(func(int) bool); ok {
+		cover = c
+	}
+	recs, evs := s.e.hosts.observeEv(&msg, time.Now(), cover)
+	for _, r := range recs {
 		r := r
 		if err := s.enqueue(ServiceMsg{HostRec: &r}); err != nil {
+			return err
+		}
+	}
+	for _, ev := range evs {
+		ev = s.e.events.add(ev)
+		if err := s.enqueue(ServiceMsg{Event: &ev}); err != nil {
 			return err
 		}
 	}
@@ -322,6 +350,7 @@ func (s *session) run() error {
 			ctx, cancel := context.WithCancel(context.Background())
 			scanCancel = cancel
 			scanID := cmd.ScanID
+			s.cover.Store(scanCover(cmd.Config))
 
 			// Expand the target now so we can pre-emit "queued" states for
 			// every host before the scanner starts. ExpandTarget is
@@ -857,6 +886,21 @@ func (s *session) run() error {
 			if werr := streamSnapshot(safeSend, netinfo.ReadSockets(), func(e netinfo.SocketEntry) ServiceMsg {
 				return ServiceMsg{SocketEntry: &e}
 			}, ServiceMsg{SocketSnapDone: true}); werr != nil {
+				return werr
+			}
+
+		case "history":
+			since := time.Time{}
+			if cmd.Since > 0 {
+				since = time.Unix(0, cmd.Since)
+			}
+			for _, ev := range s.e.events.query(since, cmd.HistoryIP, cmd.HistoryMAC) {
+				ev := ev
+				if werr := safeSend(ServiceMsg{Event: &ev, EventsReplay: true}); werr != nil {
+					return werr
+				}
+			}
+			if werr := safeSend(ServiceMsg{EventsDone: true}); werr != nil {
 				return werr
 			}
 

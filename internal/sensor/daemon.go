@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	demibase "github.com/DemiCloud/DemiBase"
 	"github.com/demicloud/net-scope/internal/config"
@@ -34,6 +35,31 @@ type Config struct {
 	// tokens. Default: /var/db/net-scope (/var/lib/net-scope on Linux) for
 	// root, the per-user state directory otherwise.
 	StateDir string `toml:"state_dir"`
+	// Database keeps the host table and the change-event history on disk so
+	// they survive restarts. Default false: history lives in memory only.
+	Database bool `toml:"database"`
+	// DatabaseDir is where the database lives. Default: <state_dir>/db.
+	DatabaseDir string `toml:"database_dir"`
+	// RetentionDays is how long events are kept. Default 90.
+	RetentionDays int `toml:"retention_days"`
+}
+
+// historyDir returns the database directory, or "" when the database is off.
+func (c Config) historyDir() string {
+	if !c.Database {
+		return ""
+	}
+	if c.DatabaseDir != "" {
+		return c.DatabaseDir
+	}
+	return filepath.Join(c.StateDirOrDefault(), "db")
+}
+
+func (c Config) retention() time.Duration {
+	if c.RetentionDays <= 0 {
+		return 0 // engine default
+	}
+	return time.Duration(c.RetentionDays) * 24 * time.Hour
 }
 
 // LoadConfig reads path (empty means defaults). A listen address must be an
@@ -149,6 +175,9 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	hub := scan.NewHub(scan.EngineOptions{
 		HostChangesAllowed: o.Config.AllowHostChanges,
 		AppVersion:         o.AppVersion,
+		HistoryDir:         o.Config.historyDir(),
+		HistoryRetention:   o.Config.retention(),
+		Logf:               logf,
 	}, o.Config.passive())
 	hub.Logf = logf
 	if !grouped { // a group-shared sensor is not stoppable by one member

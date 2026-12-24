@@ -55,7 +55,7 @@ func RunAsService(run func(stop <-chan struct{}) error) (bool, error) {
 
 // InstallService registers an auto-start service running exe with the
 // sensor serve arguments, then starts it. Requires an elevated process.
-func InstallService(exe, config string) error {
+func InstallService(exe, config string, extra ...string) error {
 	m, err := mgr.Connect()
 	if err != nil {
 		return err
@@ -73,7 +73,7 @@ func InstallService(exe, config string) error {
 		DisplayName: "NetScope Sensor",
 		Description: "NetScope network sensor daemon",
 		StartType:   mgr.StartAutomatic,
-	}, ServiceArgs(config, sock)...)
+	}, ServiceArgs(config, sock, extra...)...)
 	if err != nil {
 		return fmt.Errorf("create service: %w", err)
 	}

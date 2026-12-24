@@ -65,6 +65,7 @@ type ServiceCmd struct {
 	// "route-snapshot", "route-delete",
 	// "socket-snapshot",
 	// "hosts-snapshot", "hosts-add", "hosts-delete",
+	// "history",
 	// "if-snapshot",
 	// "eventlog-snapshot",
 	// "wake",
@@ -93,6 +94,11 @@ type ServiceCmd struct {
 	// WolBroadcast is the UDP broadcast address for the "wake" command.
 	// Defaults to "255.255.255.255" when empty.
 	WolBroadcast string `json:"wol_broadcast,omitempty"`
+	// Since, HistoryIP and HistoryMAC filter the "history" command: events
+	// at or after Since (Unix nanoseconds, 0 = all) for one IP and/or MAC.
+	Since      int64  `json:"since,omitempty"`
+	HistoryIP  string `json:"history_ip,omitempty"`
+	HistoryMAC string `json:"history_mac,omitempty"`
 }
 
 // ServiceMsg is sent by the service to the GUI.
@@ -144,6 +150,13 @@ type ServiceMsg struct {
 	// HostRec is the sensor's merged record of one host, sent whenever it
 	// changes and retained for replay on attach ("hosts-db" capability).
 	HostRec *HostRecord `json:"host_rec,omitempty"`
+	// Event is one change event ("history" capability). It is sent live when
+	// the change is detected, and as the reply to a "history" command with
+	// EventsReplay set, followed by EventsDone. Event.ID is unique and
+	// increasing, so a client can drop duplicates between the two.
+	Event        *HostEvent `json:"event,omitempty"`
+	EventsReplay bool       `json:"events_replay,omitempty"`
+	EventsDone   bool       `json:"events_done,omitempty"`
 	// Err carries a human-readable error string.
 	Err string `json:"err,omitempty"`
 

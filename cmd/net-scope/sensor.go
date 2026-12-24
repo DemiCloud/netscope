@@ -15,11 +15,11 @@ import (
 )
 
 const sensorUsage = `net-scope sensor: run or reach a long-lived sensor daemon
-usage: net-scope sensor serve [--config FILE] [--socket PATH] [--tray]
+usage: net-scope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
        net-scope sensor attach [--socket PATH]
        net-scope sensor pair [--config FILE] [--host HOST]
        net-scope sensor clients [--config FILE] [revoke NAME|PIN]
-       net-scope sensor install [--config FILE] | uninstall   (Windows service)
+       net-scope sensor install [--config FILE] [--database] | uninstall   (Windows service)
 `
 
 // runSensor implements `net-scope sensor serve|attach` and returns the exit code.
@@ -35,6 +35,7 @@ func runSensor(args []string) int {
 	case "serve":
 		cfgPath := fs.String("config", "", "daemon config file")
 		tray := fs.Bool("tray", false, "show a tray icon (Launch GUI, Exit)")
+		db := fs.Bool("database", false, "keep host history on disk")
 		if fs.Parse(args[1:]) != nil {
 			return 2
 		}
@@ -42,6 +43,9 @@ func runSensor(args []string) int {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
 			return 1
+		}
+		if *db {
+			cfg.Database = true
 		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -84,12 +88,17 @@ func runSensor(args []string) int {
 		return 0
 	case "install":
 		cfgPath := fs.String("config", "", "daemon config file")
+		db := fs.Bool("database", false, "keep host history on disk")
 		if fs.Parse(args[1:]) != nil {
 			return 2
 		}
+		var extra []string
+		if *db {
+			extra = append(extra, "--database")
+		}
 		exe, err := os.Executable()
 		if err == nil {
-			err = sensor.InstallService(exe, *cfgPath)
+			err = sensor.InstallService(exe, *cfgPath, extra...)
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)

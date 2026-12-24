@@ -26,6 +26,46 @@ type HostRecord struct {
 type hostTable struct {
 	mu    sync.Mutex
 	hosts map[string]*HostRecord
+	state map[string]*hostState // per-host change-detection state, by IP
+	// macIPs lists the addresses each MAC has been seen at.
+	macIPs map[string]map[string]bool
+	// learnUntil suppresses new-device events while the table is first being
+	// filled (see learnWindow).
+	learnUntil time.Time
+	recent     map[string]time.Time // dedupe for mac-changed events
+}
+
+// hostState is what change detection remembers about a host beyond its
+// HostRecord.
+type hostState struct {
+	ports      map[int]string // open TCP port -> service name
+	portsKnown bool           // a completed scan has set ports
+	heard      time.Time      // last evidence other than the OS ARP cache
+	missed     int            // consecutive failed liveness checks
+	gone       bool
+}
+
+// learnWindow is how long after an empty start new devices are recorded
+// without an event: the first scan of a network finds everything "new".
+var learnWindow = 2 * time.Minute
+
+func (t *hostTable) init(now time.Time) {
+	if t.hosts == nil {
+		t.hosts = map[string]*HostRecord{}
+		t.state = map[string]*hostState{}
+		t.macIPs = map[string]map[string]bool{}
+		t.recent = map[string]time.Time{}
+	}
+}
+
+func (t *hostTable) noteMAC(mac, ip string) {
+	if mac == "" {
+		return
+	}
+	if t.macIPs[mac] == nil {
+		t.macIPs[mac] = map[string]bool{}
+	}
+	t.macIPs[mac][ip] = true
 }
 
 // unicastHost reports whether s is a usable unicast host address.
@@ -67,22 +107,60 @@ func factsOf(m *ServiceMsg) []hostFact {
 // observe folds the evidence in m into the table and returns a copy of each
 // record that changed.
 func (t *hostTable) observe(m *ServiceMsg, now time.Time) []HostRecord {
+	recs, _ := t.observeEv(m, now, nil)
+	return recs
+}
+
+// observeEv is observe plus the change events the evidence caused. cover
+// reports whether the scan that produced m probed a port (nil = all ports);
+// a port that was not probed cannot be reported closed.
+func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool) ([]HostRecord, []HostEvent) {
 	var out []HostRecord
+	var evs []HostEvent
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for _, f := range factsOf(m) {
 		if !unicastHost(f.ip) {
 			continue
 		}
-		if t.hosts == nil {
-			t.hosts = map[string]*HostRecord{}
+		t.init(now)
+		if t.learnUntil.IsZero() {
+			t.learnUntil = now.Add(learnWindow)
 		}
+		mac := normMAC(f.mac)
 		r, ok := t.hosts[f.ip]
 		changed := !ok
 		if !ok {
 			r = &HostRecord{IP: f.ip, FirstSeen: now}
 			t.hosts[f.ip] = r
+			t.state[f.ip] = &hostState{heard: now}
+			if now.After(t.learnUntil) && !t.knownElsewhere(mac, f.ip) {
+				evs = append(evs, HostEvent{Time: now, Kind: EventNewDevice, IP: f.ip,
+					MAC: mac, Vendor: f.vendor, Hostname: f.hostname})
+			}
 		}
+		st := t.state[f.ip]
+		if st == nil {
+			st = &hostState{heard: now}
+			t.state[f.ip] = st
+		}
+		if f.source != "arp" { // the OS keeps stale ARP entries long after a host left
+			st.heard, st.missed = now, 0
+			if st.gone {
+				st.gone = false
+				evs = append(evs, HostEvent{Time: now, Kind: EventDeviceBack, IP: f.ip,
+					MAC: normMAC(r.MAC), Hostname: r.Hostname, Vendor: r.Vendor})
+			}
+		}
+		if ok && mac != "" && normMAC(r.MAC) != "" && normMAC(r.MAC) != mac {
+			key := f.ip + "|" + normMAC(r.MAC) + "|" + mac
+			if last, seen := t.recent[key]; !seen || now.Sub(last) > time.Hour {
+				t.recent[key] = now
+				evs = append(evs, HostEvent{Time: now, Kind: EventMACChanged, IP: f.ip,
+					Old: normMAC(r.MAC), New: mac, Hostname: r.Hostname, Vendor: r.Vendor})
+			}
+		}
+		t.noteMAC(mac, f.ip)
 		set := func(dst *string, v string) {
 			if v != "" && v != "<nil>" && *dst != v {
 				*dst, changed = v, true
@@ -106,7 +184,179 @@ func (t *hostTable) observe(m *ServiceMsg, now time.Time) []HostRecord {
 			out = append(out, c)
 		}
 	}
+	if res := m.Result; res != nil && res.Alive && !res.Partial && unicastHost(res.IP.String()) {
+		evs = append(evs, t.diffPorts(res, now, cover)...)
+	}
+	return out, evs
+}
+
+// knownElsewhere reports whether mac is already known at another address of
+// the same family, so a new address is a move and not a new device.
+func (t *hostTable) knownElsewhere(mac, ip string) bool {
+	for other := range t.macIPs[mac] {
+		if other != ip && isIPv4(other) == isIPv4(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// diffPorts compares the open ports of a completed scan result with those
+// remembered for the host. The first completed scan only sets the baseline.
+func (t *hostTable) diffPorts(res *Result, now time.Time, cover func(int) bool) []HostEvent {
+	ip := res.IP.String()
+	r, st := t.hosts[ip], t.state[ip]
+	if r == nil || st == nil {
+		return nil
+	}
+	cur := map[int]string{}
+	names := map[int]string{}
+	for _, ps := range res.PortServices {
+		if ps.Proto == "" {
+			names[ps.Port] = ps.Name
+		}
+	}
+	for _, p := range res.OpenPorts {
+		cur[p] = names[p]
+	}
+	var evs []HostEvent
+	if st.portsKnown {
+		base := HostEvent{Time: now, IP: ip, MAC: normMAC(r.MAC), Hostname: r.Hostname, Vendor: r.Vendor}
+		for _, p := range sortedPorts(cur) {
+			if _, had := st.ports[p]; !had {
+				e := base
+				e.Kind, e.Port, e.Service = EventServiceUp, p, cur[p]
+				evs = append(evs, e)
+			}
+		}
+		for _, p := range sortedPorts(st.ports) {
+			if _, still := cur[p]; !still && (cover == nil || cover(p)) {
+				e := base
+				e.Kind, e.Port, e.Service = EventServiceDown, p, st.ports[p]
+				evs = append(evs, e)
+			} else if !still { // not probed this time: keep it
+				cur[p] = st.ports[p]
+			}
+		}
+	}
+	st.ports, st.portsKnown = cur, true
+	return evs
+}
+
+func sortedPorts(m map[int]string) []int {
+	out := make([]int, 0, len(m))
+	for p := range m {
+		out = append(out, p)
+	}
+	sort.Ints(out)
 	return out
+}
+
+// goneAfter is how long a host may be silent before it is probed, and
+// goneMisses how many failed probes in a row declare it gone.
+var (
+	goneAfter  = 10 * time.Minute
+	goneMisses = 2
+)
+
+// quiet returns the IPv4 hosts that have given no evidence for goneAfter and
+// are not already gone.
+func (t *hostTable) quiet(now time.Time) []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var out []string
+	for ip, st := range t.state {
+		if !st.gone && isIPv4(ip) && now.Sub(st.heard) > goneAfter {
+			out = append(out, ip)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// probed records the outcome of a liveness check on ip and returns the event
+// it caused, if any.
+func (t *hostTable) probed(ip string, alive bool, now time.Time) []HostEvent {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	st, r := t.state[ip], t.hosts[ip]
+	if st == nil || r == nil || st.gone {
+		return nil
+	}
+	if alive {
+		st.heard, st.missed = now, 0
+		return nil
+	}
+	if st.missed++; st.missed < goneMisses {
+		return nil
+	}
+	st.gone = true
+	mac := normMAC(r.MAC)
+	e := HostEvent{Time: now, Kind: EventDeviceGone, IP: ip, MAC: mac, Hostname: r.Hostname,
+		Vendor: r.Vendor, Detail: "last heard " + st.heard.Format(time.RFC3339)}
+	for other := range t.macIPs[mac] { // same MAC alive elsewhere: it moved
+		if o := t.state[other]; mac != "" && other != ip && isIPv4(other) && o != nil &&
+			!o.gone && now.Sub(o.heard) <= goneAfter && normMAC(t.hosts[other].MAC) == mac {
+			e.Kind, e.Old, e.New, e.Detail = EventIPChanged, ip, other, ""
+			e.IP = other
+			break
+		}
+	}
+	return []HostEvent{e}
+}
+
+// snapshot returns copies of every record, for replay to a client.
+func (t *hostTable) snapshot() []HostRecord {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]HostRecord, 0, len(t.hosts))
+	for _, r := range t.hosts {
+		c := *r
+		c.Sources = append([]string(nil), r.Sources...)
+		out = append(out, c)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].IP < out[j].IP })
+	return out
+}
+
+// export captures the table for persistence.
+func (t *hostTable) export() []persistedHost {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]persistedHost, 0, len(t.hosts))
+	for ip, r := range t.hosts {
+		ph := persistedHost{HostRecord: *r}
+		if st := t.state[ip]; st != nil {
+			ph.Heard, ph.Gone, ph.Known = st.heard, st.gone, st.portsKnown
+			ph.Ports = st.ports
+		}
+		out = append(out, ph)
+	}
+	return out
+}
+
+// load fills an empty table from a persisted snapshot. A table that starts
+// with history is not in its learning window: new devices are events at once.
+func (t *hostTable) load(hs []persistedHost, now time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.init(now)
+	for _, ph := range hs {
+		r := ph.HostRecord
+		t.hosts[r.IP] = &r
+		st := &hostState{heard: ph.Heard, gone: ph.Gone, portsKnown: ph.Known, ports: ph.Ports}
+		if st.ports == nil {
+			st.ports = map[int]string{}
+		}
+		if st.heard.IsZero() {
+			st.heard = r.LastSeen
+		}
+		t.state[r.IP] = st
+		t.noteMAC(normMAC(r.MAC), r.IP)
+	}
+	if len(hs) > 0 {
+		t.learnUntil = now
+	}
 }
 
 func containsStr(s []string, v string) bool {
