@@ -19,6 +19,11 @@ type HostRecord struct {
 	Sources   []string  `json:"sources"`         // scan, arp, dhcp, mdns, ssdp, wsd, service
 	FirstSeen time.Time `json:"first_seen"`
 	LastSeen  time.Time `json:"last_seen"`
+	// ID is the stable identity of the device: shared by every record (address)
+	// of one device, and kept when its IP or MAC changes. See identity.go.
+	ID        string   `json:"id,omitempty"`
+	Idents    []string `json:"idents,omitempty"`     // identifiers seen at this address
+	MaybeSame string   `json:"maybe_same,omitempty"` // ID of a device that may be the same
 }
 
 // hostTable is the Engine's host database. It persists across scans and
@@ -33,6 +38,10 @@ type hostTable struct {
 	// filled (see learnWindow).
 	learnUntil time.Time
 	recent     map[string]time.Time // dedupe for mac-changed events
+	// Identity index (identity.go): the devices holding each identifier, and
+	// the identifiers of each device.
+	byIdent    map[string]map[string]bool
+	hostIdents map[string]map[string]bool
 }
 
 // hostState is what change detection remembers about a host beyond its
@@ -77,8 +86,8 @@ func unicastHost(s string) bool {
 
 // hostFact is one piece of evidence about a host.
 type hostFact struct {
-	ip, source, mac, vendor, hostname string
-	alive                             bool
+	ip, source, mac, vendor, hostname, uuid string
+	alive                                   bool
 }
 
 func factsOf(m *ServiceMsg) []hostFact {
@@ -91,7 +100,11 @@ func factsOf(m *ServiceMsg) []hostFact {
 		f = append(f, hostFact{ip: a.IP, source: "arp", mac: a.MAC})
 	}
 	if s := m.BcastSvc; s != nil {
-		f = append(f, hostFact{ip: m.BcastIP, source: s.Source})
+		hf := hostFact{ip: m.BcastIP, source: s.Source}
+		if v := m.WSDView; v != nil && v.EndpointUUID != "" && v.EndpointUUID != "—" {
+			hf.uuid = v.EndpointUUID
+		}
+		f = append(f, hf)
 	}
 	if s := m.SvcUpdate; s != nil {
 		f = append(f, hostFact{ip: s.IP, source: "service"})
@@ -134,10 +147,14 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 			r = &HostRecord{IP: f.ip, FirstSeen: now}
 			t.hosts[f.ip] = r
 			t.state[f.ip] = &hostState{heard: now}
-			if now.After(t.learnUntil) && !t.knownElsewhere(mac, f.ip) {
+			t.bindIdents(r, factIdents(f))
+			if now.After(t.learnUntil) && !t.knownElsewhere(mac, f.ip) && !t.hasSibling(r) {
 				evs = append(evs, HostEvent{Time: now, Kind: EventNewDevice, IP: f.ip,
 					MAC: mac, Vendor: f.vendor, Hostname: f.hostname})
 			}
+		}
+		if ok && t.bindIdents(r, factIdents(f)) {
+			changed = true
 		}
 		st := t.state[f.ip]
 		if st == nil {
@@ -302,6 +319,12 @@ func (t *hostTable) probed(ip string, alive bool, now time.Time) []HostEvent {
 			break
 		}
 	}
+	if e.Kind == EventDeviceGone { // same device, new address
+		if other := t.successor(r, st.heard, now); other != "" {
+			e.Kind, e.Old, e.New, e.Detail = EventIPChanged, ip, other, ""
+			e.IP = other
+		}
+	}
 	return []HostEvent{e}
 }
 
@@ -313,6 +336,7 @@ func (t *hostTable) snapshot() []HostRecord {
 	for _, r := range t.hosts {
 		c := *r
 		c.Sources = append([]string(nil), r.Sources...)
+		c.Idents = append([]string(nil), r.Idents...)
 		out = append(out, c)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].IP < out[j].IP })
@@ -353,6 +377,23 @@ func (t *hostTable) load(hs []persistedHost, now time.Time) {
 		}
 		t.state[r.IP] = st
 		t.noteMAC(normMAC(r.MAC), r.IP)
+	}
+	t.initIdent()
+	ips := make([]string, 0, len(t.hosts))
+	for ip := range t.hosts {
+		ips = append(ips, ip)
+	}
+	sort.Strings(ips) // deterministic IDs for records saved before identities existed
+	for _, ip := range ips {
+		r := t.hosts[ip]
+		if r.ID == "" {
+			t.bindIdents(r, factIdents(hostFact{mac: r.MAC}))
+		}
+	}
+	for _, r := range t.hosts {
+		for _, id := range r.Idents {
+			t.index(r.ID, id)
+		}
 	}
 	if len(hs) > 0 {
 		t.learnUntil = now
