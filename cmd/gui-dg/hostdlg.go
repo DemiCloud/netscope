@@ -1,8 +1,8 @@
 package guidg
 
 import (
-	"net"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,112 +37,7 @@ func (b *filterBody) Draw(c *ui.Canvas, r ui.Rect) {
 
 func (b *filterBody) Event(e ui.Event) bool { return b.t.Event(e) }
 
-// hostPicker is the Tools > Hosts dialog.
-type hostPicker struct {
-	w    *window
-	ips  []string
-	body *filterBody
-	dlg  *ui.Dialog
-}
-
-func (w *window) openHostPicker() {
-	p := &hostPicker{w: w}
-	t := &ui.Table{
-		Columns:     []ui.Column{{Title: "IP", Width: 150}, {Title: "Hostname / NetBIOS", Width: 330}},
-		Placeholder: "No hosts yet. Run a scan, or type a hostname and press Enter.",
-	}
-	t.Len = func() int { return len(p.ips) }
-	t.Cell = func(r, c int) string {
-		if c == 0 {
-			return p.ips[r]
-		}
-		return w.reg.hosts[p.ips[r]].hostName()
-	}
-	t.Key = func(r int) string { return p.ips[r] }
-	t.Less = func(c, a, b int) bool {
-		if c == 0 {
-			return ipLess(p.ips[a], p.ips[b])
-		}
-		return strings.ToLower(w.reg.nameOf(p.ips[a])) < strings.ToLower(w.reg.nameOf(p.ips[b]))
-	}
-	t.OnActivate = func(row int) {
-		if row >= 0 && row < len(p.ips) {
-			w.hostDetailsIP(p.ips[row])
-		}
-	}
-	t.OnMenu = p.menu
-	p.body = newFilterBody(t, p.refresh, p.enter)
-	p.ips = w.reg.filterIPs("")
-	p.dlg = &ui.Dialog{Title: "Hosts", Body: p.body, BodySize: ui.Size{W: 520, H: 420},
-		Right: []ui.DialogButton{{Label: "Close", Cancel: true, Do: func() { w.picker = nil }}}}
-	w.picker = p
-	p.dlg.Open(w.app)
-}
-
-func (p *hostPicker) refresh() {
-	p.ips = p.w.reg.filterIPs(p.body.f.Text)
-	p.body.t.Refresh()
-}
-
-// enter opens the only or selected match; with no match it resolves the text.
-func (p *hostPicker) enter() {
-	if sel := p.body.t.Selected(); len(sel) > 0 && sel[0] < len(p.ips) {
-		p.w.hostDetailsIP(p.ips[sel[0]])
-		return
-	}
-	if len(p.ips) > 0 {
-		p.w.hostDetailsIP(p.ips[0])
-		return
-	}
-	name := strings.TrimSpace(p.body.f.Text)
-	switch {
-	case name == "":
-	case net.ParseIP(name) != nil:
-		p.w.app.Toast("No data for " + name)
-	case !p.w.svc.Has("resolve"):
-		p.w.app.Toast("The sensor cannot resolve names")
-	default:
-		p.w.svc.Send(scan.ServiceCmd{Cmd: "resolve", Target: name})
-		p.w.app.Toast("Resolving " + name + "...")
-	}
-}
-
-func (p *hostPicker) menu(row int) []ui.MenuItem {
-	if row < 0 || row >= len(p.ips) {
-		return nil
-	}
-	var ips []string
-	for _, i := range p.body.t.Selected() {
-		if i < len(p.ips) {
-			ips = append(ips, p.ips[i])
-		}
-	}
-	if len(ips) == 0 {
-		ips = []string{p.ips[row]}
-	}
-	w := p.w
-	return []ui.MenuItem{
-		{Label: "View Host", Disabled: len(ips) != 1, Do: func() { w.hostDetailsIP(ips[0]) }},
-		{Label: "Copy Data", Do: func() {
-			var rs []scan.Result
-			for _, ip := range ips {
-				rs = append(rs, w.reg.hosts[ip].merged())
-			}
-			if b, err := hostsJSON(rs); err == nil {
-				w.app.SetClipboard(string(b))
-			}
-		}},
-		{Separator: true},
-		{Label: "Forget Host", Do: func() {
-			w.app.ConfirmDanger("Forget host", forgetText(ips), "Forget", func() {
-				w.forgetHosts(ips)
-				p.refresh()
-			})
-		}},
-	}
-}
-
-// resolved takes the answer to a "resolve" command typed into the picker.
+// resolved takes the answer to a "resolve" command typed into the Hosts filter.
 func (w *window) resolved(m *scan.ResolveResult, now time.Time) {
 	if m.Err != "" {
 		w.app.Toast("Resolve failed: " + m.Err)
@@ -154,9 +49,6 @@ func (w *window) resolved(m *scan.ResolveResult, now time.Time) {
 			name = m.Hostname
 		}
 		w.reg.setHostname(ip, name, now)
-	}
-	if w.picker != nil {
-		w.picker.refresh()
 	}
 	if len(m.IPs) == 1 {
 		w.hostDetailsIP(m.IPs[0])
@@ -174,10 +66,11 @@ func forgetText(ips []string) string {
 		"will be deleted. The host may reappear if observed again."
 }
 
-// forgetHosts drops hosts from the registry, the Scanner table and the
+// forgetHosts drops hosts from the registry, the Hosts and Scanner tabs and the
 // Services tab.
 func (w *window) forgetHosts(ips []string) {
 	w.reg.forget(ips...)
+	w.hostDB.drop(func(cells []string) bool { return slices.Contains(ips, cells[0]) })
 	for _, ip := range ips {
 		w.changeLog().forget(ip)
 	}
@@ -374,9 +267,6 @@ func (w *window) hostDetailsIP(ip string) {
 				dlg.Close()
 				w.app.ConfirmDanger("Forget host", forgetText([]string{ip}), "Forget", func() {
 					w.forgetHosts([]string{ip})
-					if w.picker != nil {
-						w.picker.refresh()
-					}
 				})
 			}},
 		},

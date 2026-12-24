@@ -101,8 +101,8 @@ type window struct {
 
 	hosts          []scan.Result
 	byIP           map[string]int
-	reg            *registry   // every host and service of the session
-	picker         *hostPicker // the open Tools > Hosts dialog, or nil
+	reg            *registry // every host and service of the session
+	hostDB         *grid     // the Hosts tab: the sensor's host database
 	activeOnly     bool
 	proxyOn        bool          // session-only; seeded from the configured proxy
 	listener       listenerState // passive listener state, left of the status bar
@@ -305,14 +305,16 @@ func (w *window) buildPages(state config.State) {
 	w.timelineG = mk([]ui.Column{{Title: "Timestamp", Width: 110}, {Title: "Event Type", Width: 110}, {Title: "Host / IP", Width: 160},
 		{Title: "Detail", Width: 520}}, timelinePlaceholder(), false)
 
+	w.hostDB = hostDBGrid(w)
 	w.hostsTable.Keep = w.keepHost
-	for g, col := range map[*grid]int{w.mdns: 0, w.ssdp: 0, w.wsd: 0, w.network: 2, w.svcs: 1, w.issues: 3, w.changesG: 1} {
+	for g, col := range map[*grid]int{w.hostDB: 0, w.mdns: 0, w.ssdp: 0, w.wsd: 0, w.network: 2, w.svcs: 1, w.issues: 3, w.changesG: 1} {
 		g.t.Keep = w.keepByIP(g, col)
 		w.hostCols[g.t] = col
 	}
 
 	def := []*page{
 		{key: "status", title: "Status", flush: func() {}},
+		{key: "hostdb", title: "Hosts", t: w.hostDB.t, flush: w.hostDB.flush},
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
 		{key: "services", title: "Services", t: w.svcs.t, flush: w.svcs.flush},
 		group("discovery", "Discovery",
@@ -474,7 +476,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	}
 	switch {
 	case m.HostRec != nil:
-		w.reg.setRecord(*m.HostRec, now)
+		w.hostRecord(*m.HostRec, now)
 	case m.SyncBegin:
 		w.syncing = true
 		w.resetViews()
@@ -761,7 +763,7 @@ func (w *window) menus() []ui.Menu {
 // always, and the active sensor when it is a remote one.
 func (w *window) toolsMenu() []ui.MenuItem {
 	items := []ui.MenuItem{
-		{Label: "Hosts...", Do: w.openHostPicker},
+		{Label: "Hosts", Do: func() { w.showTab("hostdb") }},
 		{Label: "Services", Do: w.openServices},
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},

@@ -82,7 +82,7 @@ func (w *window) dashTiles() []dashTile {
 		events = len(w.tl.events)
 	}
 	return []dashTile{
-		{"\u2302", "Hosts Discovered", fmt.Sprint(len(w.reg.ips())), "", "hosts"},
+		{"\u2302", "Hosts Discovered", fmt.Sprint(len(w.reg.ips())), "", "hostdb"},
 		{"\u25B2", "Open Issues", n(w.issues), "", "issues"},
 		{"\u2666", "Changes Detected", n(w.changesG), "", "changes"},
 		{"\u2261", "Events Recorded", fmt.Sprint(events), "", "timeline"},

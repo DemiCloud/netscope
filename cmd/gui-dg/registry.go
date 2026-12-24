@@ -142,6 +142,7 @@ func (g *registry) forget(ips ...string) {
 	drop := map[string]bool{}
 	for _, ip := range ips {
 		delete(g.hosts, ip)
+		delete(g.db, ip)
 		drop[ip] = true
 	}
 	keep := g.svcs[:0]
