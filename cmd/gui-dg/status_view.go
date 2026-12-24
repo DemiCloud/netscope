@@ -71,9 +71,13 @@ func linkKind(typ string) string {
 }
 
 func (w *window) dashTiles() []dashTile {
-	// The sensor's own count covers every source; the registry count is the
-	// fallback for a sensor that predates it.
-	known := max(w.sensorHosts, w.reg.knownHosts())
+	alive := 0
+	for _, h := range w.hosts {
+		if h.Alive {
+			alive++
+		}
+	}
+	known := w.reg.knownHosts()
 	n := func(g *grid) string {
 		if g == nil {
 			return "0"
@@ -85,7 +89,7 @@ func (w *window) dashTiles() []dashTile {
 		events = len(w.tl.events)
 	}
 	return []dashTile{
-		{"\u2302", "Hosts Discovered", fmt.Sprint(known), "", "hosts"},
+		{"\u2302", "Hosts Discovered", fmt.Sprint(known), fmt.Sprintf("%d responding to scan", alive), "hosts"},
 		{"\u25B2", "Open Issues", n(w.issues), "", "issues"},
 		{"\u2666", "Changes Detected", n(w.changesG), "", "changes"},
 		{"\u2261", "Events Recorded", fmt.Sprint(events), "", "timeline"},

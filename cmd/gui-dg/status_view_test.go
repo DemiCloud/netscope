@@ -74,12 +74,7 @@ func TestSensorCardAndTiles(t *testing.T) {
 	w.reg.setResult(scan.Result{IP: net.ParseIP("192.0.2.2")}, now)
 	w.reg.addService("192.0.2.9", scan.ServiceInfo{Source: "ssdp", Name: "box"}, now)
 	tiles := w.dashTiles()
-	w.sensorHosts = 40
-	if w.dashTiles()[0].value != "40" {
-		t.Errorf("sensor count not shown: %+v", w.dashTiles()[0])
-	}
-	w.sensorHosts = 0
-	if tiles[0].value != "2" || tiles[0].delta != "" {
+	if tiles[0].value != "2" || tiles[0].delta != "1 responding to scan" {
 		t.Errorf("hosts tile = %+v", tiles[0])
 	}
 }

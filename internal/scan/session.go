@@ -138,7 +138,6 @@ func (s *session) endErr() error {
 // send queues msg for the client. It returns an error once the session has
 // ended, and drops the client if the queue stays full for writeTimeout.
 func (s *session) send(msg ServiceMsg) error {
-	s.e.known.observe(&msg)
 	select {
 	case <-s.ctx.Done():
 		return errSessionDone
