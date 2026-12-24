@@ -1,4 +1,4 @@
-//go:build !linux && !freebsd && !darwin
+//go:build !linux && !freebsd && !darwin && !windows
 
 package netinfo
 
@@ -7,8 +7,7 @@ import (
 	"errors"
 )
 
-// ListenL2Disc is not implemented here. Windows has no raw layer-2 capture
-// without a driver (Npcap) or CGo; the passive DHCP socket sees IP only.
+// ListenL2Disc is not implemented on this platform.
 func ListenL2Disc(_ context.Context, _ chan<- L2DiscEvent) error {
 	return errors.New("passive LLDP/CDP capture is not supported on this platform")
 }

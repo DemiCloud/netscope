@@ -96,10 +96,10 @@
 
 ## IPv6 Discovery
 
-- [x] **Passive IPv6 mDNS** — join `ff02::fb` and process mDNS announcements on IPv6; correlate with existing IPv4 mDNS records per host; no modification to the active prober required (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
-- [x] **Neighbor Discovery (NDP) listener** — passively receive ICMPv6 Neighbor Advertisement messages to build a link-local MAC→IPv6 mapping table; surface alongside the ARP table in the host registry (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
-- [x] **Link-local IPv6 awareness** — when a host is discovered via any mechanism, record its link-local `fe80::/10` address where available; display alongside IPv4 in the host detail view (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
-- [x] **IPv6 address correlation per host** — associate multiple IPv6 addresses (link-local, ULA, global) with the same host entry when MAC evidence links them; defer full IPv6 port scanning and large-range sweeps (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
+- [x] **Passive IPv6 mDNS** — join `ff02::fb` and process mDNS announcements on IPv6; correlate with existing IPv4 mDNS records per host; no modification to the active prober required (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows captures through optional Npcap; live capture unverified on hardware)
+- [x] **Neighbor Discovery (NDP) listener** — passively receive ICMPv6 Neighbor Advertisement messages to build a link-local MAC→IPv6 mapping table; surface alongside the ARP table in the host registry (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows captures through optional Npcap; live capture unverified on hardware)
+- [x] **Link-local IPv6 awareness** — when a host is discovered via any mechanism, record its link-local `fe80::/10` address where available; display alongside IPv4 in the host detail view (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows captures through optional Npcap; live capture unverified on hardware)
+- [x] **IPv6 address correlation per host** — associate multiple IPv6 addresses (link-local, ULA, global) with the same host entry when MAC evidence links them; defer full IPv6 port scanning and large-range sweeps (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows captures through optional Npcap; live capture unverified on hardware)
 
 ## Evidence / Confidence Surfacing
 
@@ -131,7 +131,7 @@
 
 ## LLDP / CDP Passive Parsing
 
-- [ ] **LLDP listener** — passive capture on Ethernet type `0x88CC`; decode TLVs: Chassis ID, Port ID, TTL, System Name, System Description, Management Address, Port Description; add discovered peers to the host registry with source `lldp`; no probing required (done on Linux/macOS/FreeBSD; Windows still needs a no-CGo raw layer-2 capture)
+- [ ] **LLDP listener** — passive capture on Ethernet type `0x88CC`; decode TLVs: Chassis ID, Port ID, TTL, System Name, System Description, Management Address, Port Description; add discovered peers to the host registry with source `lldp`; no probing required (done on Linux/macOS/FreeBSD; Windows captures through optional Npcap, loaded at run time without CGo; unverified on hardware)
 - [ ] **CDP passive parsing** — capture CDP frames (multicast `01:00:0c:cc:cc:cc`, SNAP `0x2000`); decode: Device ID, Addresses, Port ID, Capabilities, Platform, Software Version; surface in host detail; clearly mark as Cisco-proprietary; only decoded passively (done on Linux/macOS/FreeBSD; Windows as above)
 
 ## Independent Service / Tray Icon
