@@ -110,6 +110,7 @@ type window struct {
 	activeProfile  string // selected scan profile name, or ""
 	hostsDirty     bool
 	hostsAppended  bool
+	sensorHosts    int // hosts the sensor reports knowing, from any source
 	hostsTable     *ui.Table
 	mdns, ssdp     *grid
 	wsd, dhcp      *grid
@@ -468,6 +469,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	}
 	if inst != w.svc {
 		return
+	}
+	if m.KnownHosts > w.sensorHosts {
+		w.sensorHosts = m.KnownHosts
 	}
 	if w.syncing && (m.Result != nil || m.Done) {
 		w.scanID = m.ScanID // adopt the retained scan's id

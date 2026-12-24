@@ -60,6 +60,8 @@ type Engine struct {
 	ssdpViews        map[string]*SSDPView
 	wsdViews         map[string]*WSDView
 	discoveryViewsMu sync.Mutex
+
+	known knownHosts
 }
 
 type svcRegKey struct {

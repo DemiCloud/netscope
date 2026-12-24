@@ -53,6 +53,7 @@ func (w *window) resetViews() {
 		g.reset(nil)
 	}
 	w.hosts, w.byIP = nil, map[string]int{}
+	w.sensorHosts = 0
 	w.reg.reset()
 	w.tl.reset()
 	w.changeLog().reset()

@@ -141,6 +141,10 @@ type ServiceMsg struct {
 	// ProbeEvent carries one streaming line from a deep probe run (ExtProbeID path).
 	// The dialog receives N ProbeEvent messages, the last of which has Done=true.
 	ProbeEvent *ProbeEvent `json:"probe_event,omitempty"`
+	// KnownHosts, when non-zero, is the number of distinct hosts the sensor
+	// has evidence for from any source (see known_hosts.go). It is stamped on
+	// the message that grew the set, and only grows.
+	KnownHosts int `json:"known_hosts,omitempty"`
 	// Err carries a human-readable error string.
 	Err string `json:"err,omitempty"`
 
