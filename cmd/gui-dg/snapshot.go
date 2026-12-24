@@ -105,14 +105,14 @@ func openSnapshot[T any](w *window, svc *Service, spec SnapshotSpec[T]) {
 	}
 	d.table.OnMenu = d.menu
 	if spec.Open != nil {
-		d.table.OnOpen = func(r int) {
+		d.table.OnActivate = func(r int) {
 			if r >= 0 && r < len(d.rows) {
 				spec.Open(d, d.rows[r])
 			}
 		}
 	}
 	d.filter.Placeholder = "Filter"
-	d.filter.OnChange = func() { d.table.SetFilter(d.filter.Text) }
+	d.filter.OnChange = func(string) { d.table.SetFilter(d.filter.Text) }
 	if l := w.dlgState["dlg:"+spec.Key]; l != "" {
 		d.table.SetLayout(l)
 	}

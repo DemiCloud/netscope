@@ -36,9 +36,9 @@ func TestFilteredEmptyPlaceholder(t *testing.T) {
 
 func TestHostsTableOpensDetails(t *testing.T) {
 	w := keepWindow()
-	if w.hostsTable.OnOpen == nil {
-		t.Fatal("Scanner table has no OnOpen")
+	if w.hostsTable.OnActivate == nil {
+		t.Fatal("Scanner table has no OnActivate")
 	}
-	w.hostsTable.OnOpen(-1) // out of range rows are ignored
-	w.hostsTable.OnOpen(len(w.hosts))
+	w.hostsTable.OnActivate(-1) // out of range rows are ignored
+	w.hostsTable.OnActivate(len(w.hosts))
 }

@@ -183,7 +183,7 @@ func Run(version, target string) {
 	w.target.Placeholder = "Target (CIDR, range or host)"
 	w.target.OnEnter = w.startScan
 	w.find.Placeholder = "Find in table (Scanner: alive open:22 vendor:x -os:y)"
-	w.find.OnChange = w.syncFilter
+	w.find.OnChange = func(string) { w.syncFilter() }
 
 	w.dlgState = map[string]string{}
 	for k, v := range state.Layouts {

@@ -21,7 +21,7 @@ type filterBody struct {
 func newFilterBody(t *ui.Table, onChange, onEnter func()) *filterBody {
 	b := &filterBody{t: t}
 	b.f.Placeholder = "Filter"
-	b.f.OnChange, b.f.OnEnter = onChange, onEnter
+	b.f.OnChange, b.f.OnEnter = func(string) { onChange() }, onEnter
 	return b
 }
 
@@ -65,7 +65,7 @@ func (w *window) openHostPicker() {
 		}
 		return strings.ToLower(w.reg.hosts[p.ips[a]].hostName()) < strings.ToLower(w.reg.hosts[p.ips[b]].hostName())
 	}
-	t.OnOpen = func(row int) {
+	t.OnActivate = func(row int) {
 		if row >= 0 && row < len(p.ips) {
 			w.hostDetailsIP(p.ips[row])
 		}
@@ -229,7 +229,7 @@ func (w *window) openServices() {
 			w.serviceDetail(w.reg.svcs[idx[row]])
 		}
 	}
-	t.OnOpen = open
+	t.OnActivate = open
 	t.OnMenu = func(row int) []ui.MenuItem {
 		if row < 0 || row >= len(idx) {
 			return nil

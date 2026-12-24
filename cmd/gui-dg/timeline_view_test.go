@@ -39,7 +39,7 @@ func TestTimelineViewFollowsTableFilter(t *testing.T) {
 	if len(v.shown) != 1 || v.shown[0] != 1 {
 		t.Fatalf("shown = %v, want [1]", v.shown)
 	}
-	v.tl.OnSelect(0)
+	v.tl.OnChange(0)
 	if sel := tb.Selected(); len(sel) != 1 || sel[0] != 1 {
 		t.Errorf("table selection = %v, want [1]", sel)
 	}
