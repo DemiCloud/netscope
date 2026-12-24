@@ -302,7 +302,7 @@ func (w *window) buildPages(state config.State) {
 	w.changesG = mk([]ui.Column{{Title: "Change", Width: 140}, {Title: "IP Address", Width: 120}, {Title: "Detail", Width: 420}},
 		changesPlaceholder(false), false)
 	w.tl = newTimeline()
-	w.timelineG = mk([]ui.Column{{Title: "Timestamp", Width: 90}, {Title: "Event Type", Width: 110}, {Title: "Host / IP", Width: 160},
+	w.timelineG = mk([]ui.Column{{Title: "Timestamp", Width: 110}, {Title: "Event Type", Width: 110}, {Title: "Host / IP", Width: 160},
 		{Title: "Detail", Width: 520}}, timelinePlaceholder(), false)
 
 	w.hostsTable.Keep = w.keepHost
