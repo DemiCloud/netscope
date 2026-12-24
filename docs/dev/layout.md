@@ -7,10 +7,12 @@ When run with **no subcommand**, the platform default is used unless
 
 | Platform | Default mode | Notes |
 | --- | --- | --- |
-| Windows (terminal) | `cli` | Console shared with other processes |
-| Windows (double-click) | `gui` | Console is ours alone; it is freed |
-| Linux, macOS | `gui` | Only for bare `netscope` with a display (`DISPLAY`/`WAYLAND_DISPLAY`) and no `SSH_CONNECTION`; a target or flags give `cli`; override via `default_mode` |
-| FreeBSD / BSD | `cli` | TUI is the interactive interface; the GUI is untested there |
+| Windows | `gui` | A console made for us alone (double-click) is freed first |
+| Linux, macOS | `gui` | Only with a display (`DISPLAY`/`WAYLAND_DISPLAY`) and no `SSH_CONNECTION`; otherwise the help is printed |
+| FreeBSD / BSD | help | TUI is the interactive interface; the GUI is untested there |
+
+`default_mode` accepts `gui`, `tui` or `scan`. Commands: `gui`, `scan`, `tui`, `sensor`, `status`, `help`;
+a target without `scan` is an error. Dispatch is `commands.go`; help text is `help.go`.
 
 The old `cmd/cli/` and `cmd/tui/` entry points still exist and are buildable
 in isolation, but **the canonical entry point is `cmd/netscope/`**.

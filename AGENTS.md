@@ -11,11 +11,12 @@ active probing, passive signal analysis, and change detection for LAN environmen
 platform from `cmd/netscope/`; all modes are subcommands:
 
 ```text
-netscope cli    [target] [flags]   # plain-text output, all platforms
-netscope tui    [target] [flags]   # Bubbletea TUI, Linux/BSD only
-netscope gui    [target]           # native GUI: Windows or Linux GUI build
+netscope gui    [target]           # DemiGlass GUI; the default on Windows and with a display
+netscope scan   [flags] <target>   # plain-text/JSON/CSV scan, all platforms
+netscope tui    [flags] <target>   # Bubbletea TUI, Linux/BSD only
+netscope status [--socket PATH]    # query a running sensor
 netscope service <addr> <token>    # internal: sensor service subprocess
-netscope sensor serve|attach|pair|clients   # long-lived sensor daemon (see docs/dev/layout.md)
+netscope sensor serve|attach|pair|fingerprint|clients   # long-lived sensor daemon (see docs/dev/layout.md)
 ```
 
 With no subcommand the platform default applies unless `default_mode` is set in `config.toml`.

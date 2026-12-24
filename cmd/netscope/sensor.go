@@ -2,44 +2,91 @@ package main
 
 import (
 	"context"
-	"flag"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	flag "github.com/spf13/pflag"
+
 	guidg "github.com/demicloud/netscope/cmd/gui-dg"
 	"github.com/demicloud/netscope/internal/sensor"
 )
 
-const sensorUsage = `netscope sensor: run or reach a long-lived sensor daemon
-config: --config FILE, $NETSCOPE_CONFIG, or the system netscope/config.toml
-usage: netscope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
-       netscope sensor attach [--socket PATH]
-       netscope sensor pair [--config FILE] [--host HOST]
-       netscope sensor fingerprint [--config FILE]
-       netscope sensor clients [--config FILE] [revoke NAME|PIN]
-       netscope sensor install [--config FILE] [--database] | uninstall   (Windows service)
+const sensorHelp = `Run or reach a long-lived sensor daemon.
+
+Usage: netscope sensor COMMAND [OPTIONS]
+
+Commands:
+  serve        run the daemon
+  attach       bridge stdin/stdout to a running daemon (for SSH)
+  pair         print a one-time pairing string for TLS clients
+  fingerprint  print the daemon's identity pin
+  clients      list paired clients, or revoke one
+  install      install as a Windows service
+  uninstall    remove the Windows service
+
+Run 'netscope sensor COMMAND --help' for a command's options.
 `
+
+// sensorSub describes one sensor subcommand for its --help.
+var sensorSub = map[string]struct{ desc, usage string }{
+	"serve":       {"Run the sensor daemon.", "netscope sensor serve [OPTIONS]"},
+	"attach":      {"Bridge stdin/stdout to a running daemon, for use over SSH.", "netscope sensor attach [OPTIONS]"},
+	"pair":        {"Print a one-time pairing string for the TLS listener.", "netscope sensor pair [OPTIONS]"},
+	"fingerprint": {"Print the daemon's identity pin.", "netscope sensor fingerprint [OPTIONS]"},
+	"clients":     {"List paired clients, or revoke one by name or pin.", "netscope sensor clients [OPTIONS] [revoke NAME|PIN]"},
+	"install":     {"Install the sensor as a Windows service.", "netscope sensor install [OPTIONS]"},
+	"uninstall":   {"Remove the Windows service.", "netscope sensor uninstall"},
+}
 
 // runSensor implements `netscope sensor serve|attach` and returns the exit code.
 func runSensor(args []string) int {
 	if len(args) == 0 {
-		fmt.Fprint(os.Stderr, sensorUsage)
+		fmt.Fprint(os.Stderr, sensorHelp)
+		return 2
+	}
+	if isHelpFlag(args[0]) || args[0] == "help" {
+		fmt.Print(sensorHelp)
+		return 0
+	}
+	sub, known := sensorSub[args[0]]
+	if !known {
+		fmt.Fprintf(os.Stderr, "netscope sensor: unknown command %q\n\n%s", args[0], sensorHelp)
 		return 2
 	}
 	fs := flag.NewFlagSet("sensor "+args[0], flag.ContinueOnError)
-	fs.Usage = func() { fmt.Fprint(os.Stderr, sensorUsage) }
-	socket := fs.String("socket", "", "unix socket path")
+	fs.SortFlags = false
+	var out io.Writer = os.Stderr
+	for _, a := range args[1:] {
+		if isHelpFlag(a) {
+			out = os.Stdout // asked-for help goes to stdout
+		}
+	}
+	fs.SetOutput(out)
+	fs.Usage = func() {
+		fmt.Fprintf(out, "%s\n\nUsage: %s\n", sub.desc, sub.usage)
+		if hasFlags(fs) {
+			fmt.Fprintln(out, "\nOptions:")
+			fs.PrintDefaults()
+		}
+	}
+	socket := new(string)
+	switch args[0] {
+	case "serve", "attach":
+		fs.StringVar(socket, "socket", "", "unix socket path")
+	}
 	switch args[0] {
 	case "serve":
 		cfgPath := fs.String("config", "", "daemon config file")
 		tray := fs.Bool("tray", false, "show a tray icon (Launch GUI, Exit)")
 		db := fs.Bool("database", false, "keep host history on disk")
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		cfg, err := sensor.LoadConfig(*cfgPath)
 		if err != nil {
@@ -80,8 +127,8 @@ func runSensor(args []string) int {
 		}
 		return 0
 	case "attach":
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		if err := sensor.Attach(*socket, os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
@@ -91,8 +138,8 @@ func runSensor(args []string) int {
 	case "install":
 		cfgPath := fs.String("config", "", "daemon config file")
 		db := fs.Bool("database", false, "keep host history on disk")
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		var extra []string
 		if *db {
@@ -108,6 +155,9 @@ func runSensor(args []string) int {
 		}
 		return 0
 	case "uninstall":
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
+		}
 		if err := sensor.RemoveService(); err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
 			return 1
@@ -116,24 +166,39 @@ func runSensor(args []string) int {
 	case "pair":
 		cfgPath := fs.String("config", "", "daemon config file")
 		host := fs.String("host", "", "address clients should dial")
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		return runPair(*cfgPath, *host)
 	case "fingerprint":
 		cfgPath := fs.String("config", "", "daemon config file")
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		return runFingerprint(*cfgPath)
 	case "clients":
 		cfgPath := fs.String("config", "", "daemon config file")
-		if fs.Parse(args[1:]) != nil {
-			return 2
+		if err := fs.Parse(args[1:]); err != nil {
+			return parseExit(err)
 		}
 		return runClients(*cfgPath, fs.Args())
 	}
-	fmt.Fprint(os.Stderr, sensorUsage)
+	return 2
+}
+
+// hasFlags reports whether fs defines any flag.
+func hasFlags(fs *flag.FlagSet) bool {
+	any := false
+	fs.VisitAll(func(*flag.Flag) { any = true })
+	return any
+}
+
+// parseExit maps a flag parse error to an exit code: help is a success.
+func parseExit(err error) int {
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	fmt.Fprintln(os.Stderr, "netscope:", err)
 	return 2
 }
 
@@ -229,7 +294,7 @@ func runClients(cfgPath string, rest []string) int {
 		fmt.Printf("revoked %s (%s)\n", c.Name, c.Pin[:8])
 		return 0
 	}
-	fmt.Fprint(os.Stderr, sensorUsage)
+	fmt.Fprintln(os.Stderr, "usage: netscope sensor clients [OPTIONS] [revoke NAME|PIN]")
 	return 2
 }
 

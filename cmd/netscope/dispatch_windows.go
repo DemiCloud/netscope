@@ -5,12 +5,9 @@ package main
 import (
 	"fmt"
 	"os"
-	"strings"
 	"syscall"
 	"unsafe"
 
-	guidg "github.com/demicloud/netscope/cmd/gui-dg"
-	"github.com/demicloud/netscope/internal/config"
 	"github.com/demicloud/netscope/internal/scan"
 )
 
@@ -55,6 +52,12 @@ func needConsole() {
 	}
 }
 
+// prepConsole gives a console command somewhere to print.
+func prepConsole() { needConsole() }
+
+// guiByDefault reports whether a bare `netscope` opens the GUI: always on Windows.
+func guiByDefault() bool { return true }
+
 // dropConsole closes a console that Windows made for this process alone.
 func dropConsole() {
 	if consoleProcs() == 1 {
@@ -62,8 +65,8 @@ func dropConsole() {
 	}
 }
 
-// modes lists the front-end subcommands for the usage text.
-const modes = "cli|gui"
+// hasTUI reports whether the tui command exists on this platform.
+const hasTUI = false
 
 func run() {
 	// ── service subcommand ──────────────────────────────────────────────────
@@ -90,78 +93,7 @@ func run() {
 		return
 	}
 
-	// ── explicit subcommand ──────────────────────────────────────────────────
-	if len(os.Args) >= 2 {
-		switch os.Args[1] {
-		case "sensor":
-			os.Exit(runSensor(os.Args[2:]))
-		case "cli":
-			os.Args = append(os.Args[:1], os.Args[2:]...)
-			needConsole()
-			runCLI()
-			return
-		case "tui":
-			// TUI is not available on Windows.
-			needConsole()
-			fmt.Fprintln(os.Stderr, "netscope: tui mode is not available on Windows")
-			os.Exit(1)
-		case "gui", "gui-dg":
-			os.Args = append(os.Args[:1], os.Args[2:]...)
-			target := ""
-			for _, a := range os.Args[1:] {
-				if !strings.HasPrefix(a, "-") {
-					target = a
-					break
-				}
-			}
-			guidg.Run(version, target)
-			return
-		}
-	}
-
-	// ── no explicit subcommand: config default or platform heuristic ─────────
-	cfg, _, _ := config.Load()
-	switch cfg.DefaultMode {
-	case "cli":
-		needConsole()
-		runCLI()
-		return
-	case "tui":
-		needConsole()
-		fmt.Fprintln(os.Stderr, "netscope: tui mode is not available on Windows")
-		os.Exit(1)
-	case "gui":
-		dropConsole()
-		guidg.Run(version, "")
-		return
-	}
-
-	// Platform default: CLI when launched from a terminal (a console shared with
-	// other processes), GUI on double-click.
-	if consoleProcs() >= 2 {
-		runCLI()
-		return
-	}
-
-	// No terminal. Any flag-style arg means the user wants CLI
-	// (e.g. netscope --help from a launcher shortcut).
-	for _, arg := range os.Args[1:] {
-		if strings.HasPrefix(arg, "-") {
-			needConsole()
-			runCLI()
-			return
-		}
-	}
-
-	target := ""
-	for _, arg := range os.Args[1:] {
-		if !strings.HasPrefix(arg, "-") {
-			target = arg
-			break
-		}
-	}
-	dropConsole()
-	guidg.Run(version, target)
+	dispatch(os.Args[1:])
 }
 
 func reopenConsoleHandles() {

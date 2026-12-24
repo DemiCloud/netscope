@@ -52,7 +52,7 @@ func runCLI() {
 		fmt.Fprintf(os.Stderr, "%sconfig:%s %s\n", colGray, colReset, cfgPath)
 	}
 
-	fs := pflag.NewFlagSet("netscope", pflag.ContinueOnError)
+	fs := pflag.NewFlagSet("scan", pflag.ContinueOnError)
 	fs.SortFlags = false
 
 	timeout := fs.DurationP("timeout", "t", cfg.Scan.ParseTimeout(), "per-host probe timeout")
@@ -72,9 +72,8 @@ func runCLI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Network inspection and reconnaissance for LAN environments.\n")
-		fmt.Fprintf(os.Stderr, "Usage: netscope [%s] [OPTIONS] [target]\n", modes)
-		fmt.Fprintf(os.Stderr, "       netscope sensor serve|attach|pair|clients|fingerprint\n\n")
+		fmt.Fprintf(os.Stderr, "Scan a target and print the results.\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope scan [OPTIONS] TARGET\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
 	}

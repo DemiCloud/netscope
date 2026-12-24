@@ -45,12 +45,13 @@ type Hub struct {
 	readyCh chan struct{}
 	done    chan struct{}
 
-	mu    sync.Mutex
-	ready ServiceMsg
-	cur   *hubClient
-	keys  []string // insertion order of keyed retained messages
-	kept  map[string]ServiceMsg
-	dhcp  []ServiceMsg
+	started time.Time
+	mu      sync.Mutex
+	ready   ServiceMsg
+	cur     *hubClient
+	keys    []string // insertion order of keyed retained messages
+	kept    map[string]ServiceMsg
+	dhcp    []ServiceMsg
 }
 
 type hubClient struct {
@@ -75,6 +76,7 @@ func NewHub(opts EngineOptions, passive bool) *Hub {
 		readyCh: make(chan struct{}),
 		done:    make(chan struct{}),
 		kept:    map[string]ServiceMsg{},
+		started: time.Now(),
 	}
 	go func() { _ = h.e.RunSession(a) }()
 	go h.pump()

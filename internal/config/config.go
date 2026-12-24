@@ -29,7 +29,7 @@ type Config struct {
 	Scan ScanConfig `toml:"scan"`
 
 	// DefaultMode controls which UI is launched when netscope is run with no
-	// subcommand.  Valid values: "cli", "tui", "gui", "" (empty = platform
+	// subcommand.  Valid values: "scan", "tui", "gui", "" (empty = platform
 	// default: GUI on Windows, CLI elsewhere).
 	DefaultMode string `toml:"default_mode"`
 

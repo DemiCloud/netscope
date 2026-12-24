@@ -214,6 +214,8 @@ func tuiClamp(v, lo, hi int) int {
 // Entry point
 // ---------------------------------------------------------------------------
 
+func init() { tuiRun = runTUI }
+
 func runTUI() {
 	cfg, cfgPath, err := config.Load()
 	if err != nil {
@@ -237,8 +239,8 @@ func runTUI() {
 	showVersion := fs.BoolP("version", "V", false, "print version and exit")
 
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Terminal UI for network inspection.\n")
-		fmt.Fprintf(os.Stderr, "Usage: netscope tui [OPTIONS] <target>\n\n")
+		fmt.Fprintf(os.Stderr, "Terminal UI for network inspection.\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: netscope tui [OPTIONS] TARGET\n\n")
 		fmt.Fprintf(os.Stderr, "Options:\n")
 		fs.PrintDefaults()
 	}

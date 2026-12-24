@@ -48,19 +48,19 @@ A `checksums.txt` (SHA-256) is included in each release.
 netscope 192.168.1.0/24
 
 # Force CLI mode
-netscope cli 192.168.1.0/24
+netscope scan 192.168.1.0/24
 
 # Interactive TUI (Linux/BSD)
 netscope tui 192.168.1.0/24
 
 # Faster scan: shorter timeout, more workers
-netscope cli -t 500ms -c 512 192.168.1.0/24
+netscope scan -t 500ms -c 512 192.168.1.0/24
 
 # Export JSON to a file
-netscope cli -f json -o results.json 192.168.1.0/24
+netscope scan -f json -o results.json 192.168.1.0/24
 
 # Route all TCP through a SOCKS5 proxy
-netscope cli --socks 127.0.0.1:1080 10.0.0.0/8
+netscope scan --socks 127.0.0.1:1080 10.0.0.0/8
 ```
 
 ---
@@ -68,15 +68,17 @@ netscope cli --socks 127.0.0.1:1080 10.0.0.0/8
 ## Subcommands
 
 ```text
-netscope cli    [target] [flags]   # Plain-text output — all platforms
-netscope tui    [target] [flags]   # Bubbletea TUI — Linux/BSD only
 netscope gui    [target]           # DemiGlass GUI (Windows, Linux, macOS)
+netscope scan   [flags] <target>   # Plain-text, JSON or CSV scan — all platforms
+netscope tui    [flags] <target>   # Bubbletea TUI — Linux/BSD only
 netscope sensor serve|attach|pair|clients|fingerprint   # Sensor daemon (see Sensors below)
+netscope status [--socket PATH]    # Version, uptime and host count of a running sensor
+netscope help [command]            # Help; every command also takes --help
 netscope service <addr> <token>    # Internal: sensor service subprocess (spawned by GUI)
 ```
 
-With a target or flags and no subcommand, `netscope` runs the CLI. Bare `netscope` opens the GUI
-in a graphical session (Windows, Linux, macOS) and prints usage otherwise (SSH, no display).
+Bare `netscope` opens the GUI on Windows and in a graphical session on Linux and macOS; over SSH or
+with no display it prints the help. A target needs `scan`: `netscope scan 192.0.2.0/24`.
 
 ## Sensors
 
@@ -98,21 +100,22 @@ netscope sensor clients [revoke NAME|PIN]  # list or revoke paired GUIs
 
 Details, config keys and the safety model: [Remote Sensors](https://github.com/DemiCloud/netscope/wiki/Remote-Sensors).
 
-Running with **no subcommand** picks the platform default:
+Bare `netscope` (no subcommand) picks the platform default:
 
 | Platform | Default |
 | ---------- | --------- |
-| Windows (terminal, shared console) | `cli` |
-| Windows (double-click, own console) | `gui` |
-| Linux, macOS | `gui` when bare `netscope` runs in a graphical session; otherwise `cli` (override with `default_mode = "gui"`, `"tui"` or `"cli"`) |
-| FreeBSD / BSD | `cli` |
+| Windows | `gui` |
+| Linux, macOS | `gui` in a graphical session (not over SSH); otherwise help |
+| FreeBSD / BSD | help |
+
+Override with `default_mode = "gui"`, `"tui"` or `"scan"` in `config.toml`.
 
 ---
 
 ## CLI Flags
 
 ```text
-netscope cli [flags] <target>
+netscope scan [flags] <target>
 ```
 
 `target` is a single IPv4 address (`10.0.0.1`) or CIDR range (`192.168.1.0/24`).
@@ -154,7 +157,7 @@ automatically — the GUI prompts on first save.
 
 ```toml
 # Platform default when no subcommand is given.
-# Values: "cli", "tui", "gui", or "" (platform auto-select)
+# Values: "scan", "tui", "gui", or "" (platform auto-select)
 default_mode = ""
 
 [scan]
@@ -281,7 +284,7 @@ DHCP capture. The main GUI window itself does not need elevation.
 ## SOCKS5 Proxy Mode
 
 ```bash
-netscope cli --socks 127.0.0.1:1080 10.10.0.0/16
+netscope scan --socks 127.0.0.1:1080 10.10.0.0/16
 ```
 
 When a proxy is configured all TCP connections (port scans and banner grabs) are routed
