@@ -96,6 +96,9 @@ func NewHub(opts EngineOptions, passive bool) *Hub {
 			if r.Elevated && hasCap(r.Capabilities, "l2disc") {
 				cmds = append(cmds, "l2disc-start")
 			}
+			if r.Elevated && hasCap(r.Capabilities, "ndp") {
+				cmds = append(cmds, "ndp-start")
+			}
 			for _, c := range cmds {
 				h.toCore(ServiceCmd{Cmd: c})
 			}
@@ -248,6 +251,8 @@ func (h *Hub) retain(m ServiceMsg) {
 		h.keep("wsd:"+m.WSDView.IP, m)
 	case m.L2Disc != nil: // latest advertisement per neighbour port
 		h.keep("l2:"+m.L2Disc.Protocol+":"+m.L2Disc.SrcMAC+":"+m.L2Disc.PortID, m)
+	case m.NDP != nil: // latest message per sender, kind and address
+		h.keep("ndp:"+m.NDP.Kind+":"+m.NDP.SrcMAC+":"+m.NDP.SrcIP+":"+m.NDP.Target, m)
 	case m.DHCP != nil:
 		if len(h.dhcp) >= dhcpRing {
 			h.dhcp = h.dhcp[1:]

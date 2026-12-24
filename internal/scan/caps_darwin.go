@@ -16,5 +16,5 @@ func platformCaps(caps []string) []string {
 			out = append(out, c)
 		}
 	}
-	return append(out, "dhcp", "l2disc", "dns-flush")
+	return append(out, "dhcp", "l2disc", "ndp", "dns-flush")
 }

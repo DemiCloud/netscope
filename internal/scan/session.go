@@ -243,12 +243,13 @@ func (s *session) run() error {
 	var scanCancel context.CancelFunc
 	var dhcpCancel context.CancelFunc
 	var l2Cancel context.CancelFunc
+	var ndpCancel context.CancelFunc
 	var bcastCancel context.CancelFunc
 	var arpCancel context.CancelFunc
 	var portScanCancel context.CancelFunc
 	// Stop every background worker when the session ends.
 	defer func() {
-		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, l2Cancel, bcastCancel, arpCancel, portScanCancel} {
+		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, l2Cancel, ndpCancel, bcastCancel, arpCancel, portScanCancel} {
 			if c != nil {
 				c()
 			}
@@ -641,6 +642,40 @@ func (s *session) run() error {
 				l2Cancel()
 				l2Cancel = nil
 				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "LLDP/CDP Capture", Running: false}})
+			}
+
+		case "ndp-start":
+			if ndpCancel != nil {
+				break // already running
+			}
+			if !netinfo.IsElevated() {
+				_ = safeSend(ServiceMsg{Err: "ndp-start: requires elevation"})
+				continue
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			ndpCancel = cancel
+			ch := make(chan netinfo.NDPEvent, 64)
+			if err := netinfo.ListenNDP(ctx, ch); err != nil {
+				ndpCancel()
+				ndpCancel = nil
+				_ = safeSend(ServiceMsg{Err: "ndp-start: " + err.Error()})
+				continue
+			}
+			_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "NDP Capture", Running: true}})
+			go func() {
+				for evt := range ch {
+					e := evt
+					if werr := safeSend(ServiceMsg{NDP: &e}); werr != nil {
+						return
+					}
+				}
+			}()
+
+		case "ndp-stop":
+			if ndpCancel != nil {
+				ndpCancel()
+				ndpCancel = nil
+				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "NDP Capture", Running: false}})
 			}
 
 		case "bcast-start":
