@@ -158,9 +158,14 @@ func (g *registry) putService(s scan.Service) {
 
 // ips lists the known addresses in numeric order.
 func (g *registry) ips() []string {
+	if g == nil {
+		return nil
+	}
 	out := make([]string, 0, len(g.hosts))
-	for ip := range g.hosts {
-		out = append(out, ip)
+	for ip, e := range g.hosts {
+		if e.known() {
+			out = append(out, ip)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return ipLess(out[i], out[j]) })
 	return out
@@ -688,19 +693,10 @@ func (g *registry) refreshV6(mac string, now time.Time) {
 	}
 }
 
-// knownHosts counts hosts with evidence of existing: a scan reply, or anything
-// heard from them (DHCP, LLDP/CDP, announcements, services, probes). An address
-// the scan merely probed without an answer is not counted.
-func (g *registry) knownHosts() int {
-	if g == nil {
-		return 0
-	}
-	n := 0
-	for _, e := range g.hosts {
-		heard := len(e.DHCPEvents)+len(e.Neighbors)+len(e.ExtraServices)+len(e.ProbeResults) > 0
-		if !e.HasResult || e.Result.Alive || heard {
-			n++
-		}
-	}
-	return n
+// known reports whether there is evidence the host exists: a scan reply, or
+// anything heard from it (DHCP, LLDP/CDP, announcements, services, probes). An
+// address the scan merely probed without an answer is not a host.
+func (e *hostEntry) known() bool {
+	heard := len(e.DHCPEvents)+len(e.Neighbors)+len(e.ExtraServices)+len(e.ProbeResults) > 0
+	return !e.HasResult || e.Result.Alive || heard
 }

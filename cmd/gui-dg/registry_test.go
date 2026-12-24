@@ -205,7 +205,7 @@ func TestGridRaw(t *testing.T) {
 	}
 }
 
-func TestKnownHostsIgnoresSilentProbes(t *testing.T) {
+func TestIPsIgnoreSilentProbes(t *testing.T) {
 	g := newRegistry()
 	now := time.Now()
 	g.setResult(scan.Result{IP: net.ParseIP("192.0.2.1"), Alive: true}, now)
@@ -213,7 +213,7 @@ func TestKnownHostsIgnoresSilentProbes(t *testing.T) {
 	g.setResult(scan.Result{IP: net.ParseIP("192.0.2.3")}, now)
 	g.addService("192.0.2.3", scan.ServiceInfo{Source: "mdns", Name: "tv", Type: "_airplay._tcp"}, now)
 	g.addService("192.0.2.4", scan.ServiceInfo{Source: "ssdp", Name: "box"}, now)
-	if n := g.knownHosts(); n != 3 {
+	if n := len(g.ips()); n != 3 {
 		t.Errorf("known = %d, want 3", n)
 	}
 }
