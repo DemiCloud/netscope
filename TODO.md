@@ -131,7 +131,7 @@
 
 ## LLDP / CDP Passive Parsing
 
-- [ ] **LLDP listener** — passive capture on Ethernet type `0x88CC`; decode TLVs: Chassis ID, Port ID, TTL, System Name, System Description, Management Address, Port Description; add discovered peers to the host registry with source `lldp`; no probing required (done on Linux/macOS/FreeBSD; Windows captures through optional Npcap, loaded at run time without CGo; unverified on hardware)
+- [ ] **LLDP listener** — passive capture on Ethernet type `0x88CC`; decode TLVs: Chassis ID, Port ID, TTL, System Name, System Description, Management Address, Port Description; add discovered peers to the host registry with source `lldp`; no probing required (done on Linux/macOS/FreeBSD; Windows captures through optional Npcap, loaded at run time without CGo; verified on Windows hardware with CDP and LLDP peers)
 - [ ] **CDP passive parsing** — capture CDP frames (multicast `01:00:0c:cc:cc:cc`, SNAP `0x2000`); decode: Device ID, Addresses, Port ID, Capabilities, Platform, Software Version; surface in host detail; clearly mark as Cisco-proprietary; only decoded passively (done on Linux/macOS/FreeBSD; Windows as above)
 
 ## Independent Service / Tray Icon
