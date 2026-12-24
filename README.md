@@ -6,7 +6,7 @@ binary, with a graphical, terminal or command-line front-end.
 
 | GUI | TUI |
 | --- | --- |
-| ![Topology](docs/img/gui-topology.png) | ![Topology](docs/img/tui-topology.png) |
+| ![Status](docs/img/gui-status.png) | ![Status](docs/img/tui-status.png) |
 
 ## Features
 
@@ -17,7 +17,7 @@ binary, with a graphical, terminal or command-line front-end.
 - **Sensors:** the GUI only displays; a local, SSH or mutual-TLS sensor does the network work, so you can inspect a remote LAN from your desktop.
 - **Output:** live Status, Hosts, Timeline and Topology views, plus JSON, CSV and text export.
 
-More screenshots: [Status](docs/img/gui-status.png), [Timeline](docs/img/gui-timeline.png).
+More screenshots: [Topology](docs/img/gui-topology.png), [Timeline](docs/img/gui-timeline.png).
 
 ## Install
 
