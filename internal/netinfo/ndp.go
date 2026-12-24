@@ -220,20 +220,27 @@ func v6Checksum(src, dst net.IP, proto byte, msg []byte) uint16 {
 // ndpFilter selects IPv6 frames that may carry an NS, NA or mDNS message.
 func ndpFilter() []bpf.RawInstruction {
 	prog, err := bpf.Assemble([]bpf.Instruction{
+		// X holds the 802.1Q tag length (0 or 4) for the indexed loads.
 		/* 0 */ bpf.LoadAbsolute{Off: 12, Size: 2},
-		/* 1 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: etherTypeIPv6, SkipTrue: 0, SkipFalse: 3},
-		/* 2 */ bpf.LoadAbsolute{Off: 20, Size: 1}, // next header
-		/* 3 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: ipProtoICMPv6, SkipTrue: 2},
-		/* 4 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: ipProtoUDP, SkipTrue: 5},
-		/* 5 */ bpf.RetConstant{Val: 0},
-		/* 6 */ bpf.LoadAbsolute{Off: 54, Size: 1}, // ICMPv6 type
-		/* 7 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: icmpv6NS, SkipTrue: 5},
-		/* 8 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: icmpv6NA, SkipTrue: 4},
-		/* 9 */ bpf.RetConstant{Val: 0},
-		/* 10 */ bpf.LoadAbsolute{Off: 56, Size: 2}, // UDP destination port
-		/* 11 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: mdnsPort, SkipTrue: 1},
-		/* 12 */ bpf.RetConstant{Val: 0},
-		/* 13 */ bpf.RetConstant{Val: 65535},
+		/* 1 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: etherTypeIPv6, SkipTrue: 5},
+		/* 2 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: etherTypeVLAN, SkipFalse: 8},
+		/* 3 */ bpf.LoadAbsolute{Off: 16, Size: 2}, // inner ethertype
+		/* 4 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: etherTypeIPv6, SkipFalse: 6},
+		/* 5 */ bpf.LoadConstant{Dst: bpf.RegX, Val: 4},
+		/* 6 */ bpf.Jump{Skip: 1},
+		/* 7 */ bpf.LoadConstant{Dst: bpf.RegX, Val: 0},
+		/* 8 */ bpf.LoadIndirect{Off: 20, Size: 1}, // next header
+		/* 9 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: ipProtoICMPv6, SkipTrue: 2},
+		/* 10 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: ipProtoUDP, SkipTrue: 5},
+		/* 11 */ bpf.RetConstant{Val: 0},
+		/* 12 */ bpf.LoadIndirect{Off: 54, Size: 1}, // ICMPv6 type
+		/* 13 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: icmpv6NS, SkipTrue: 5},
+		/* 14 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: icmpv6NA, SkipTrue: 4},
+		/* 15 */ bpf.RetConstant{Val: 0},
+		/* 16 */ bpf.LoadIndirect{Off: 56, Size: 2}, // UDP destination port
+		/* 17 */ bpf.JumpIf{Cond: bpf.JumpEqual, Val: mdnsPort, SkipTrue: 1},
+		/* 18 */ bpf.RetConstant{Val: 0},
+		/* 19 */ bpf.RetConstant{Val: 65535},
 	})
 	if err != nil {
 		panic("netinfo: ndp filter: " + err.Error())

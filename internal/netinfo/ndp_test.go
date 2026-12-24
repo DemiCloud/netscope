@@ -284,6 +284,11 @@ func TestNDPFilter(t *testing.T) {
 		{"echo", icmpFrame(macB, macA, "fe80::a", "fe80::b", 255, cat([]byte{128, 0, 0, 0}, make([]byte, 20))), false},
 		{"mdns", udpMDNS(5353, "fe80::a", "ff02::fb", 255, resp), true},
 		{"other udp", udpMDNS(5000, "fe80::a", "ff02::fb", 255, resp), false},
+		{"vlan NS", vlanTag(icmpFrame(macSolicited, macA, "fe80::a", "ff02::1:ff00:1", 255, nsMsg("fe80::b"))), true},
+		{"vlan mdns", vlanTag(udpMDNS(5353, "fe80::a", "ff02::fb", 255, resp)), true},
+		{"vlan echo", vlanTag(icmpFrame(macB, macA, "fe80::a", "fe80::b", 255, cat([]byte{128, 0, 0, 0}, make([]byte, 20)))), false},
+		{"vlan other udp", vlanTag(udpMDNS(5000, "fe80::a", "ff02::fb", 255, resp)), false},
+		{"vlan ipv4", vlanTag(cat(macB, macA, []byte{0x08, 0x00}, make([]byte, 60))), false},
 		{"ipv4", cat(macB, macA, []byte{0x08, 0x00}, make([]byte, 60)), false},
 		{"tcp", v6Frame(macB, macA, "fe80::a", "fe80::b", 6, 255, 16, make([]byte, 24)), false},
 	}
