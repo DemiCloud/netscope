@@ -23,6 +23,7 @@ type hostEntry struct {
 	HasResult     bool
 	DHCPEvents    []netinfo.DHCPEvent
 	Neighbors     []netinfo.L2DiscEvent // latest LLDP/CDP advertisement per protocol and port
+	V6            []netinfo.V6Addr      // IPv6 addresses correlated to this host by MAC
 	ExtraServices []scan.ServiceInfo
 	ProbeResults  []scan.ProbeResult
 }
@@ -31,12 +32,13 @@ type hostEntry struct {
 // detail dialog. All access is on the UI thread.
 type registry struct {
 	hosts map[string]*hostEntry
-	svcs  []scan.Service // every service the sensor reported, port 0 included
-	svcAt map[string]int // service ID to index in svcs
+	svcs  []scan.Service   // every service the sensor reported, port 0 included
+	svcAt map[string]int   // service ID to index in svcs
+	v6    *netinfo.V6Table // MAC-keyed IPv6 and mDNS address evidence
 }
 
 func newRegistry() *registry {
-	return &registry{hosts: map[string]*hostEntry{}, svcAt: map[string]int{}}
+	return &registry{hosts: map[string]*hostEntry{}, svcAt: map[string]int{}, v6: netinfo.NewV6Table()}
 }
 
 func (g *registry) reset() { *g = *newRegistry() }
@@ -55,6 +57,9 @@ func (g *registry) ensure(ip string, now time.Time) *hostEntry {
 func (g *registry) setResult(r scan.Result, now time.Time) {
 	e := g.ensure(r.IP.String(), now)
 	e.Result, e.HasResult, e.LastSeen = r, true, now
+	if r.MAC != nil {
+		e.V6 = g.v6.AddrsForMAC(r.MAC.String())
+	}
 }
 
 // setHostname records a resolved name, keeping the rest of the entry.
@@ -354,6 +359,9 @@ func (e *hostEntry) observations() []observation {
 		}
 		add("Neighbor", n.PortID, src, d)
 	}
+	for _, a := range e.V6 {
+		add("IPv6", a.IP, "NDP", a.Scope)
+	}
 	for _, p := range e.ProbeResults {
 		res := p.Result
 		if res == "" {
@@ -387,6 +395,9 @@ func (e *hostEntry) statusLine(now time.Time) string {
 		src = append(src, n.Protocol)
 		break
 	}
+	if len(e.V6) > 0 {
+		src = append(src, "NDP")
+	}
 	if len(src) > 0 {
 		parts = append(parts, "Sources: "+strings.Join(src, " \u00b7 "))
 	}
@@ -411,6 +422,9 @@ func (e *hostEntry) summary() string {
 	}
 	if r.Vendor != "" {
 		line("Vendor", r.Vendor)
+	}
+	if len(e.V6) > 0 {
+		line("IPv6", v6Text(e.V6))
 	}
 	if r.SNMP != nil && r.SNMP.SysName != "" {
 		line("SNMP name", r.SNMP.SysName)
@@ -632,4 +646,34 @@ func svcFingerprint(s scan.Service) string {
 		return ""
 	}
 	return string(b)
+}
+
+// addNDP folds an NDP or IPv6 mDNS event into the address table and refreshes
+// the IPv6 list of every host whose MAC the event gives evidence for. It
+// returns those MACs so the caller can update the NDP tab.
+func (g *registry) addNDP(ev netinfo.NDPEvent, now time.Time) []string {
+	g.v6.Observe(ev, now)
+	macs := ndpMACs(ev)
+	for _, m := range macs {
+		g.refreshV6(m, now)
+	}
+	return macs
+}
+
+// refreshV6 sets the IPv6 list of each entry known by mac: scanned hosts with
+// that MAC and IPv4 addresses mDNS announced from it.
+func (g *registry) refreshV6(mac string, now time.Time) {
+	as := g.v6.AddrsForMAC(mac)
+	for _, ip := range g.v6.IPv4ForMAC(mac) {
+		if len(as) > 0 {
+			e := g.ensure(ip, now)
+			e.LastSeen = now
+			e.V6 = as
+		}
+	}
+	for _, e := range g.hosts {
+		if e.HasResult && e.Result.MAC != nil && e.Result.MAC.String() == mac {
+			e.V6 = as
+		}
+	}
 }

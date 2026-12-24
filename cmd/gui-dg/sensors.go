@@ -49,7 +49,7 @@ func validateSensor(list []config.SensorConfig, idx int, s config.SensorConfig) 
 
 // resetViews drops every sensor-derived table so another sensor's data never mixes in.
 func (w *window) resetViews() {
-	for _, g := range []*grid{w.mdns, w.ssdp, w.wsd, w.dhcp, w.neighbors, w.network, w.svcs, w.issues, w.report} {
+	for _, g := range []*grid{w.mdns, w.ssdp, w.wsd, w.dhcp, w.neighbors, w.ndp, w.network, w.svcs, w.issues, w.report} {
 		g.reset(nil)
 	}
 	w.hosts, w.byIP = nil, map[string]int{}

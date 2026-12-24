@@ -96,10 +96,10 @@
 
 ## IPv6 Discovery
 
-- [ ] **Passive IPv6 mDNS** — join `ff02::fb` and process mDNS announcements on IPv6; correlate with existing IPv4 mDNS records per host; no modification to the active prober required
-- [ ] **Neighbor Discovery (NDP) listener** — passively receive ICMPv6 Neighbor Advertisement messages to build a link-local MAC→IPv6 mapping table; surface alongside the ARP table in the host registry
-- [ ] **Link-local IPv6 awareness** — when a host is discovered via any mechanism, record its link-local `fe80::/10` address where available; display alongside IPv4 in the host detail view
-- [ ] **IPv6 address correlation per host** — associate multiple IPv6 addresses (link-local, ULA, global) with the same host entry when MAC evidence links them; defer full IPv6 port scanning and large-range sweeps
+- [x] **Passive IPv6 mDNS** — join `ff02::fb` and process mDNS announcements on IPv6; correlate with existing IPv4 mDNS records per host; no modification to the active prober required (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
+- [x] **Neighbor Discovery (NDP) listener** — passively receive ICMPv6 Neighbor Advertisement messages to build a link-local MAC→IPv6 mapping table; surface alongside the ARP table in the host registry (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
+- [x] **Link-local IPv6 awareness** — when a host is discovered via any mechanism, record its link-local `fe80::/10` address where available; display alongside IPv4 in the host detail view (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
+- [x] **IPv6 address correlation per host** — associate multiple IPv6 addresses (link-local, ULA, global) with the same host entry when MAC evidence links them; defer full IPv6 port scanning and large-range sweeps (Linux, FreeBSD, macOS capture via the `ndp` capability; Windows has no capture; live capture unverified on hardware)
 
 ## Evidence / Confidence Surfacing
 
