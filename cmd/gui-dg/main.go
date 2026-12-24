@@ -30,6 +30,45 @@ type page struct {
 	key, title string
 	t          *ui.Table
 	flush      func() // applies pending row changes; called once per frame tick
+	subs       []*sub // a group page: the tables behind its sub-tabs
+	inner      *ui.Tabs
+}
+
+// sub is one table of a group page.
+type sub struct {
+	key, title string
+	t          *ui.Table
+	flush      func()
+}
+
+// table is the page's current table: the selected sub-tab's, or nil for a
+// page without one.
+func (p *page) table() *ui.Table {
+	if len(p.subs) > 0 && p.inner != nil && p.inner.Selected < len(p.subs) {
+		return p.subs[p.inner.Selected].t
+	}
+	return p.t
+}
+
+// group makes a page of sub-tabs, one per table.
+func group(key, title string, subs ...*sub) *page {
+	p := &page{key: key, title: title, subs: subs}
+	p.flush = func() {
+		for _, s := range subs {
+			s.flush()
+		}
+	}
+	return p
+}
+
+func gridSub(key, title string, g *grid) *sub {
+	return &sub{key: key, title: title, t: g.t, flush: g.flush}
+}
+
+// tabAlias maps a tab key from before the tabs were grouped to its group.
+var tabAlias = map[string]string{
+	"mdns": "discovery", "ssdp": "discovery", "wsd": "discovery", "network": "discovery",
+	"ndp": "neighbors", "issues": "findings", "changes": "findings", "report": "findings",
 }
 
 type window struct {
@@ -275,17 +314,15 @@ func (w *window) buildPages(state config.State) {
 	def := []*page{
 		{key: "status", title: "Status", flush: func() {}},
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
-		{key: "mdns", title: "mDNS", t: w.mdns.t, flush: w.mdns.flush},
-		{key: "ssdp", title: "SSDP", t: w.ssdp.t, flush: w.ssdp.flush},
-		{key: "wsd", title: "WSD", t: w.wsd.t, flush: w.wsd.flush},
-		{key: "dhcp", title: "DHCP", t: w.dhcp.t, flush: w.dhcp.flush},
-		{key: "neighbors", title: "Neighbors", t: w.neighbors.t, flush: w.neighbors.flush},
-		{key: "ndp", title: "NDP", t: w.ndp.t, flush: w.ndp.flush},
-		{key: "network", title: "Network", t: w.network.t, flush: w.network.flush},
-		{key: "report", title: "Scan Report", t: w.report.t, flush: w.report.flush},
 		{key: "services", title: "Services", t: w.svcs.t, flush: w.svcs.flush},
-		{key: "issues", title: "Issues", t: w.issues.t, flush: w.issues.flush},
-		{key: "changes", title: "Changes", t: w.changesG.t, flush: w.changesG.flush},
+		group("discovery", "Discovery",
+			gridSub("network", "Announcements", w.network), gridSub("mdns", "mDNS", w.mdns),
+			gridSub("ssdp", "SSDP", w.ssdp), gridSub("wsd", "WSD", w.wsd)),
+		{key: "dhcp", title: "DHCP", t: w.dhcp.t, flush: w.dhcp.flush},
+		group("neighbors", "Neighbors", gridSub("neighbors", "LLDP / CDP", w.neighbors), gridSub("ndp", "IPv6 NDP", w.ndp)),
+		group("findings", "Findings",
+			gridSub("issues", "Issues", w.issues), gridSub("changes", "Changes", w.changesG),
+			gridSub("report", "Scan Report", w.report)),
 		{key: "timeline", title: "Timeline", t: w.timelineG.t, flush: w.flushTimeline},
 	}
 	byKey := map[string]*page{}
@@ -294,7 +331,16 @@ func (w *window) buildPages(state config.State) {
 		byKey[p.key] = p
 		keys = append(keys, p.key)
 	}
-	saved := state.TabOrder
+	saved := make([]string, 0, len(state.TabOrder))
+	for _, k := range state.TabOrder {
+		if g, ok := tabAlias[k]; ok {
+			k = g
+		}
+		saved = append(saved, k)
+	}
+	if g, ok := tabAlias[state.ActiveView]; ok {
+		state.ActiveView = g
+	}
 	fresh := len(saved) > 0 && !slices.Contains(saved, "status")
 	if fresh { // first run with the Status tab: it leads, and opens
 		saved = append([]string{"status"}, saved...)
@@ -314,10 +360,19 @@ func (w *window) buildPages(state config.State) {
 		case "hosts":
 			w.tabs.Pages = append(w.tabs.Pages, &scannerView{w: w, pv: pv})
 		default:
-			w.tabs.Pages = append(w.tabs.Pages, pv)
+			if len(p.subs) > 0 {
+				w.tabs.Pages = append(w.tabs.Pages, newGroupView(w, p, state.Layouts[k+".sub"]))
+			} else {
+				w.tabs.Pages = append(w.tabs.Pages, pv)
+			}
 		}
 		if l := state.Layouts[k]; l != "" && p.t != nil {
 			p.t.SetLayout(l)
+		}
+		for _, s := range p.subs {
+			if l := state.Layouts[s.key]; l != "" {
+				s.t.SetLayout(l)
+			}
 		}
 	}
 	for i, p := range w.pages {
@@ -346,6 +401,12 @@ func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 		state.TabOrder = append(state.TabOrder, p.key)
 		if p.t != nil {
 			state.Layouts[p.key] = p.t.Layout()
+		}
+		for _, s := range p.subs {
+			state.Layouts[s.key] = s.t.Layout()
+		}
+		if t := p.table(); len(p.subs) > 0 && t != nil {
+			state.Layouts[p.key+".sub"] = p.subs[p.inner.Selected].key
 		}
 	}
 	for k, v := range w.dlgState { // dialogs record theirs when they close
@@ -802,7 +863,7 @@ func (w *window) closeFind() {
 // syncFilter applies the find text to the active table and clears the filter
 // from the one that was active before.
 func (w *window) syncFilter() {
-	cur := w.pages[w.tabs.Selected].t
+	cur := w.pages[w.tabs.Selected].table()
 	if cur == nil { // a page without a table, such as Status
 		if w.filtered != nil {
 			w.filtered.SetFilter("")

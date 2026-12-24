@@ -197,6 +197,14 @@ func (w *window) showTab(key string) {
 			w.syncFilter()
 			return
 		}
+		for j, s := range p.subs {
+			if s.key == key && p.inner != nil {
+				w.tabs.Selected = i
+				p.inner.Selected = j
+				w.syncFilter()
+				return
+			}
+		}
 	}
 }
 
