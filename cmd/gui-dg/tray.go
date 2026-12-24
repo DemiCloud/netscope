@@ -16,8 +16,10 @@ func (emptyView) Draw(*ui.Canvas, ui.Rect) {}
 func (emptyView) Event(ui.Event) bool      { return false }
 
 // trayMenu is the sensor icon's right-click menu.
-func trayMenu(launch, exit func()) []ui.MenuItem {
+func trayMenu(version string, launch, exit func()) []ui.MenuItem {
 	return []ui.MenuItem{
+		{Label: strings.TrimSpace("NetScope Sensor " + version), Disabled: true},
+		{Separator: true},
 		{Label: "Launch GUI", Do: launch},
 		{Separator: true},
 		{Label: "Exit", Do: exit},
@@ -41,7 +43,7 @@ func RunTray(version string, done <-chan struct{}, exit func()) (shown bool) {
 		shown = app.SetTray(&ui.Tray{
 			Icon:    icon,
 			Tooltip: strings.TrimSpace("NetScope sensor " + version),
-			Menu: trayMenu(launch, func() {
+			Menu: trayMenu(version, launch, func() {
 				exit()
 				app.Quit()
 			}),
