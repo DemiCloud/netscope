@@ -90,8 +90,9 @@ type DerivedClaim struct {
 type Service struct {
 	ID           string                  `json:"id"` // stable UUID v4
 	IP           string                  `json:"ip"`
-	Port         int                     `json:"port,omitempty"` // 0 for discovery-only services
-	Name         string                  `json:"name"`           // human-readable service/protocol name
+	Port         int                     `json:"port,omitempty"`  // 0 for discovery-only services
+	Proto        string                  `json:"proto,omitempty"` // "" = TCP, "udp" for UDP service probes
+	Name         string                  `json:"name"`            // human-readable service/protocol name
 	Version      string                  `json:"version,omitempty"`
 	Confidence   uint8                   `json:"conf,omitempty"` // 0–100, accumulative across sources
 	FirstSeen    time.Time               `json:"first_seen"`
@@ -110,7 +111,8 @@ type Service struct {
 // in isolation.
 type PortService struct {
 	ID         string            // stable UUID v4 assigned at probe time; uniquely identifies this service instance
-	Port       int               // TCP port number
+	Port       int               // port number
+	Proto      string            // "" = TCP; "udp" for the UDP service probes (DNS, NTP, TFTP)
 	Name       string            // e.g. "OpenSSH", "nginx", "Microsoft IIS"
 	Version    string            // e.g. "9.3p2", "1.27.4" (empty if unknown)
 	Banner     string            // raw banner or Server: header captured from this port

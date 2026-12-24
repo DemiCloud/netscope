@@ -123,12 +123,16 @@ func diffHost(o, n Result) []Change {
 	if o.OS != n.OS && o.OSConfidence >= osChangeMinConfidence && n.OSConfidence >= osChangeMinConfidence {
 		add(ChangeOSChanged, string(o.OS), string(n.OS), 0)
 	}
-	oldSvc := map[int]string{}
+	type svcKey struct {
+		port  int
+		proto string
+	}
+	oldSvc := map[svcKey]string{}
 	for _, s := range o.PortServices {
-		oldSvc[s.Port] = serviceIdentity(s)
+		oldSvc[svcKey{s.Port, s.Proto}] = serviceIdentity(s)
 	}
 	for _, s := range n.PortServices {
-		if old, ok := oldSvc[s.Port]; ok {
+		if old, ok := oldSvc[svcKey{s.Port, s.Proto}]; ok {
 			if cur := serviceIdentity(s); old != cur {
 				add(ChangeServiceChanged, old, cur, s.Port)
 			}

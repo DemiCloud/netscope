@@ -236,7 +236,8 @@ func unescapeDNSLabel(s string) string {
 // svcDetailRows orders a PortService.Details map as label/value pairs: the
 // known keys first, the rest by key.
 func svcDetailRows(d map[string]string) [][2]string {
-	known := []string{"smb_dialect", "smb1", "dns_recursion", "dns_server", "ldap_domain", "ldap_version", "mqtt_anon"}
+	known := []string{"smb_dialect", "smb1", "dns_recursion", "dns_server", "ldap_domain", "ldap_version", "mqtt_anon",
+		"ntp_version", "ntp_stratum", "ntp_refid", "tftp_error", "tftp_open"}
 	var rows [][2]string
 	seen := map[string]bool{}
 	for _, k := range known {
@@ -268,6 +269,8 @@ func obsKeyLabel(key string) string {
 		"type": "Type", "instance": "Instance", "smb_dialect": "SMB Dialect", "smb1": "SMBv1",
 		"dns_recursion": "DNS Recursion", "dns_server": "DNS Server", "ldap_domain": "LDAP Domain",
 		"ldap_version": "LDAP Version", "mqtt_anon": "MQTT Anon",
+		"ntp_version": "NTP Version", "ntp_stratum": "NTP Stratum", "ntp_refid": "NTP Reference ID",
+		"tftp_error": "TFTP Error", "tftp_open": "TFTP Unauthenticated",
 	}
 	if l, ok := labels[key]; ok {
 		return l
@@ -306,7 +309,11 @@ func (e *hostEntry) observations() []observation {
 	}
 	for _, ps := range r.PortServices {
 		for _, kv := range svcDetailRows(ps.Details) {
-			add(kv[0], strconv.Itoa(ps.Port), "Probe", kv[1])
+			target := strconv.Itoa(ps.Port)
+			if ps.Proto == "udp" {
+				target += "/udp"
+			}
+			add(kv[0], target, "Probe", kv[1])
 		}
 	}
 	if string(r.OS) != "" {
@@ -564,6 +571,9 @@ func svcFirstSource(s scan.Service) string {
 // svcSource is the Port column text: the port, else the upper-case source.
 func svcSource(s scan.Service) string {
 	if s.Port > 0 {
+		if s.Proto == "udp" {
+			return strconv.Itoa(s.Port) + "/udp"
+		}
 		return strconv.Itoa(s.Port)
 	}
 	if src := svcFirstSource(s); src != "" {

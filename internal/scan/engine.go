@@ -63,9 +63,10 @@ type Engine struct {
 }
 
 type svcRegKey struct {
-	ip   string
-	port int    // 0 for discovery-only services
-	sub  string // service-type key for port-0 discovery services; source-agnostic
+	ip    string
+	port  int    // 0 for discovery-only services
+	proto string // "" = TCP, "udp"
+	sub   string // service-type key for port-0 discovery services; source-agnostic
 }
 
 // NewEngine returns an Engine with empty state.
@@ -213,13 +214,13 @@ func upsertObs(obs []Observation, src, key, val string) []Observation {
 // the updated Service for the caller to emit as SvcUpdate.
 func (e *Engine) upsertPortSvc(ip string, ps PortService) Service {
 	ip = normalizeIP(ip)
-	key := svcRegKey{ip: ip, port: ps.Port}
+	key := svcRegKey{ip: ip, port: ps.Port, proto: ps.Proto}
 	now := time.Now()
 	e.svcRegMu.Lock()
 	defer e.svcRegMu.Unlock()
 	s, exists := e.svcReg[key]
 	if !exists {
-		s = &Service{ID: ps.ID, IP: ip, Port: ps.Port, FirstSeen: now}
+		s = &Service{ID: ps.ID, IP: ip, Port: ps.Port, Proto: ps.Proto, FirstSeen: now}
 		e.svcReg[key] = s
 	}
 	s.LastSeen = now

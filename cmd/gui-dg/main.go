@@ -488,7 +488,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		if i, ok := w.byIP[s.IP]; ok {
 			host = w.hosts[i].Hostname
 		}
-		w.svcs.upsert(s.ID, []string{s.Name, s.IP, host, s.Version, fmt.Sprint(s.Port)}, now)
+		w.svcs.upsert(s.ID, []string{s.Name, s.IP, host, s.Version, svcSource(*s)}, now)
 	}
 }
 

@@ -657,6 +657,17 @@ func (s *Scanner) deepProbe(ctx context.Context, r Result, dial DialFunc) Result
 		}()
 	}
 
+	// DNS/NTP/TFTP UDP service probes ride the banner-grab setting; UDP
+	// cannot be tunnelled through the SOCKS5 proxy.
+	var udpSvcs []PortService
+	if s.Config.BannerGrab && dial == nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			udpSvcs = probeUDPServices(ctx, r.IP, s.Config.Timeout)
+		}()
+	}
+
 	if s.Config.NetBIOS && dial == nil {
 		wg.Add(1)
 		go func() {
@@ -704,5 +715,6 @@ func (s *Scanner) deepProbe(ctx context.Context, r Result, dial DialFunc) Result
 		r.Banner = bannerInfoFrom(r.PortServices)
 	}
 
+	r.PortServices = append(r.PortServices, udpSvcs...)
 	return r
 }

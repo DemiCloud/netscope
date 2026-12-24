@@ -113,6 +113,15 @@ func TestScanIssues(t *testing.T) {
 	}
 }
 
+func TestScanIssuesTFTP(t *testing.T) {
+	r := res("192.0.2.5", true, false)
+	r.PortServices = []scan.PortService{{Port: 69, Proto: "udp", Details: map[string]string{"tftp_open": "true"}}}
+	got := scanIssues([]scan.Result{r}, scan.ScanStats{}, time.Now())
+	if len(got) != 1 || got[0].Severity != "Warning" || got[0].Detail != "port 69/udp" {
+		t.Errorf("%+v", got)
+	}
+}
+
 func TestTabOrderHelpers(t *testing.T) {
 	s := []string{"a", "b", "c", "d"}
 	moveItem(s, 0, 2)

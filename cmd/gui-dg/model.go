@@ -338,6 +338,12 @@ func scanIssues(rs []scan.Result, st scan.ScanStats, now time.Time) []issueRow {
 		ip := r.IP.String()
 		for _, ps := range r.PortServices {
 			port := fmt.Sprintf("port %d", ps.Port)
+			if ps.Proto == "udp" {
+				port += "/udp"
+			}
+			if ps.Details["tftp_open"] == "true" {
+				out = append(out, issueRow{"Warning", "Security", "Unauthenticated TFTP — server returned data for a random filename", ip, port, t})
+			}
 			if ps.Details["smb1"] == "true" {
 				out = append(out, issueRow{"Warning", "Security", "SMBv1 enabled — legacy insecure protocol", ip, port, t})
 			}
