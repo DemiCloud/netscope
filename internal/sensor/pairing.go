@@ -84,7 +84,10 @@ type pendingToken struct {
 // daemon share it through the files, so revocation needs no running process.
 type Store struct {
 	Dir string
-	mu  sync.Mutex
+	// Authorized are clients declared in the daemon config. They are trusted
+	// without pairing and cannot be revoked here; remove them from the config.
+	Authorized []Client
+	mu         sync.Mutex
 }
 
 // KeyPath is the daemon identity key inside the store.
@@ -108,10 +111,8 @@ func (s *Store) Clients() ([]Client, error) {
 // IsPaired reports whether pin belongs to a paired client. An unreadable
 // store means "not paired".
 func (s *Store) IsPaired(pin string) bool {
-	l, err := s.Clients()
-	if err != nil {
-		return false
-	}
+	l, _ := s.Clients() // an unreadable store still honours the config
+	l = append(l[:len(l):len(l)], s.Authorized...)
 	for _, c := range l {
 		if subtle.ConstantTimeCompare([]byte(c.Pin), []byte(pin)) == 1 {
 			return true
@@ -161,6 +162,11 @@ func (s *Store) Revoke(sel string) (Client, error) {
 	}
 	switch len(hit) {
 	case 0:
+		for _, a := range s.Authorized {
+			if a.Name == sel || (len(sel) >= 8 && strings.HasPrefix(a.Pin, strings.ToLower(sel))) {
+				return Client{}, fmt.Errorf("%q is set in the config (authorized_clients); remove it there", sel)
+			}
+		}
 		return Client{}, fmt.Errorf("no paired client matches %q", sel)
 	case 1:
 	default:

@@ -2,6 +2,7 @@ package guidg
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"errors"
 	"strings"
 	"time"
@@ -151,7 +152,8 @@ func (w *window) sensorPickerMenu() []ui.MenuItem {
 	}
 	items = append(items, ui.MenuItem{Separator: true},
 		ui.MenuItem{Label: "Add SSH Sensor...", Do: func() { w.openSensorForm(-1) }},
-		ui.MenuItem{Label: "Pair TLS Sensor...", Do: w.openPairForm})
+		ui.MenuItem{Label: "Pair TLS Sensor...", Do: w.openPairForm},
+		ui.MenuItem{Label: "Copy Client Fingerprint", Do: w.copyClientFingerprint})
 	if len(edit) > 0 {
 		items = append(items, ui.MenuItem{Label: "Edit Sensor", Sub: edit}, ui.MenuItem{Label: "Remove Sensor", Sub: remove})
 	}
@@ -379,4 +381,22 @@ func (w *window) openPairForm() {
 		}},
 	}
 	dlg.Open(w.app)
+}
+
+// copyClientFingerprint puts this GUI's TLS client pin on the clipboard, for a
+// sensor's authorized_clients list.
+func (w *window) copyClientFingerprint() {
+	path, err := clientKeyPath()
+	if err == nil {
+		var key *ecdsa.PrivateKey
+		if key, err = sensor.LoadOrCreateKey(path); err == nil {
+			var pin string
+			if pin, err = sensor.SPKIPin(&key.PublicKey); err == nil {
+				w.app.SetClipboard(pin)
+				w.app.Toast("Client fingerprint copied")
+				return
+			}
+		}
+	}
+	w.app.Toast("Client fingerprint: " + err.Error())
 }

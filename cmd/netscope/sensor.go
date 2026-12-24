@@ -19,6 +19,7 @@ config: --config FILE, $NETSCOPE_CONFIG, or the system netscope/config.toml
 usage: netscope sensor serve [--config FILE] [--socket PATH] [--tray] [--database]
        netscope sensor attach [--socket PATH]
        netscope sensor pair [--config FILE] [--host HOST]
+       netscope sensor fingerprint [--config FILE]
        netscope sensor clients [--config FILE] [revoke NAME|PIN]
        netscope sensor install [--config FILE] [--database] | uninstall   (Windows service)
 `
@@ -119,6 +120,12 @@ func runSensor(args []string) int {
 			return 2
 		}
 		return runPair(*cfgPath, *host)
+	case "fingerprint":
+		cfgPath := fs.String("config", "", "daemon config file")
+		if fs.Parse(args[1:]) != nil {
+			return 2
+		}
+		return runFingerprint(*cfgPath)
 	case "clients":
 		cfgPath := fs.String("config", "", "daemon config file")
 		if fs.Parse(args[1:]) != nil {
@@ -128,6 +135,27 @@ func runSensor(args []string) int {
 	}
 	fmt.Fprint(os.Stderr, sensorUsage)
 	return 2
+}
+
+// runFingerprint prints the sensor's identity pin, creating the key on first use.
+func runFingerprint(cfgPath string) int {
+	cfg, err := sensor.LoadConfig(cfgPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sensor:", err)
+		return 1
+	}
+	_, key, err := cfg.OpenStore()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sensor:", err)
+		return 1
+	}
+	pin, err := sensor.SPKIPin(&key.PublicKey)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sensor:", err)
+		return 1
+	}
+	fmt.Println(pin)
+	return 0
 }
 
 // runPair prints a one-time pairing string for the daemon's TLS listener.
@@ -177,7 +205,7 @@ func runClients(cfgPath string, rest []string) int {
 		fmt.Fprintln(os.Stderr, "sensor:", err)
 		return 1
 	}
-	st := &sensor.Store{Dir: cfg.StateDirOrDefault()}
+	st := cfg.NewStore()
 	switch {
 	case len(rest) == 0:
 		l, err := st.Clients()
@@ -187,6 +215,9 @@ func runClients(cfgPath string, rest []string) int {
 		}
 		for _, c := range l {
 			fmt.Printf("%s\t%s\t%s\n", c.Pin, c.Added.Local().Format("2006-01-02"), c.Name)
+		}
+		for _, c := range st.Authorized {
+			fmt.Printf("%s\tconfig\t%s\n", c.Pin, c.Name)
 		}
 		return 0
 	case len(rest) == 2 && rest[0] == "revoke":

@@ -31,6 +31,9 @@ type Config struct {
 	// Listen is the host:port of the mutual-TLS listener. Empty (the default)
 	// means no network listener is opened.
 	Listen string `toml:"listen"`
+	// AuthorizedClients lists client pins trusted without pairing, like
+	// authorized_keys. Remove an entry to revoke it.
+	AuthorizedClients []AuthorizedClient `toml:"authorized_clients"`
 	// StateDir holds the daemon identity key, paired clients and pairing
 	// tokens. Default: /var/db/netscope (/var/lib/netscope on Linux) for
 	// root, the per-user state directory otherwise.
@@ -113,7 +116,33 @@ func LoadConfig(path string) (Config, error) {
 			return c, fmt.Errorf("config: listen %q must be host:port with a fixed port", c.Listen)
 		}
 	}
+	seen := map[string]bool{}
+	for i, a := range c.AuthorizedClients {
+		if !ValidPin(a.Pin) {
+			return c, fmt.Errorf("config: authorized_clients[%d]: pin is missing or malformed", i)
+		}
+		if seen[a.Pin] {
+			return c, fmt.Errorf("config: authorized_clients[%d]: duplicate pin", i)
+		}
+		seen[a.Pin] = true
+	}
 	return c, nil
+}
+
+// AuthorizedClient is a client trusted by its SPKI pin from the config file.
+type AuthorizedClient struct {
+	Name string `toml:"name"`
+	Pin  string `toml:"pin"`
+}
+
+// NewStore returns the pairing store for the config, including its
+// authorized clients.
+func (c Config) NewStore() *Store {
+	st := &Store{Dir: c.StateDirOrDefault()}
+	for _, a := range c.AuthorizedClients {
+		st.Authorized = append(st.Authorized, Client{Name: cleanName(a.Name, a.Pin), Pin: a.Pin})
+	}
+	return st
 }
 
 // StateDirOrDefault returns the configured state directory or the default.
@@ -133,7 +162,7 @@ func (c Config) StateDirOrDefault() string {
 // OpenStore opens the pairing store and the daemon identity key, creating the
 // key on first use.
 func (c Config) OpenStore() (*Store, *ecdsa.PrivateKey, error) {
-	st := &Store{Dir: c.StateDirOrDefault()}
+	st := c.NewStore()
 	key, err := LoadOrCreateKey(st.KeyPath())
 	if err != nil {
 		return nil, nil, err
