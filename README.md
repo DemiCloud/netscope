@@ -1,8 +1,8 @@
 # netscope
 
-A LAN network inspection and reconnaissance tool combining active probing, passive signal
-analysis, and change detection for IPv4 networks. Produces a single binary per platform
-with CLI, TUI, and GUI front-ends.
+A lightweight network discovery and visibility platform for LAN environments: active probing,
+passive signal analysis, device fingerprinting and change detection in a single binary per
+platform, with CLI, TUI, and GUI front-ends.
 
 NetScope is the product name; `netscope` is the command and the name used in file paths, as well as the repository and Go module name.
 
@@ -249,6 +249,32 @@ snmp_descr, snmp_name, snmp_location, snmp_contact, services
 
 ---
 
+## Fingerprinting
+
+Elevation improves fingerprinting; it never decides whether discovery works. Without it, hosts are still found (ARP is skipped, ICMP falls back to unprivileged UDP, and TCP liveness on the configured ports is the final fallback).
+
+**Without elevation**
+
+- TCP connect banners (HTTP, HTTPS/TLS certificate, SSH, Telnet, FTP) and open-port inference (printer, camera, Cast, iOS ports)
+- SNMP sysDescr, mDNS, SSDP and NetBIOS self-announcements
+- MAC vendor (OUI) lookup, when the MAC is in the OS ARP cache
+- TCP stack hints from the kernel (Linux `TCP_INFO`)
+
+**Additionally with an elevated sensor**
+
+- ARP batch scan, which yields MACs and so vendor data for every host on the segment
+- Raw ICMP ping with a real TTL
+- Raw SYN stack fingerprint (window size, TTL, IP ID, ISN)
+- Passive capture: DHCP, LLDP/CDP and NDP
+
+**How evidence is combined**
+
+- Device identity (class, manufacturer, model) keeps, per field, the single strongest candidate. A `Confirmed` value (the device announced it: SNMP, mDNS, SSDP, a banner) always outranks an `Inferred` one (deduced from ports, OS guess or OUI).
+- OS guesses are scored separately: each signal votes for an OS with the weight in the table below, votes add up, a guess needs a minimum total, and agreeing signals earn a small corroboration bonus.
+- The OS guess feeds back into the device class as an `Inferred` value.
+
+---
+
 ## OS Detection
 
 OS guesses are produced by a confidence-weighted voting system:
@@ -259,7 +285,8 @@ OS guesses are produced by a confidence-weighted voting system:
 | Proprietary SSH banner | 90 | `SSH-2.0-ROSSSH` → RouterOS |
 | Specific SSH banner | 85 | Mentions distro or vendor |
 | HTTP vendor header | 75 | `Microsoft-IIS`, `HTTPAPI` |
-| MAC OUI | 75 | Apple → macOS, Cisco → Cisco IOS |
+| MAC OUI (single-OS vendor) | 75 | MikroTik → RouterOS, Cisco → Cisco IOS |
+| MAC OUI (multi-OS vendor) | 40 | Apple → macOS |
 | mDNS / SSDP service type | 65 | `_airplay._tcp` → macOS |
 | TCP SYN window size | 55 | OS-specific initial window |
 | Generic HTTP banner | 50 | Apache / nginx (can run anywhere) |
@@ -273,7 +300,7 @@ Possible reported values: `Windows`, `Linux`, `macOS`, `Network Device`, `Router
 
 ## Elevation & Raw Sockets
 
-Some features require elevated privileges:
+Elevation adds detail (see Fingerprinting); host discovery works without it. These features need it:
 
 | Feature | Linux | Windows |
 | --------- | ------- | --------- |
