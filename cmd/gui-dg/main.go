@@ -1109,7 +1109,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 		{Runs: w.listener.runs(), Width: fitWidth(c, "Not listening: mDNS \u00b7 SSDP \u00b7 WSD \u00b7 DHCP \u00b7 LLDP/CDP \u00b7 NDP")},
 		{Text: w.status},
 		{Text: w.sensorText(), Width: fitWidth(c, "Sensor: starting (Elevated)"), Align: ui.AlignCenter},
-		{Text: fmt.Sprintf("%d hosts", len(w.hosts)), Width: 100, Align: ui.AlignCenter},
+		{Text: fmt.Sprintf("%d hosts", len(w.reg.ips())), Width: 100, Align: ui.AlignCenter},
 		{Text: w.version, Width: fitWidth(c, w.version), Align: ui.AlignCenter},
 	}
 	w.bar.Draw(c, rows[3])
