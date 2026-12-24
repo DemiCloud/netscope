@@ -17,6 +17,8 @@ with CLI, TUI, and GUI front-ends.
 - **SOCKS5 proxy mode** — route all TCP through a proxy; disables ARP/ICMP/mDNS/SSDP/WSD/SNMP
 - **OUI vendor lookup** — embedded MAC vendor database (`with_oui` build tag)
 - **ARP anomaly detection** — cross-references batch ARP with the kernel ARP cache
+- **Sensor host database** — the sensor merges every host it has evidence for; the GUI Hosts tab displays it, and any GUI attached to a long-running sensor sees the same data
+- **Sensor/GUI split** — the GUI only displays; a local, SSH or mutual-TLS sensor does all network work. Status tab, light/dark/system theme, and a tray icon for the sensor daemon
 - **Export** — JSON and CSV
 
 ---
@@ -245,7 +247,7 @@ On Linux, grant the binary the necessary capability instead of running as root:
 sudo setcap cap_net_raw+ep ./net-scope
 ```
 
-On Windows, the GUI can relaunch its sensor subprocess with UAC elevation to unlock
+On Windows, the GUI can relaunch its sensor with UAC elevation (File → Elevate Sensor) to unlock
 DHCP capture. The main GUI window itself does not need elevation.
 
 ---
