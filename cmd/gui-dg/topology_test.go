@@ -1,0 +1,38 @@
+package guidg
+
+import (
+	"net"
+	"testing"
+
+	"github.com/demicloud/netscope/internal/scan"
+)
+
+func TestTopologyGraph(t *testing.T) {
+	gw := scan.Result{IP: net.ParseIP("192.0.2.1"), Alive: true, IsGateway: true,
+		Device: scan.DeviceIdentity{Class: scan.IdentField{Value: scan.ClassRouter, Provenance: scan.Inferred}}}
+	pr := scan.Result{IP: net.ParseIP("192.0.2.9"), Hostname: "printer1", Alive: true,
+		Device: scan.DeviceIdentity{Class: scan.IdentField{Value: scan.ClassPrinter, Provenance: scan.Confirmed}}}
+	nodes, edges, root := topologyGraph([]scan.Result{pr, gw})
+	if root != "192.0.2.1" || len(nodes) != 2 || len(edges) != 1 {
+		t.Fatalf("root %q nodes %d edges %d", root, len(nodes), len(edges))
+	}
+	if edges[0].From != root || edges[0].To != "192.0.2.9" {
+		t.Fatalf("edge %+v", edges[0])
+	}
+	for _, n := range nodes {
+		switch n.ID {
+		case "192.0.2.1":
+			if !n.Dashed {
+				t.Error("inferred gateway should be dashed")
+			}
+		case "192.0.2.9":
+			if n.Dashed || n.Label != "printer1" {
+				t.Errorf("printer node %+v", n)
+			}
+		}
+	}
+	nodes, _, root = topologyGraph([]scan.Result{pr})
+	if root != lanNode || len(nodes) != 2 {
+		t.Fatalf("no gateway: root %q nodes %d", root, len(nodes))
+	}
+}

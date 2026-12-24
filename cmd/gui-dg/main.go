@@ -327,6 +327,7 @@ func (w *window) buildPages(state config.State) {
 			gridSub("issues", "Issues", w.issues), gridSub("changes", "Changes", w.changesG),
 			gridSub("report", "Scan Report", w.report)),
 		{key: "timeline", title: "Timeline", t: w.timelineG.t, flush: w.flushTimeline},
+		{key: "topology", title: "Topology", flush: func() {}},
 	}
 	byKey := map[string]*page{}
 	var keys []string
@@ -360,6 +361,8 @@ func (w *window) buildPages(state config.State) {
 		case "timeline":
 			w.tlv = newTimelineView(pv)
 			w.tabs.Pages = append(w.tabs.Pages, w.tlv)
+		case "topology":
+			w.tabs.Pages = append(w.tabs.Pages, newTopologyView(w))
 		case "hosts":
 			w.tabs.Pages = append(w.tabs.Pages, &scannerView{w: w, pv: pv})
 		default:
