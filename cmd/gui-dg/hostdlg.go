@@ -178,6 +178,9 @@ func forgetText(ips []string) string {
 // Services tab.
 func (w *window) forgetHosts(ips []string) {
 	w.reg.forget(ips...)
+	for _, ip := range ips {
+		w.changeLog().forget(ip)
+	}
 	drop := map[string]bool{}
 	for _, ip := range ips {
 		drop[ip] = true
@@ -311,7 +314,7 @@ func (w *window) hostDetailsIP(ip string) {
 		return
 	}
 	obs := e.observations()
-	body := &hostBody{status: e.statusLine(time.Now()), props: kvTable(w.app, hostProps(e.merged()))}
+	body := &hostBody{status: e.statusLine(time.Now()), props: kvTable(w.app, append(hostProps(e.merged()), w.changeLog().props(ip)...))}
 	t := &ui.Table{Columns: []ui.Column{{Title: "Type", Width: 110}, {Title: "Target", Width: 70},
 		{Title: "Source", Width: 80}, {Title: "Result", Width: 340}},
 		Placeholder: "No observations."}

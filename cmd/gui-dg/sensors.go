@@ -55,6 +55,8 @@ func (w *window) resetViews() {
 	w.hosts, w.byIP = nil, map[string]int{}
 	w.reg.reset()
 	w.tl.reset()
+	w.changeLog().reset()
+	w.lastDone, w.haveLast, w.scansDone = nil, false, 0
 	w.hostsTable.Refresh()
 	w.scanning, w.ifLoading = false, false
 	w.ifs, w.subnets = nil, nil

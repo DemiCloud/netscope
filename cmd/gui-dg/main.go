@@ -81,6 +81,8 @@ type window struct {
 	tl             *timeline     // session event log behind the Timeline tab
 	lastDone       []scan.Result // hosts of the last completed scan
 	haveLast       bool          // lastDone holds a completed scan
+	scansDone      int           // completed scans this session
+	hist           *changeLog    // per-host change history of the session
 
 	wol   *wolBody // the open Wake on LAN dialog, if any
 	dbDlg *dbForm  // the open Databases dialog, if any
@@ -442,17 +444,21 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.scanning = false
 		w.status = fmt.Sprintf("scan complete: %d hosts", len(w.hosts))
+		var cs []scan.Change
+		compared := w.haveLast
 		if w.haveLast {
-			cs := scan.Diff(w.lastDone, w.hosts)
+			cs = scan.Diff(w.lastDone, w.hosts)
 			rows := changeRows(cs)
 			w.changesG.reset(rows)
 			w.tl.changes(cs, now)
+			w.changeLog().add(w.scansDone+1, cs, now)
 			w.changesG.t.Placeholder = changesPlaceholder(true)
 			w.status += " (" + scan.Summarize(cs) + ")"
 		}
 		w.lastDone, w.haveLast = append([]scan.Result(nil), w.hosts...), true
+		w.scansDone++
 		if m.Stats != nil {
-			w.report.reset(reportRows(*m.Stats, w.aliveCount(), now.Sub(w.scanStart)))
+			w.report.reset(append(reportRows(*m.Stats, w.aliveCount(), now.Sub(w.scanStart)), changeReportRows(cs, compared)...))
 			var rows [][]string
 			for _, i := range scanIssues(w.hosts, *m.Stats, now) {
 				rows = append(rows, i.cells())
@@ -549,6 +555,24 @@ func (w *window) putHost(r scan.Result) {
 	w.byIP[ip] = len(w.hosts)
 	w.hosts = append(w.hosts, r)
 	w.hostsAppended = true
+}
+
+// stopScan cancels the running scan. The sensor still ends it with a Done
+// message; moving the scan id on makes that Done (and any late result) stale, so
+// a partial scan never replaces lastDone or yields bogus "host gone" changes.
+func (w *window) stopScan() {
+	w.svc.Stop()
+	w.scanning = false
+	w.scanID++
+	w.status = "stopped"
+}
+
+// changeLog is the session's per-host change history.
+func (w *window) changeLog() *changeLog {
+	if w.hist == nil {
+		w.hist = newChangeLog()
+	}
+	return w.hist
 }
 
 func (w *window) startScan() {
@@ -919,7 +943,7 @@ func (w *window) Draw(c *ui.Canvas, r ui.Rect) {
 	x := bar.X + c.Px(376)
 	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
 	if w.scanning {
-		x += c.Button("Stop", x, by, 0, func() { w.svc.Stop(); w.scanning = false; w.status = "stopped" })
+		x += c.Button("Stop", x, by, 0, w.stopScan)
 	} else {
 		x += c.Button("Scan", x, by, 0, w.startScan)
 	}
