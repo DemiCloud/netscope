@@ -109,8 +109,8 @@
 
 ## Scan Profiles
 
-- [ ] **Named scan profiles** — define saved configurations (e.g. Passive-only, Fast sweep, Privileged deep scan, SOCKS-safe remote scan, Production-safe); selectable from a toolbar dropdown or `Scan > Profile` menu; stored in `config.toml` under a `[[profiles]]` array; the active profile pre-fills all Scanner settings fields
-- [ ] **Profile editor dialog** — `Settings > Manage Profiles…`; list of profiles with add / edit / delete; each profile exposes the same fields as the main Settings dialog scoped to scan behaviour (timeout, concurrency, enabled probes, passive-only flag)
+- [x] **Named scan profiles** — define saved configurations (e.g. Passive-only, Fast sweep, Privileged deep scan, SOCKS-safe remote scan, Production-safe); selectable from a toolbar dropdown or `Scan > Profile` menu; stored in `config.toml` under a `[[profiles]]` array; the active profile pre-fills all Scanner settings fields
+- [x] **Profile editor dialog** — `Settings > Manage Profiles…`; list of profiles with add / edit / delete; each profile exposes the same fields as the main Settings dialog scoped to scan behaviour (timeout, concurrency, enabled probes, passive-only flag)
 
 ## Timeline View
 

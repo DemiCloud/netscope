@@ -64,6 +64,7 @@ type window struct {
 	proxyOn        bool          // session-only; seeded from the configured proxy
 	listener       listenerState // passive listener state, left of the status bar
 	preset         ui.Combo
+	activeProfile  string // selected scan profile name, or ""
 	hostsDirty     bool
 	hostsAppended  bool
 	hostsTable     *ui.Table
@@ -145,6 +146,7 @@ func Run(version, target string) {
 		}
 	}
 	w.buildPages(state)
+	w.selectProfile(state.ActiveProfile)
 	w.tabs.Reorderable = true
 	w.tabs.OnMove = func(from, to int) { moveItem(w.pages, from, to) }
 	w.tabs.OnMenu = w.tabMenu
@@ -318,6 +320,7 @@ func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 	if b, err := json.Marshal(ws); err == nil {
 		state.Layouts[windowKey] = string(b)
 	}
+	state.ActiveProfile = w.activeProfile
 	if len(w.pages) > 0 {
 		state.ActiveView = w.pages[w.tabs.Selected].key
 	}
@@ -553,6 +556,11 @@ func (w *window) startScan() {
 		w.status = "Proxy Mode needs a SOCKS5 proxy address (Options > Settings)"
 		return
 	}
+	cfg, ok := w.profileScanConfig(cfg)
+	if !ok {
+		w.status = "profile " + w.activeProfile + " is passive only: scans are off (Scan > Profile)"
+		return
+	}
 	cfg.Scan.ThrottlePreset = presetValues[max(w.preset.Selected, 0)]
 	w.scanID++
 	w.hosts, w.byIP = nil, map[string]int{}
@@ -582,9 +590,13 @@ func (w *window) menus() []ui.Menu {
 		{Label: "Edit", Items: []ui.MenuItem{
 			{Label: "Find...", Shortcut: "Ctrl+F", Do: w.openFind},
 		}},
+		{Label: "Scan", Items: []ui.MenuItem{
+			{Label: "Profile", Sub: w.profileMenu()},
+		}},
 		{Label: "Tools", Items: w.toolsMenu()},
 		{Label: "Options", Items: []ui.MenuItem{
 			{Label: "Settings...", Do: w.openSettings},
+			{Label: "Manage Profiles...", Do: w.openProfiles},
 			{Label: "Databases", Sub: []ui.MenuItem{
 				{Label: "Mac Vendors...", Do: w.openDatabases},
 			}},

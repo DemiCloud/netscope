@@ -24,11 +24,13 @@ const stateVersion = 1
 //   - State is written automatically; Config is only written on explicit save.
 //   - Mixing them would make diffs of config.toml noisy.
 type State struct {
-	Version    int                       `json:"version"`
-	Window     WindowState               `json:"window,omitempty"`
-	ActiveView string                    `json:"active_view,omitempty"`
-	TabOrder   []string                  `json:"tab_order,omitempty"`
-	Columns    map[string]TabColumnState `json:"columns,omitempty"`
+	Version    int         `json:"version"`
+	Window     WindowState `json:"window,omitempty"`
+	ActiveView string      `json:"active_view,omitempty"`
+	TabOrder   []string    `json:"tab_order,omitempty"`
+	// ActiveProfile is the name of the selected scan profile ("" = none).
+	ActiveProfile string                    `json:"active_profile,omitempty"`
+	Columns       map[string]TabColumnState `json:"columns,omitempty"`
 	// Layouts holds opaque per-tab table layouts (DemiGlass front-end), keyed
 	// by tab name. The front-end owns the string format.
 	Layouts map[string]string `json:"layouts,omitempty"`

@@ -43,6 +43,10 @@ type Config struct {
 	// and a TLS sensor is identified by its public-key pin; the client private
 	// key lives in its own 0600 file.
 	Sensors []SensorConfig `toml:"sensors"`
+
+	// Profiles are named scan-behaviour presets (see profiles.go). When none
+	// are defined the built-in ones are offered; nothing is written for them.
+	Profiles []Profile `toml:"profiles"`
 }
 
 // SensorConfig describes one remote sensor, reached over SSH or direct
