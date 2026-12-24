@@ -6,8 +6,7 @@ import (
 )
 
 func TestTimelineViewSetEvents(t *testing.T) {
-	w := keepWindow()
-	v := newTimelineView(&pageView{w: w, t: w.timelineG.t})
+	v := newTimelineView(&pageView{})
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	v.setEvents([]timelineEvent{
 		{Time: at, Type: "New Host", Host: "192.0.2.1", Detail: "up"},
