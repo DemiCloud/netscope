@@ -426,7 +426,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.subnets = netinfo.SubnetsFromInterfaces(w.ifs)
 		if w.autoTarget && strings.TrimSpace(w.target.Text) == "" {
 			if len(w.subnets) > 0 {
-				w.target.Text = w.subnets[0]
+				w.target.Set(w.subnets[0])
 			} else {
 				w.status = "no private IPv4 subnet found on the sensor; enter a target"
 			}
@@ -748,7 +748,7 @@ func (w *window) openFind() {
 
 func (w *window) closeFind() {
 	w.findOpen = false
-	w.find.Text = ""
+	w.find.Set("")
 	w.syncFilter()
 }
 

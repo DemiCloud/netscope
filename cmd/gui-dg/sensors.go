@@ -87,7 +87,7 @@ func (w *window) selectSensor(idx int) {
 	w.scanID++ // late results of the old sensor never match
 	w.resetViews()
 	w.autoTarget = true
-	w.target.Text = ""
+	w.target.Set("")
 	w.status = "connecting to " + next.Label + "..."
 	if old != w.local {
 		old.Shutdown()
