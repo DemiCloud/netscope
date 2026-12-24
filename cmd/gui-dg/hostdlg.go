@@ -207,7 +207,7 @@ func (w *window) hostDetailsIP(ip string) {
 		return
 	}
 	obs := e.observations()
-	body := &hostBody{status: e.statusLine(time.Now()), props: kvTable(w.app, append(hostProps(e.merged()), w.changeLog().props(ip)...))}
+	body := &hostBody{status: e.statusLine(time.Now()), props: kvTable(w.app, append(append(hostProps(e.merged()), w.changeLog().props(ip)...), w.tl.eventProps(ip, histRanges[w.histRange].Span, time.Now())...))}
 	t := &ui.Table{Columns: []ui.Column{{Title: "Type", Width: 110}, {Title: "Target", Width: 70},
 		{Title: "Source", Width: 80}, {Title: "Result", Width: 340}},
 		Placeholder: "No observations."}

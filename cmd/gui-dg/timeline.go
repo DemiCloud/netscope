@@ -21,6 +21,16 @@ const (
 	tlNeighbor  = "Neighbor"
 	tlNDP       = "NDP"
 	tlChange    = "Change"
+
+	// Sensor change events ("history" capability).
+	tlNewDevice  = "New device"
+	tlDeviceGone = "Device gone"
+	tlDeviceBack = "Device back"
+	tlIPChanged  = "IP changed"
+	tlMACChanged = "MAC changed"
+	tlServiceUp  = "Service up"
+	tlServiceDwn = "Service down"
+	tlConfig     = "Config change"
 )
 
 const (
@@ -49,6 +59,9 @@ type timeline struct {
 	cycles map[string][]time.Time // lease-cycle events per MAC inside the churn window
 	flagAt map[string]time.Time   // last churn flag per MAC
 	dirty  bool
+
+	evSeen map[uint64]bool             // sensor event IDs already logged
+	byIP   map[string][]scan.HostEvent // sensor events per host, oldest first
 }
 
 func newTimeline() *timeline {
@@ -201,10 +214,19 @@ func (t *timeline) dhcp(e *netinfo.DHCPEvent, at time.Time) {
 // rows is the Timeline tab content: Timestamp | Event type | Host / IP | Detail.
 func (t *timeline) rows() [][]string {
 	out := make([][]string, len(t.events))
+	now := time.Now()
 	for i, e := range t.events {
-		out[i] = []string{e.Time.Format("15:04:05"), e.Type, e.Host, e.Detail}
+		out[i] = []string{stamp(e.Time, now), e.Type, e.Host, e.Detail}
 	}
 	return out
 }
 
 func timelinePlaceholder() string { return "No events yet this session." }
+
+// stamp formats a timeline time: the clock for today, the date too before.
+func stamp(at, now time.Time) string {
+	if at.Year() == now.Year() && at.YearDay() == now.YearDay() {
+		return at.Format("15:04:05")
+	}
+	return at.Format("Jan 2 15:04:05")
+}

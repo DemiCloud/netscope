@@ -20,6 +20,7 @@ the usual convention for those.
 - **SOCKS5 proxy mode** — route all TCP through a proxy; disables ARP/ICMP/mDNS/SSDP/WSD/SNMP
 - **OUI vendor lookup** — embedded MAC vendor database (`with_oui` build tag)
 - **ARP anomaly detection** — cross-references batch ARP with the kernel ARP cache
+- **Change history** — the sensor logs new and vanished devices, IP/MAC changes, service changes and network config changes; the database is opt-in (`--database`)
 - **Sensor host database** — the sensor merges every host it has evidence for; the GUI Hosts tab displays it, and any GUI attached to a long-running sensor sees the same data
 - **Sensor/GUI split** — the GUI only displays; a local, SSH or mutual-TLS sensor does all network work. Status tab, light/dark/system theme, and a tray icon for the sensor daemon
 - **Export** — JSON and CSV

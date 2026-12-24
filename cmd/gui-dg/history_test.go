@@ -124,3 +124,22 @@ func TestStoppedScanKeepsLastDone(t *testing.T) {
 		t.Errorf("scanning=%v status=%q", w.scanning, w.status)
 	}
 }
+
+func TestSensorEventsDedupeAndOrder(t *testing.T) {
+	tl := newTimeline()
+	now := time.Now()
+	old := scan.HostEvent{ID: 1, Time: now.Add(-48 * time.Hour), Kind: scan.EventNewDevice, IP: "192.0.2.7", MAC: "aa:bb:cc:00:00:07"}
+	live := scan.HostEvent{ID: 2, Time: now, Kind: scan.EventServiceUp, IP: "192.0.2.7", Port: 22, Service: "ssh"}
+	tl.sensorEvent(live)
+	tl.sensorEvent(old) // a replay arrives after a live event
+	tl.sensorEvent(live)
+	if len(tl.events) != 2 || tl.events[0].Type != tlNewDevice {
+		t.Fatalf("events = %+v", tl.events)
+	}
+	if got := tl.eventProps("192.0.2.7", 24*time.Hour, now); len(got) != 1 || got[0][0] != tlServiceUp {
+		t.Fatalf("24h props = %v", got)
+	}
+	if got := tl.eventProps("192.0.2.7", 7*24*time.Hour, now); len(got) != 2 {
+		t.Fatalf("7d props = %v", got)
+	}
+}

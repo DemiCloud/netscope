@@ -120,6 +120,7 @@ type window struct {
 	changesG       *grid
 	timelineG      *grid
 	tl             *timeline     // session event log behind the Timeline tab
+	histRange      int           // index into histRanges: span of the per-host history
 	tlv            *timelineView // swimlane above the Timeline table
 	lastDone       []scan.Result // hosts of the last completed scan
 	haveLast       bool          // lastDone holds a completed scan
@@ -477,6 +478,8 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	switch {
 	case m.HostRec != nil:
 		w.hostRecord(*m.HostRec, now)
+	case m.Event != nil:
+		w.tl.sensorEvent(*m.Event)
 	case m.SyncBegin:
 		w.syncing = true
 		w.resetViews()
@@ -507,6 +510,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		if w.svc.Has("ndp") && w.svc.Elevated() {
 			w.svc.Send(scan.ServiceCmd{Cmd: "ndp-start"})
+		}
+		if w.svc.Has("history") {
+			w.svc.Send(scan.ServiceCmd{Cmd: "history", Since: now.Add(-historyLoad).UnixNano()})
 		}
 		w.requestInterfaces()
 	case m.IfEntry != nil:
@@ -742,6 +748,7 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Settings", Do: w.openSettings},
 			{Label: "Manage Profiles", Do: w.openProfiles},
 			{Label: "Theme", Sub: w.themeItems()},
+			{Label: "Host History", Sub: w.histRangeItems()},
 			{Label: "Databases", Sub: []ui.MenuItem{
 				{Label: "Mac Vendors", Do: w.openDatabases},
 			}},
