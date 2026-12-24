@@ -114,8 +114,8 @@
 
 ## Timeline View
 
-- [ ] **Timeline tab** — time-ordered list of discovery events within the session: host first seen, service observed, DHCP lease event, mDNS/SSDP/WSD announcement, broadcast spike; columns: Timestamp | Event type | Host / IP | Detail; filterable by event type and host
-- [ ] **DHCP churn visualisation** — within the Timeline tab, highlight rapid DHCP lease/release cycles for the same MAC as a distinct event type; helps surface unstable clients or rogue DHCP behaviour
+- [x] **Timeline tab** — time-ordered list of discovery events within the session: host first seen, service observed, DHCP lease event, mDNS/SSDP/WSD announcement, LLDP/CDP and NDP neighbor, scan change (broadcast spikes are not logged); columns: Timestamp | Event type | Host / IP | Detail; filterable by event type and host
+- [x] **DHCP churn visualisation** — within the Timeline tab, highlight rapid DHCP lease/release cycles for the same MAC as a distinct event type; helps surface unstable clients or rogue DHCP behaviour
 
 ## VLAN / Interface Awareness
 

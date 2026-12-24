@@ -74,6 +74,8 @@ type window struct {
 	network, svcs  *grid
 	issues, report *grid
 	changesG       *grid
+	timelineG      *grid
+	tl             *timeline     // session event log behind the Timeline tab
 	lastDone       []scan.Result // hosts of the last completed scan
 	haveLast       bool          // lastDone holds a completed scan
 
@@ -250,6 +252,9 @@ func (w *window) buildPages(state config.State) {
 
 	w.changesG = mk([]ui.Column{{Title: "Change", Width: 140}, {Title: "IP Address", Width: 120}, {Title: "Detail", Width: 420}},
 		changesPlaceholder(false), false)
+	w.tl = newTimeline()
+	w.timelineG = mk([]ui.Column{{Title: "Timestamp", Width: 90}, {Title: "Event Type", Width: 110}, {Title: "Host / IP", Width: 160},
+		{Title: "Detail", Width: 520}}, timelinePlaceholder(), false)
 
 	def := []*page{
 		{key: "hosts", title: "Scanner", t: w.hostsTable, flush: w.flushHosts},
@@ -264,6 +269,7 @@ func (w *window) buildPages(state config.State) {
 		{key: "services", title: "Services", t: w.svcs.t, flush: w.svcs.flush},
 		{key: "issues", title: "Issues", t: w.issues.t, flush: w.issues.flush},
 		{key: "changes", title: "Changes", t: w.changesG.t, flush: w.changesG.flush},
+		{key: "timeline", title: "Timeline", t: w.timelineG.t, flush: w.flushTimeline},
 	}
 	byKey := map[string]*page{}
 	var keys []string
@@ -323,6 +329,15 @@ func (w *window) flush() {
 	for _, p := range w.pages {
 		p.flush()
 	}
+}
+
+// flushTimeline rebuilds the Timeline rows when events arrived.
+func (w *window) flushTimeline() {
+	if w.tl.dirty {
+		w.tl.dirty = false
+		w.timelineG.reset(w.tl.rows())
+	}
+	w.timelineG.flush()
 }
 
 func (w *window) flushHosts() {
@@ -420,6 +435,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 			cs := scan.Diff(w.lastDone, w.hosts)
 			rows := changeRows(cs)
 			w.changesG.reset(rows)
+			w.tl.changes(cs, now)
 			w.changesG.t.Placeholder = changesPlaceholder(true)
 			w.status += " (" + scan.Summarize(cs) + ")"
 		}
@@ -438,6 +454,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 		w.putHost(*m.Result)
 		w.reg.setResult(*m.Result, now)
+		w.tl.hostSeen(*m.Result, now)
 	case m.PTRUpdate != nil:
 		w.reg.setHostname(m.PTRUpdate.IP, m.PTRUpdate.Hostname, now)
 		if i, ok := w.byIP[m.PTRUpdate.IP]; ok && w.hosts[i].Hostname != m.PTRUpdate.Hostname {
@@ -450,6 +467,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.wolResult(*m.WolResult)
 	case m.MDNSView != nil:
 		v := m.MDNSView
+		w.tl.mdns(v, now)
 		w.mdns.upsert(v.Key, []string{v.IP, v.Name, v.ServiceType, v.DeviceModel, v.Capabilities, v.Notes}, now)
 		if len(v.Raw) == 0 {
 			w.mdns.setRaw(v.Key, "(no data)")
@@ -458,19 +476,24 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		}
 	case m.SSDPView != nil:
 		v := m.SSDPView
+		w.tl.ssdp(v, now)
 		w.ssdp.upsert(v.IP, []string{v.IP, v.Server, v.Type, v.Services, v.Location}, now)
 		w.ssdp.setRaw(v.IP, v.RawText())
 	case m.WSDView != nil:
 		v := m.WSDView
+		w.tl.wsd(v, now)
 		w.wsd.upsert(v.IP, []string{v.IP, v.Types, v.TransportURLs, v.Scopes, v.EndpointUUID}, now)
 		w.wsd.setRaw(v.IP, v.RawText())
 	case m.DHCP != nil:
 		w.reg.addDHCP(*m.DHCP, now)
+		w.tl.dhcp(m.DHCP, now)
 		w.dhcp.upsert("", dhcpCells(m.DHCP), now)
 	case m.L2Disc != nil:
 		w.reg.addL2Disc(*m.L2Disc, now)
+		w.tl.neighbor(m.L2Disc, now)
 		w.neighbors.upsert(neighborID(m.L2Disc), neighborCells(m.L2Disc), now)
 	case m.NDP != nil:
+		w.tl.ndp(*m.NDP, now)
 		for _, mac := range w.reg.addNDP(*m.NDP, now) {
 			for _, r := range ndpRows(w.reg.v6, mac) {
 				w.ndp.upsert(r.ID, r.Cells, now)
@@ -483,6 +506,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.SvcUpdate != nil:
 		s := m.SvcUpdate
 		w.reg.putService(*s)
+		w.tl.service(*s, now)
 		if s.Port == 0 {
 			return // discovery-only entries are not listed
 		}
