@@ -16,6 +16,13 @@ func newTimelineView(p *pageView) *timelineView {
 	v := &timelineView{page: p}
 	v.sp = ui.Splitter{Pos: 0.4, MinA: 120, MinB: 100}
 	v.tl.Follow = true
+	// Table row i is event i, so a marker click selects its row.
+	v.tl.OnSelect = func(i int) {
+		if p.t != nil {
+			p.t.Select(i)
+			p.t.ScrollTo(i)
+		}
+	}
 	return v
 }
 
