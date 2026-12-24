@@ -141,6 +141,31 @@ func TestWriteJSON_DownHost(t *testing.T) {
 	}
 }
 
+func TestExport_UDPProto(t *testing.T) {
+	r := Result{
+		IP:    net.ParseIP("192.0.2.5").To4(),
+		Alive: true,
+		PortServices: []PortService{
+			{Port: 53, Proto: "udp", Name: "dns", Confidence: 90},
+			{Port: 80, Name: "http", Confidence: 80},
+		},
+	}
+	var jb bytes.Buffer
+	if err := WriteJSON(&jb, []Result{r}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(jb.String(), `"proto": "udp"`) || strings.Count(jb.String(), `"proto"`) != 1 {
+		t.Errorf("JSON proto wrong: %s", jb.String())
+	}
+	var cb bytes.Buffer
+	if err := WriteCSV(&cb, []Result{r}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(cb.String(), "53/udp:dns(90%)") || !strings.Contains(cb.String(), "80:http(80%)") {
+		t.Errorf("CSV proto wrong: %s", cb.String())
+	}
+}
+
 func TestWriteCSV_Empty(t *testing.T) {
 	var buf bytes.Buffer
 	if err := WriteCSV(&buf, nil); err != nil {

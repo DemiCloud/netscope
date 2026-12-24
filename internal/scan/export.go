@@ -33,6 +33,7 @@ func WriteJSON(w io.Writer, results []Result) error {
 	}
 	type jsonPortService struct {
 		Port       int    `json:"port"`
+		Proto      string `json:"proto,omitempty"`
 		Name       string `json:"name,omitempty"`
 		Version    string `json:"version,omitempty"`
 		Banner     string `json:"banner,omitempty"`
@@ -92,6 +93,7 @@ func WriteJSON(w io.Writer, results []Result) error {
 		for _, ps := range r.PortServices {
 			jr.PortServices = append(jr.PortServices, jsonPortService{
 				Port:       ps.Port,
+				Proto:      ps.Proto,
 				Name:       ps.Name,
 				Version:    ps.Version,
 				Banner:     ps.Banner,
@@ -149,10 +151,14 @@ func WriteCSV(w io.Writer, results []Result) error {
 		var portSvcs []string
 		for _, ps := range r.PortServices {
 			if ps.Name != "" {
+				port := strconv.Itoa(ps.Port)
+				if ps.Proto != "" {
+					port += "/" + ps.Proto
+				}
 				if ps.Version != "" {
-					portSvcs = append(portSvcs, fmt.Sprintf("%d:%s/%s(%d%%)", ps.Port, ps.Name, ps.Version, ps.Confidence))
+					portSvcs = append(portSvcs, fmt.Sprintf("%s:%s/%s(%d%%)", port, ps.Name, ps.Version, ps.Confidence))
 				} else {
-					portSvcs = append(portSvcs, fmt.Sprintf("%d:%s(%d%%)", ps.Port, ps.Name, ps.Confidence))
+					portSvcs = append(portSvcs, fmt.Sprintf("%s:%s(%d%%)", port, ps.Name, ps.Confidence))
 				}
 			}
 		}
