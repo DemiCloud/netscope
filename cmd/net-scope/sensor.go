@@ -10,11 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	guidg "github.com/demicloud/net-scope/cmd/gui-dg"
 	"github.com/demicloud/net-scope/internal/sensor"
 )
 
 const sensorUsage = `net-scope sensor: run or reach a long-lived sensor daemon
-usage: net-scope sensor serve [--config FILE] [--socket PATH]
+usage: net-scope sensor serve [--config FILE] [--socket PATH] [--tray]
        net-scope sensor attach [--socket PATH]
        net-scope sensor pair [--config FILE] [--host HOST]
        net-scope sensor clients [--config FILE] [revoke NAME|PIN]
@@ -33,6 +34,7 @@ func runSensor(args []string) int {
 	switch args[0] {
 	case "serve":
 		cfgPath := fs.String("config", "", "daemon config file")
+		tray := fs.Bool("tray", false, "show a tray icon (Launch GUI, Exit)")
 		if fs.Parse(args[1:]) != nil {
 			return 2
 		}
@@ -60,7 +62,11 @@ func runSensor(args []string) int {
 			return serve(c)
 		})
 		if !isSvc && err == nil {
-			err = serve(ctx)
+			if *tray {
+				err = serveWithTray(ctx, stop, serve)
+			} else {
+				err = serve(ctx)
+			}
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "sensor:", err)
@@ -184,4 +190,17 @@ func runClients(cfgPath string, rest []string) int {
 	}
 	fmt.Fprint(os.Stderr, sensorUsage)
 	return 2
+}
+
+// serveWithTray runs the daemon with a tray icon: Exit stops it. Without a tray
+// or display it just serves.
+func serveWithTray(ctx context.Context, stop context.CancelFunc, serve func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errc := make(chan error, 1)
+	go func() { errc <- serve(ctx) }()
+	if guidg.RunTray(version, ctx.Done(), cancel) {
+		cancel()
+	}
+	return <-errc
 }

@@ -102,7 +102,7 @@ func (t *daemonTransport) Open(elevated bool) (func() (net.Conn, error), error) 
 	if err != nil {
 		return nil, err
 	}
-	if err := launchDaemon(exe, []string{"sensor", "serve", "--socket", sock}); err != nil {
+	if err := launchDaemon(exe, []string{"sensor", "serve", "--tray", "--socket", sock}); err != nil {
 		return localTransport{}.Open(false)
 	}
 	return func() (net.Conn, error) {
