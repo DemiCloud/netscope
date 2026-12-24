@@ -161,8 +161,18 @@ func (w *window) wolResult(r scan.WolResult) {
 	}
 }
 
-// selectedMAC is the MAC of the first selected host on the Hosts tab.
+// selectedMAC is the MAC of the first selected host: on the Hosts tab (the
+// entity's MAC), else on the Scanner tab.
 func (w *window) selectedMAC() string {
+	if w.hostDB != nil {
+		for _, i := range w.hostDB.t.Selected() {
+			if i >= 0 && i < len(w.hostDB.rows) {
+				if r, ok := w.reg.db[w.hostDB.rows[i].id]; ok && r.MAC != "" {
+					return r.MAC
+				}
+			}
+		}
+	}
 	for _, i := range w.hostsTable.Selected() {
 		if i >= 0 && i < len(w.hosts) && w.hosts[i].MAC != nil {
 			return w.hosts[i].MAC.String()
