@@ -38,10 +38,23 @@ var (
 	badgeDown    = ui.RGBA{R: 0x8a, G: 0x8a, B: 0x8a, A: 255}
 )
 
+// liveHosts keeps the results that show a sign of life; an address that only
+// failed to answer is not a node.
+func liveHosts(hosts []scan.Result) []scan.Result {
+	out := make([]scan.Result, 0, len(hosts))
+	for _, r := range hosts {
+		if r.Alive {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // topologyGraph turns scan results into a star map: the default gateway in
 // the centre (or a "LAN" hub when none was found) and every other host linked
 // to it. A host whose class is only inferred has a dashed outline.
 func topologyGraph(hosts []scan.Result) (nodes []ui.GraphNode, edges []ui.GraphEdge, root string) {
+	hosts = liveHosts(hosts)
 	for _, r := range hosts {
 		if r.IsGateway {
 			root = r.IP.String()
@@ -91,7 +104,7 @@ func hostLabel(r scan.Result) string {
 // hostSig changes whenever something the map shows changes.
 func hostSig(hosts []scan.Result) string {
 	var b strings.Builder
-	for _, r := range hosts {
+	for _, r := range liveHosts(hosts) {
 		fmt.Fprintf(&b, "%s|%t|%t|%s|%v|%s;", r.IP, r.Alive, r.IsGateway, r.Device.Class.Value, r.Device.Class.Provenance, hostLabel(r))
 	}
 	return b.String()

@@ -247,3 +247,13 @@ func TestHubArpStopClearsRetained(t *testing.T) {
 		t.Fatalf("arp entries retained after arp-stop: %d", n)
 	}
 }
+
+func TestHubForgetsDeadWorkItems(t *testing.T) {
+	h := &Hub{kept: map[string]ServiceMsg{}}
+	h.retain(ServiceMsg{WorkUpdate: &WorkItem{IP: "192.0.2.5", State: WorkQueued}})
+	h.retain(ServiceMsg{WorkUpdate: &WorkItem{IP: "192.0.2.6", State: WorkQueued}})
+	h.retain(ServiceMsg{WorkUpdate: &WorkItem{IP: "192.0.2.5", State: WorkDead}})
+	if _, ok := h.kept["w:192.0.2.5"]; ok || len(h.keys) != 1 || h.keys[0] != "w:192.0.2.6" {
+		t.Fatalf("kept %v keys %v", h.kept, h.keys)
+	}
+}

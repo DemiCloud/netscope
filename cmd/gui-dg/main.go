@@ -570,6 +570,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		if m.ScanID != w.scanID {
 			return
 		}
+		if !m.Result.Alive {
+			return // no sign of life: not a host (older sensors still send these)
+		}
 		w.putHost(*m.Result)
 		w.reg.setResult(*m.Result, now)
 		w.tl.hostSeen(*m.Result, now)

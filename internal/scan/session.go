@@ -393,8 +393,17 @@ func (s *session) run() error {
 						wiState = WorkDead
 					}
 					wi := WorkItem{IP: ipStr, State: wiState}
-					if werr := safeSend(ServiceMsg{Result: &rCopy, WorkUpdate: &wi, ScanID: scanID}); werr != nil {
+					msg := ServiceMsg{Result: &rCopy, WorkUpdate: &wi, ScanID: scanID}
+					if wiState == WorkDead {
+						// An address with no sign of life is not a host: close
+						// its queue entry but emit no result for it.
+						msg.Result = nil
+					}
+					if werr := safeSend(msg); werr != nil {
 						return
+					}
+					if wiState == WorkDead {
+						continue
 					}
 					// Upsert each discovered PortService into the session registry.
 					for _, ps := range rCopy.PortServices {

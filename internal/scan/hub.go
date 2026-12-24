@@ -208,6 +208,20 @@ func (h *Hub) keep(key string, m ServiceMsg) {
 	h.kept[key] = m
 }
 
+// forget removes one retained message. h.mu must be held.
+func (h *Hub) forget(key string) {
+	if _, ok := h.kept[key]; !ok {
+		return
+	}
+	delete(h.kept, key)
+	for i, k := range h.keys {
+		if k == key {
+			h.keys = append(h.keys[:i], h.keys[i+1:]...)
+			break
+		}
+	}
+}
+
 func (h *Hub) dropKeys(prefix string) {
 	out := h.keys[:0]
 	for _, k := range h.keys {
@@ -229,6 +243,10 @@ func (h *Hub) retain(m ServiceMsg) {
 	case m.Done:
 		h.keep("done", m)
 	case m.WorkUpdate != nil:
+		if m.WorkUpdate.State == WorkDead {
+			h.forget("w:" + m.WorkUpdate.IP) // nothing there; not worth replaying
+			break
+		}
 		h.keep("w:"+m.WorkUpdate.IP, m)
 	case m.WorkerStatus != nil:
 		h.keep("ws:"+m.WorkerStatus.Name, m)

@@ -36,3 +36,15 @@ func TestTopologyGraph(t *testing.T) {
 		t.Fatalf("no gateway: root %q nodes %d", root, len(nodes))
 	}
 }
+
+func TestTopologyOmitsHostsWithoutLife(t *testing.T) {
+	up := scan.Result{IP: net.ParseIP("192.0.2.9"), Alive: true}
+	down := scan.Result{IP: net.ParseIP("192.0.2.254")}
+	nodes, edges, _ := topologyGraph([]scan.Result{down, up})
+	if len(nodes) != 2 || len(edges) != 1 { // LAN hub + the live host
+		t.Fatalf("nodes %d edges %d", len(nodes), len(edges))
+	}
+	if hostSig([]scan.Result{up}) != hostSig([]scan.Result{down, up}) {
+		t.Fatal("a dead address changed the map signature")
+	}
+}
