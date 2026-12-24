@@ -228,8 +228,14 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 	cw := max((r.W-gap*int32(len(cards)-1))/int32(len(cards)), 0)
 	top := r.Y + th0 + gap
 	lh := c.LineHeight(13, false) + c.Px(5)
-	labelW := c.Px(86)
 	for i, k := range cards {
+		// The widest label sets the column, so a backend whose text metrics
+		// differ from the pixel default (the terminal) never runs a label
+		// into its value.
+		labelW := c.Px(86)
+		for _, l := range k.lines {
+			labelW = max(labelW, c.TextWidth(l.label, 13, false)+c.Px(12))
+		}
 		kc := ui.Card{Icon: k.icon, Title: k.title}
 		btnH := int32(0)
 		if k.action != "" {
