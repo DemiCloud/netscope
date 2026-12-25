@@ -914,6 +914,33 @@ func (s *session) run() error {
 				return werr
 			}
 
+		case "snapshot-save", "snapshot-list", "snapshot-delete", "snapshot-diff":
+			if cmd.Cmd == "snapshot-diff" {
+				d, err := s.e.snapshotDiff(cmd.Snapshot, cmd.SnapshotTo)
+				if err != nil {
+					_ = safeSend(ServiceMsg{Err: cmd.Cmd + ": " + err.Error()})
+					continue
+				}
+				if werr := safeSend(ServiceMsg{SnapshotDiff: &d}); werr != nil {
+					return werr
+				}
+				continue
+			}
+			var err error
+			switch cmd.Cmd {
+			case "snapshot-save":
+				_, err = s.e.snapshotSave(cmd.Snapshot, time.Now())
+			case "snapshot-delete":
+				err = s.e.snapshotDelete(cmd.Snapshot)
+			}
+			if err != nil {
+				_ = safeSend(ServiceMsg{Err: cmd.Cmd + ": " + err.Error()})
+				continue
+			}
+			if werr := safeSend(ServiceMsg{Snapshots: &SnapshotList{Snapshots: s.e.snapshotList()}}); werr != nil {
+				return werr
+			}
+
 		case "host-merge", "host-move", "host-clear-override":
 			recs, err := s.e.hostEdit(cmd)
 			if err != nil {

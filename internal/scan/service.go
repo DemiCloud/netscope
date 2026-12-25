@@ -66,6 +66,7 @@ type ServiceCmd struct {
 	// "socket-snapshot",
 	// "hosts-snapshot", "hosts-add", "hosts-delete",
 	// "history",
+	// "snapshot-save", "snapshot-list", "snapshot-delete", "snapshot-diff",
 	// "host-merge", "host-move", "host-clear-override",
 	// "if-snapshot",
 	// "eventlog-snapshot",
@@ -105,6 +106,11 @@ type ServiceCmd struct {
 	// an address of the device to join (empty for "host-move" = a new device).
 	HostIP string `json:"host_ip,omitempty"`
 	HostTo string `json:"host_to,omitempty"`
+	// Snapshot names the snapshot of "snapshot-save", "snapshot-delete" and
+	// "snapshot-diff"; SnapshotTo is the one a diff compares it with (empty =
+	// the live database).
+	Snapshot   string `json:"snapshot,omitempty"`
+	SnapshotTo string `json:"snapshot_to,omitempty"`
 }
 
 // ServiceMsg is sent by the service to the GUI.
@@ -160,9 +166,13 @@ type ServiceMsg struct {
 	// the change is detected, and as the reply to a "history" command with
 	// EventsReplay set, followed by EventsDone. Event.ID is unique and
 	// increasing, so a client can drop duplicates between the two.
-	Event        *HostEvent `json:"event,omitempty"`
-	EventsReplay bool       `json:"events_replay,omitempty"`
-	EventsDone   bool       `json:"events_done,omitempty"`
+	// Snapshots lists the saved snapshots, the reply to every "snapshot-*"
+	// command but "snapshot-diff", whose reply is SnapshotDiff ("snapshots" capability).
+	Snapshots    *SnapshotList `json:"snapshots,omitempty"`
+	SnapshotDiff *SnapshotDiff `json:"snapshot_diff,omitempty"`
+	Event        *HostEvent    `json:"event,omitempty"`
+	EventsReplay bool          `json:"events_replay,omitempty"`
+	EventsDone   bool          `json:"events_done,omitempty"`
 	// Err carries a human-readable error string.
 	Err string `json:"err,omitempty"`
 

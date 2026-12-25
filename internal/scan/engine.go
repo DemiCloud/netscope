@@ -181,7 +181,7 @@ func capabilities() []string {
 	caps := []string{
 		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
-		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity",
+		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity", "snapshots",
 	}
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")
