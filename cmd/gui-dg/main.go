@@ -818,8 +818,10 @@ func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
 	}
 }
 
+// exportHosts writes every known device, not only the current scan.
 func (w *window) exportHosts(kind string) {
-	if len(w.hosts) == 0 {
+	rs := sortedByIP(w.reg.allHosts()) // every device the sensor knows, scanned or not
+	if len(rs) == 0 {
 		w.app.Toast("No hosts to export")
 		return
 	}
@@ -837,9 +839,9 @@ func (w *window) exportHosts(kind string) {
 		}
 		var data []byte
 		if kind == "json" {
-			data, err = hostsJSON(w.hosts)
+			data, err = hostsJSON(rs)
 		} else {
-			data, err = hostsCSV(w.hosts)
+			data, err = hostsCSV(rs)
 		}
 		if err == nil {
 			err = os.WriteFile(path, data, 0o644)
