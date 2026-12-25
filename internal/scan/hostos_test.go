@@ -70,3 +70,28 @@ func TestHostRecordEnrichedByScanAndProbe(t *testing.T) {
 		t.Errorf("record = %+v", r)
 	}
 }
+
+func TestHostRecordCarriesAnnouncedServices(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	m := ServiceMsg{BcastIP: "192.0.2.7", BcastSvc: &ServiceInfo{Source: "mdns", Name: "Office", Type: "_ipp._tcp", Port: 631}}
+	recs := h.observe(&m, now)
+	if len(recs) != 1 || len(recs[0].Services) != 1 || recs[0].Class != ClassPrinter || recs[0].ClassInferred {
+		t.Fatalf("record = %+v", recs)
+	}
+	if again := h.observe(&m, now.Add(time.Second)); len(again) != 0 {
+		t.Errorf("a repeated announcement changed the record: %+v", again)
+	}
+}
+
+func TestHostOpenPortsPersist(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	m := ServiceMsg{ProbeResult: &ProbeResult{IP: "192.0.2.8", Port: 22, Result: "SSH-2.0-test"}}
+	h.observe(&m, now)
+	var h2 hostTable
+	h2.load(h.export(), now)
+	if got := h2.hosts["192.0.2.8"].Ports; len(got) != 1 || got[0] != 22 {
+		t.Errorf("ports after reload = %v", got)
+	}
+}

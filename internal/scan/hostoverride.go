@@ -75,6 +75,14 @@ func copyOf(r *HostRecord) HostRecord {
 	c.Idents = append([]string(nil), r.Idents...)
 	c.Apart = append([]string(nil), r.Apart...)
 	c.Via = append([]string(nil), r.Via...)
+	c.Ports = append([]int(nil), r.Ports...)
+	c.Services = append([]ServiceInfo(nil), r.Services...)
+	if r.Banners != nil {
+		c.Banners = make(map[int]string, len(r.Banners))
+		for p, b := range r.Banners {
+			c.Banners[p] = b
+		}
+	}
 	return c
 }
 

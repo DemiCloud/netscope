@@ -77,6 +77,13 @@ func (t *hostTable) entityLocked(r *HostRecord) HostRecord {
 				e.Banners[p] = b
 			}
 		}
+		for _, sv := range o.Services {
+			if !slices.ContainsFunc(e.Services, func(x ServiceInfo) bool {
+				return x.Source == sv.Source && x.Name == sv.Name && x.Type == sv.Type && x.Port == sv.Port
+			}) {
+				e.Services = append(e.Services, sv)
+			}
+		}
 		for _, s := range o.Sources {
 			if !containsStr(e.Sources, s) {
 				e.Sources = append(e.Sources, s)

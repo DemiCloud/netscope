@@ -219,8 +219,10 @@ type persistedHost struct {
 	HostRecord
 	Ports map[int]string `json:"ports,omitempty"`
 	Known bool           `json:"ports_known,omitempty"`
-	Heard time.Time      `json:"heard"`
-	Gone  bool           `json:"gone,omitempty"`
+	// OpenPorts persists HostRecord.Ports, which Ports above shadows.
+	OpenPorts []int     `json:"open_ports,omitempty"`
+	Heard     time.Time `json:"heard"`
+	Gone      bool      `json:"gone,omitempty"`
 }
 
 type persistedState struct {

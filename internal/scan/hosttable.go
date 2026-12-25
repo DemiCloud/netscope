@@ -39,6 +39,8 @@ type HostRecord struct {
 	Gateway       bool           `json:"gateway,omitempty"`
 	Ports         []int          `json:"ports,omitempty"`   // open TCP ports seen by a scan or probe
 	Banners       map[int]string `json:"banners,omitempty"` // latest probe banner per port
+	// Services are what the host announced (mDNS, SSDP, WSD) or a scan found.
+	Services []ServiceInfo `json:"services,omitempty"`
 	// Manual marks an address the user placed on its device; the matcher never moves it.
 	// Apart lists the addresses the user separated it from (see hostoverride.go).
 	Manual bool     `json:"manual,omitempty"`
@@ -113,6 +115,7 @@ type hostFact struct {
 	gateway                                 bool
 	ports                                   []int
 	banners                                 map[int]string
+	svcs                                    []ServiceInfo
 }
 
 func factsOf(m *ServiceMsg) []hostFact {
@@ -120,7 +123,7 @@ func factsOf(m *ServiceMsg) []hostFact {
 	if r := m.Result; r != nil && r.Alive {
 		f = append(f, hostFact{ip: r.IP.String(), source: "scan", mac: r.MAC.String(),
 			vendor: r.Vendor, hostname: r.Hostname, alive: true, os: r.OS, osConf: r.OSConfidence,
-			class: r.Device.Class, gateway: r.IsGateway, ports: r.OpenPorts})
+			class: r.Device.Class, gateway: r.IsGateway, ports: r.OpenPorts, svcs: r.Services})
 	}
 	if p := m.ProbeResult; p != nil && p.IP != "" {
 		hf := hostFact{ip: p.IP, source: "probe"}
@@ -140,6 +143,7 @@ func factsOf(m *ServiceMsg) []hostFact {
 	if s := m.BcastSvc; s != nil {
 		hf := hostFact{ip: m.BcastIP, source: s.Source}
 		hf.os, hf.osConf = passiveOSGuess("", "", []ServiceInfo{*s})
+		hf.svcs = []ServiceInfo{*s}
 		if v := m.WSDView; v != nil && v.EndpointUUID != "" && v.EndpointUUID != "—" {
 			hf.uuid = v.EndpointUUID
 		}
@@ -252,6 +256,9 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 				}
 			}
 		}
+		if t.addServices(r, f.svcs) {
+			changed = true
+		}
 		for p, b := range f.banners {
 			if r.Banners[p] != b {
 				if r.Banners == nil {
@@ -277,6 +284,44 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		evs = append(evs, t.diffPorts(res, now, cover)...)
 	}
 	return t.entitiesLocked(changedRecs), evs
+}
+
+const maxHostServices = 100
+
+// addServices files announced services on r, newest kept, and lets what they
+// say about the device class refine it. It reports whether r changed.
+func (t *hostTable) addServices(r *HostRecord, svcs []ServiceInfo) bool {
+	changed := false
+	for _, s := range svcs {
+		dup := false
+		for i, o := range r.Services {
+			if o.Source == s.Source && o.Name == s.Name && o.Type == s.Type && o.Port == s.Port {
+				if !slices.Equal(o.Details, s.Details) {
+					r.Services[i], changed = s, true
+				}
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			r.Services = append(r.Services, s)
+			changed = true
+		}
+	}
+	if len(r.Services) > maxHostServices {
+		r.Services = append([]ServiceInfo(nil), r.Services[len(r.Services)-maxHostServices:]...)
+	}
+	if changed {
+		var class, mfr, model identPick
+		for _, s := range r.Services {
+			identFromService(s, &class, &mfr, &model)
+		}
+		if c := class.field(); c.Value != "" && (r.Class == "" || (r.ClassInferred && c.Provenance != Inferred)) &&
+			(r.Class != c.Value || r.ClassInferred != (c.Provenance == Inferred)) {
+			r.Class, r.ClassInferred = c.Value, c.Provenance == Inferred
+		}
+	}
+	return changed
 }
 
 // knownElsewhere reports whether mac is already known at another address of
@@ -417,7 +462,7 @@ func (t *hostTable) export() []persistedHost {
 	defer t.mu.Unlock()
 	out := make([]persistedHost, 0, len(t.hosts))
 	for ip, r := range t.hosts {
-		ph := persistedHost{HostRecord: *r}
+		ph := persistedHost{HostRecord: *r, OpenPorts: r.Ports}
 		if st := t.state[ip]; st != nil {
 			ph.Heard, ph.Gone, ph.Known = st.heard, st.gone, st.portsKnown
 			ph.Ports = st.ports
@@ -435,6 +480,7 @@ func (t *hostTable) load(hs []persistedHost, now time.Time) {
 	t.init(now)
 	for _, ph := range hs {
 		r := ph.HostRecord
+		r.Ports = ph.OpenPorts // HostRecord.Ports is shadowed by the port-state map in the file
 		t.hosts[r.IP] = &r
 		st := &hostState{heard: ph.Heard, gone: ph.Gone, portsKnown: ph.Known, ports: ph.Ports}
 		if st.ports == nil {

@@ -247,6 +247,9 @@ func (g *registry) allHosts() []scan.Result {
 			if len(r.OpenPorts) == 0 {
 				r.OpenPorts = rec.Ports
 			}
+			if len(r.Services) == 0 {
+				r.Services = rec.Services
+			}
 		}
 		if r.IP != nil {
 			out = append(out, r)
