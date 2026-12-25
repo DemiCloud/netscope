@@ -101,7 +101,7 @@ func checkReady(m scan.ServiceMsg) error {
 		return errors.New("service handshake failed")
 	}
 	if m.ProtoVersion != scan.ProtocolVersion {
-		return fmt.Errorf("sensor speaks protocol %d, this GUI speaks %d: update the older side", m.ProtoVersion, scan.ProtocolVersion)
+		return fmt.Errorf("sensor speaks protocol %d.%d, this GUI speaks %d.%d: update the older side (a different major cannot interoperate)", m.ProtoVersion, m.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
 	}
 	return nil
 }

@@ -61,7 +61,7 @@ func statusText(in statusInfo) string {
 	i := in.Info
 	proto := ""
 	if i.ProtoVersion != 0 {
-		proto = strconv.Itoa(i.ProtoVersion)
+		proto = strconv.Itoa(i.ProtoVersion) + "." + strconv.Itoa(i.ProtoMinor)
 	}
 	osArch := strings.TrimSpace(i.OS + " " + i.Arch)
 	if i.OS != "" && i.Arch != "" {
@@ -132,7 +132,7 @@ func (b *statusBody) sensorRows() []statusRow {
 	}
 	proto := ""
 	if i.ProtoVersion != 0 {
-		proto = strconv.Itoa(i.ProtoVersion)
+		proto = strconv.Itoa(i.ProtoVersion) + "." + strconv.Itoa(i.ProtoMinor)
 	}
 	changes := "no"
 	if i.HostChangesAllowed {

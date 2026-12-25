@@ -118,3 +118,17 @@ func TestDialogKeyTitleAndPlaceholder(t *testing.T) {
 		t.Error("placeholder ignores capability")
 	}
 }
+
+func TestCheckReadyProtocol(t *testing.T) {
+	ok := scan.ServiceMsg{Ready: true, ProtoVersion: scan.ProtocolVersion}
+	if err := checkReady(ok); err != nil {
+		t.Errorf("same major, minor 0: %v", err)
+	}
+	ok.ProtoMinor = scan.ProtocolMinor + 7 // a newer sensor on the same major still works
+	if err := checkReady(ok); err != nil {
+		t.Errorf("same major, newer minor: %v", err)
+	}
+	if err := checkReady(scan.ServiceMsg{Ready: true, ProtoVersion: scan.ProtocolVersion + 1}); err == nil {
+		t.Error("different major accepted")
+	}
+}

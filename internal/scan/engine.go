@@ -17,9 +17,16 @@ import (
 	"github.com/demicloud/netscope/internal/netinfo"
 )
 
-// ProtocolVersion is the wire protocol version announced in the Ready message.
-// Bump it on any incompatible change to ServiceCmd/ServiceMsg.
+// ProtocolVersion is the wire protocol major version announced in the Ready
+// message. Bump it on any incompatible change to ServiceCmd/ServiceMsg; a client
+// and sensor with different majors refuse to talk.
 const ProtocolVersion = 1
+
+// ProtocolMinor is the protocol minor version. Bump it for additive changes
+// (new commands, messages or fields); every new feature is also gated by a
+// capability, so peers on the same major interoperate and the older side simply
+// lacks the feature. A sensor that sends no minor counts as 0.
+const ProtocolMinor = 0
 
 // MaxMessageSize is the largest accepted client message (one JSON line).
 // A larger message closes the session.
@@ -199,6 +206,7 @@ func (e *Engine) readyMsg() ServiceMsg {
 		Ready:              true,
 		Elevated:           netinfo.IsElevated(),
 		ProtoVersion:       ProtocolVersion,
+		ProtoMinor:         ProtocolMinor,
 		AppVersion:         e.opts.AppVersion,
 		SensorID:           e.opts.SensorID,
 		Hostname:           host,
