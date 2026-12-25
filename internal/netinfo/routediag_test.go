@@ -70,3 +70,15 @@ func TestRouteFindingsSameGatewayMAC(t *testing.T) {
 		t.Fatalf("findings = %+v", got)
 	}
 }
+
+func TestGatewayBindings(t *testing.T) {
+	a, b := def("192.0.2.1", "eth0", 100), def("198.51.100.1", "wlan0", 600)
+	a.GatewayMAC = "02:00:00:00:00:01"
+	g := GatewayBindings([]RouteEntry{b, a, a, {Dest: "192.0.2.0", Mask: "255.255.255.0", Interface: "eth0"}})
+	if len(g) != 2 || g[0].Interface != "eth0" || !g[0].Active || g[0].MAC != a.GatewayMAC || g[1].Active {
+		t.Fatalf("bindings = %+v", g)
+	}
+	if GatewayBindings(nil) != nil {
+		t.Fatal("no routes, no bindings")
+	}
+}

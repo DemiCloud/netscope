@@ -48,7 +48,7 @@
 
 ## Routing Diagnostics
 
-- [ ] **Routing diagnostics panel** (partly done: the Route Table dialog already lists the full table and its footer names duplicate default gateways via `netinfo.RouteFindings`; the footer also flags one on-link prefix on two interfaces as an asymmetric-return risk; the footer also flags default routes whose gateways resolve to one MAC; still open: gateway-to-interface binding view) — new sub-panel in Scan Report (or a dedicated "Routing" tab): active default gateway(s) with interface binding; full IPv4/IPv6 route table; **duplicate gateway detection** (same metric, different interfaces — often a misconfiguration); **asymmetric route hint** (next-hop for return path differs from outbound — inferred by comparing gateway MACs against scanner results); on Windows use `GetIpForwardTable2`; on Linux parse `ip route`
+- [x] **Routing diagnostics panel** (partly done: the Route Table dialog already lists the full table and its footer names duplicate default gateways via `netinfo.RouteFindings`; the footer also flags one on-link prefix on two interfaces as an asymmetric-return risk; the footer also flags default routes whose gateways resolve to one MAC; the footer also lists each default gateway bound to its interface, metric and MAC) — new sub-panel in Scan Report (or a dedicated "Routing" tab): active default gateway(s) with interface binding; full IPv4/IPv6 route table; **duplicate gateway detection** (same metric, different interfaces — often a misconfiguration); **asymmetric route hint** (next-hop for return path differs from outbound — inferred by comparing gateway MACs against scanner results); on Windows use `GetIpForwardTable2`; on Linux parse `ip route`
 
 ## Traceroute
 

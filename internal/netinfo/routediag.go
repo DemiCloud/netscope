@@ -37,6 +37,43 @@ func RouteFindings(routes []RouteEntry) []RouteFinding {
 	return append(out, sameGatewayFindings(routes)...)
 }
 
+// GatewayBinding ties one default gateway to the interface that reaches it.
+type GatewayBinding struct {
+	Gateway   string `json:"gateway"`
+	Interface string `json:"interface"`
+	MAC       string `json:"mac,omitempty"`
+	Metric    uint32 `json:"metric"`
+	Active    bool   `json:"active"` // at the best (lowest) metric
+}
+
+// GatewayBindings lists the default gateways with their interface, metric and
+// MAC, best metric first. Active marks those at the lowest metric.
+func GatewayBindings(routes []RouteEntry) []GatewayBinding {
+	var out []GatewayBinding
+	seen := map[string]bool{}
+	for _, r := range routes {
+		if !isDefaultRoute(r) || r.Gateway == "" || r.Gateway == "0.0.0.0" || r.Gateway == "::" {
+			continue
+		}
+		k := routeIface(r) + "|" + r.Gateway
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, GatewayBinding{Gateway: r.Gateway, Interface: routeIface(r), MAC: r.GatewayMAC, Metric: r.Metric})
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Metric != out[j].Metric {
+			return out[i].Metric < out[j].Metric
+		}
+		return out[i].Interface < out[j].Interface
+	})
+	for i := range out {
+		out[i].Active = out[i].Metric == out[0].Metric
+	}
+	return out
+}
+
 // GatewayMACs fills GatewayMAC on routes from the neighbour table.
 func GatewayMACs(routes []RouteEntry, arp []ARPResult) {
 	mac := map[string]string{}

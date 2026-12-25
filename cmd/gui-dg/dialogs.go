@@ -257,9 +257,21 @@ func dnsClear(d *SnapshotDialog[netinfo.DNSCacheEntry]) {
 		func() { d.Send(cmdDNSClear()) })
 }
 
-// routeNote is the Route Table footer remark: the routing problems found.
+// routeNote is the Route Table footer remark: the default gateway bindings
+// (interface, metric, MAC; backups marked) and the routing problems found.
 func routeNote(rows []netinfo.RouteEntry) string {
 	var parts []string
+	for _, g := range netinfo.GatewayBindings(rows) {
+		s := "default " + g.Interface + " via " + g.Gateway
+		if g.MAC != "" {
+			s += " (" + g.MAC + ")"
+		}
+		s += fmt.Sprintf(" metric %d", g.Metric)
+		if !g.Active {
+			s += " backup"
+		}
+		parts = append(parts, s)
+	}
 	for _, f := range netinfo.RouteFindings(rows) {
 		parts = append(parts, f.Detail)
 	}
