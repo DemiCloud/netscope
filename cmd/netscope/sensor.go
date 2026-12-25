@@ -304,7 +304,11 @@ func serveWithTray(ctx context.Context, stop context.CancelFunc, serve func(cont
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	errc := make(chan error, 1)
-	go func() { errc <- serve(ctx) }()
+	go func() {
+		err := serve(ctx)
+		cancel() // a daemon that stopped or never started must not keep its tray icon
+		errc <- err
+	}()
 	if guidg.RunTray(version, ctx.Done(), cancel) {
 		cancel()
 	}
