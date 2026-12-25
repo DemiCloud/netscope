@@ -127,8 +127,9 @@ type window struct {
 	scansDone      int           // completed scans this session
 	hist           *changeLog    // per-host change history of the session
 
-	wol   *wolBody // the open Wake on LAN dialog, if any
-	dbDlg *dbForm  // the open Databases dialog, if any
+	wol   *wolBody       // the open Wake on LAN dialog, if any
+	snap  *entitySnapDlg // the open Snapshots dialog, if any
+	dbDlg *dbForm        // the open Databases dialog, if any
 
 	// Interfaces of the active sensor (from if-snapshot); the scan target and
 	// the detect button come from these, never from this computer's own.
@@ -468,6 +469,7 @@ func (w *window) flushHosts() {
 func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	now := time.Now()
 	w.routeDialogs(inst, &m)
+	w.snapshotMsg(inst, &m)
 	w.workStateFor(inst).apply(&m, now)
 	if inst == w.local {
 		w.onOUI(&m)
@@ -785,6 +787,7 @@ func (w *window) toolsMenu() []ui.MenuItem {
 		{Label: "Services", Do: w.openServices},
 		{Label: "MAC Vendor Lookup...", Do: w.openMACLookup},
 		{Label: "Wake on LAN...", Do: w.openWoL},
+		{Label: "Snapshots...", Disabled: !w.svc.Has("snapshots"), Do: w.openSnapshots},
 		{Separator: true},
 		{Label: "Sensor", Sub: w.sensorPickerMenu()},
 		{Label: "This Computer", Sub: w.sensorMenu(w.local)},

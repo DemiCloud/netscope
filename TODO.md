@@ -71,7 +71,7 @@
 
 ## Change Detection
 
-- [ ] **Diff / snapshot system** — capture a point-in-time snapshot of the host registry; compare against a later scan or a saved snapshot; surface added/removed/changed hosts; useful for change detection on monitored networks
+- [x] **Diff / snapshot system** — capture a point-in-time snapshot of the host registry; compare against a later scan or a saved snapshot; surface added/removed/changed hosts; useful for change detection on monitored networks (done: Tools > Snapshots saves, lists, deletes and diffs entity-database snapshots on the sensor)
 - [x] **New / disappeared hosts** — between successive scans within a session, flag hosts that appeared for the first time or did not respond in the latest scan; surface in a "Changes" tab or Scan Report summary ("X new / Y removed")
 - [x] **Service change tracking** — detect when a host gains or loses a service between scans (new port open, service stopped responding, service name/banner changed); show per-host change history in the host detail view
 - [x] **IP ↔ MAC change detection** — flag when a previously known IP is now answered by a different MAC (possible DHCP churn, ARP spoofing, or device replacement); complements the existing MAC flapping item above; surface in the Changes tab and Scan Report
