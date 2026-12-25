@@ -1,7 +1,6 @@
 package guidg
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -275,16 +274,17 @@ func sensorStale(sensorVer, guiVer string) bool {
 }
 
 // protoNotice words the protocol gap between this GUI and a sensor's hello, or
-// "" when they match. Same major: the older minor just lacks features, which the
-// capability gates switch off. Different major: the connection is refused.
+// "" when they match, kept short for the narrow Status card. Same major: the
+// older minor lacks features, which the capability gates switch off. Different
+// major: the connection is refused.
 func protoNotice(p scan.ServiceMsg) string {
 	switch {
 	case !p.Ready || (p.ProtoVersion == scan.ProtocolVersion && p.ProtoMinor == scan.ProtocolMinor):
 		return ""
 	case p.ProtoVersion != scan.ProtocolVersion:
-		return fmt.Sprintf("deprecated protocol %d.%d (this GUI speaks %d.%d): not connected until the older side is updated", p.ProtoVersion, p.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
+		return "protocol unsupported; update"
 	case p.ProtoMinor < scan.ProtocolMinor:
-		return fmt.Sprintf("older protocol %d.%d (this GUI speaks %d.%d): some features are disabled until the sensor is updated", p.ProtoVersion, p.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
+		return "older protocol; some features off"
 	}
-	return fmt.Sprintf("sensor speaks newer protocol %d.%d (this GUI %d.%d): newer features are unused until the GUI is updated", p.ProtoVersion, p.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
+	return "newer protocol; update the GUI"
 }

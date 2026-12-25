@@ -88,7 +88,7 @@ func TestProtoNotice(t *testing.T) {
 	}{
 		{scan.ServiceMsg{}, ""},
 		{scan.ServiceMsg{Ready: true, ProtoVersion: M, ProtoMinor: m}, ""},
-		{scan.ServiceMsg{Ready: true, ProtoVersion: M + 1}, "deprecated"},
+		{scan.ServiceMsg{Ready: true, ProtoVersion: M + 1}, "unsupported"},
 		{scan.ServiceMsg{Ready: true, ProtoVersion: M, ProtoMinor: m + 1}, "newer protocol"},
 	}
 	for _, c := range cases {

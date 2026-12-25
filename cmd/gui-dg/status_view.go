@@ -136,9 +136,9 @@ func (w *window) sensorCard() dashCard {
 		c.lines = append(c.lines, dashLine{label: "Update", value: msg, bad: true})
 	} else if info := w.svc.Info(); sensorStale(info.AppVersion, w.version) {
 		if w.svc == w.local {
-			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; use File > Relaunch Sensor", bad: true})
+			c.lines = append(c.lines, dashLine{label: "Update", value: "older than GUI; File > Relaunch Sensor", bad: true})
 		} else {
-			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " differs from the GUI " + w.version + "; update it on the sensor host", bad: true})
+			c.lines = append(c.lines, dashLine{label: "Update", value: "differs from GUI; update the sensor", bad: true})
 		}
 	}
 	mode := "Subprocess"
