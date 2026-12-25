@@ -141,13 +141,19 @@ func grabBanners(ctx context.Context, ip net.IP, openPorts []int, timeout time.D
 // (e.g. "h2", "http/1.1"). Either value may be empty on failure or when the
 // server does not advertise that information.
 func grabTLSInfo(ctx context.Context, ip net.IP, port int, timeout time.Duration, dial DialFunc) (cert, alpn string) {
+	cert, alpn, _ = grabTLSFull(ctx, ip, port, timeout, dial)
+	return cert, alpn
+}
+
+// grabTLSFull is grabTLSInfo plus the certificate summary from certDetails.
+func grabTLSFull(ctx context.Context, ip net.IP, port int, timeout time.Duration, dial DialFunc) (cert, alpn string, details map[string]string) {
 	addr := net.JoinHostPort(ip.String(), fmt.Sprintf("%d", port))
 	reqCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	raw, err := dialOrDirect(dial)(reqCtx, "tcp", addr)
 	if err != nil {
-		return "", ""
+		return "", "", nil
 	}
 	defer raw.Close()
 	raw.SetDeadline(time.Now().Add(timeout)) //nolint:errcheck
@@ -158,7 +164,7 @@ func grabTLSInfo(ctx context.Context, ip net.IP, port int, timeout time.Duration
 		NextProtos:         []string{"h2", "http/1.1"},
 	})
 	if err := tlsConn.Handshake(); err != nil {
-		return "", ""
+		return "", "", nil
 	}
 
 	state := tlsConn.ConnectionState()
@@ -166,7 +172,7 @@ func grabTLSInfo(ctx context.Context, ip net.IP, port int, timeout time.Duration
 
 	certs := state.PeerCertificates
 	if len(certs) == 0 {
-		return "", alpn
+		return "", alpn, nil
 	}
 	leaf := certs[0]
 
@@ -192,7 +198,7 @@ func grabTLSInfo(ctx context.Context, ip net.IP, port int, timeout time.Duration
 	} else {
 		cert = issuer
 	}
-	return cert, alpn
+	return cert, alpn, certDetails(leaf, time.Now())
 }
 
 // grabTLSCert performs a TLS handshake to ip:port and returns a short
@@ -336,6 +342,22 @@ func grabLineBanner(ctx context.Context, ip net.IP, port int, timeout time.Durat
 // portSignals holds the raw signals gathered from probing a single open port.
 // It is an internal type used to pipeline signal collection before calling
 // guessService for product identification.
+// grabTLS records the certificate descriptor, ALPN protocol and certificate
+// details of port into the signals.
+func (s *portSignals) grabTLS(ctx context.Context, ip net.IP, port int, timeout time.Duration, dial DialFunc) {
+	var d map[string]string
+	s.tlsCert, s.alpn, d = grabTLSFull(ctx, ip, port, timeout, dial)
+	if len(d) == 0 {
+		return
+	}
+	if s.details == nil {
+		s.details = map[string]string{}
+	}
+	for k, v := range d {
+		s.details[k] = v
+	}
+}
+
 type portSignals struct {
 	port         int
 	banner       string            // SSH ident / FTP greeting / SMTP / Telnet / RDP result
@@ -363,7 +385,7 @@ func probePort(ctx context.Context, ip net.IP, port int, timeout time.Duration, 
 
 	case 465, 993, 995:
 		// TLS-wrapped mail protocols: capture cert/ALPN, then try a banner read.
-		sig.tlsCert, sig.alpn = grabTLSInfo(ctx, ip, port, timeout, dial)
+		sig.grabTLS(ctx, ip, port, timeout, dial)
 		sig.banner = grabLineBanner(ctx, ip, port, timeout, dial)
 
 	case 80, 8000, 8080, 8888:
@@ -372,13 +394,13 @@ func probePort(ctx context.Context, ip net.IP, port int, timeout time.Duration, 
 		if sig.serverHeader == "" {
 			sig.serverHeader = grabHTTP(ctx, ip, port, true, timeout, dial)
 			if sig.serverHeader != "" {
-				sig.tlsCert, sig.alpn = grabTLSInfo(ctx, ip, port, timeout, dial)
+				sig.grabTLS(ctx, ip, port, timeout, dial)
 			}
 		}
 
 	case 443, 4443, 8443:
 		// TLS-first ports: capture cert+ALPN, then HTTP header over TLS.
-		sig.tlsCert, sig.alpn = grabTLSInfo(ctx, ip, port, timeout, dial)
+		sig.grabTLS(ctx, ip, port, timeout, dial)
 		sig.serverHeader = grabHTTP(ctx, ip, port, true, timeout, dial)
 		if sig.serverHeader == "" {
 			// Some devices serve plain HTTP on 443 (misconfigured but real).
@@ -416,7 +438,7 @@ func probePort(ctx context.Context, ip net.IP, port int, timeout time.Duration, 
 	default:
 		// Unknown port: try TLS first to see if it speaks HTTPS; then
 		// attempt a plain HTTP HEAD; finally fall back to a raw line read.
-		sig.tlsCert, sig.alpn = grabTLSInfo(ctx, ip, port, timeout, dial)
+		sig.grabTLS(ctx, ip, port, timeout, dial)
 		if sig.tlsCert != "" || sig.alpn != "" {
 			sig.serverHeader = grabHTTP(ctx, ip, port, true, timeout, dial)
 		} else {

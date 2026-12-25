@@ -1,6 +1,7 @@
 package guidg
 
 import (
+	"net"
 	"testing"
 	"time"
 
@@ -26,5 +27,14 @@ func TestSnapshotCmds(t *testing.T) {
 	}
 	if got := snapshotDefaultName(time.Date(2026, 1, 2, 3, 4, 0, 0, time.UTC)); got != "2026-01-02-0304" {
 		t.Fatalf("name = %q", got)
+	}
+}
+
+func TestScanIssuesFlagWeakCertificates(t *testing.T) {
+	r := scan.Result{Alive: true, IP: net.ParseIP("192.0.2.9"), PortServices: []scan.PortService{
+		{Port: 443, Details: map[string]string{"tls_flags": "self-signed, expired"}}}}
+	got := scanIssues([]scan.Result{r}, scan.ScanStats{}, time.Now())
+	if len(got) != 1 || got[0].cells()[2] != "TLS certificate: self-signed, expired" {
+		t.Fatalf("issues = %+v", got)
 	}
 }

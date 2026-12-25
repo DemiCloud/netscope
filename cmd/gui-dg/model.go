@@ -356,6 +356,9 @@ func scanIssues(rs []scan.Result, st scan.ScanStats, now time.Time) []issueRow {
 			if ps.Details["mqtt_anon"] == "allowed" {
 				out = append(out, issueRow{"Warning", "Security", "MQTT broker accepts anonymous connections", ip, port, t})
 			}
+			if f := ps.Details["tls_flags"]; f != "" {
+				out = append(out, issueRow{"Warning", "Security", "TLS certificate: " + f, ip, port, t})
+			}
 			if ps.Details["dns_recursion"] == "true" {
 				out = append(out, issueRow{"Info", "Security", "Open recursive DNS resolver", ip, port, t})
 			}

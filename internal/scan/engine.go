@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -284,8 +286,48 @@ func (e *Engine) upsertPortSvc(ip string, ps PortService) Service {
 	for k, v := range ps.Details {
 		s.Obs = upsertObs(s.Obs, "banner", k, v)
 	}
+	e.markCertReuse(s)
 	ApplySignatures(s)
 	return cloneService(s)
+}
+
+// markCertReuse notes on every service presenting the same certificate (same
+// SHA-256) from a different address which addresses share it: load balancers,
+// cloned appliances or a copied key. Callers hold svcRegMu.
+func (e *Engine) markCertReuse(s *Service) {
+	fp := obsValue(s.Obs, "banner", "tls_sha256")
+	if fp == "" {
+		return
+	}
+	var peers []*Service
+	for _, o := range e.svcReg {
+		if o != s && o.IP != s.IP && obsValue(o.Obs, "banner", "tls_sha256") == fp {
+			peers = append(peers, o)
+		}
+	}
+	if len(peers) == 0 {
+		return
+	}
+	group := append(peers, s)
+	for _, m := range group {
+		var others []string
+		for _, o := range group {
+			if o.IP != m.IP && !slices.Contains(others, o.IP) {
+				others = append(others, o.IP)
+			}
+		}
+		sort.Strings(others)
+		m.Obs = upsertObs(m.Obs, "banner", "tls_shared_with", strings.Join(others, ", "))
+	}
+}
+
+func obsValue(obs []Observation, src, key string) string {
+	for _, o := range obs {
+		if o.Source == src && o.Key == key {
+			return o.Value
+		}
+	}
+	return ""
 }
 
 // upsertDiscoverySvc merges a ServiceInfo into the registry and returns a copy

@@ -144,9 +144,9 @@
 
 ## TLS Fingerprinting (Passive)
 
-- [ ] **Passive TLS certificate capture** — when a TCP banner probe receives a TLS ServerHello, extract the certificate CN and SANs, issuer, validity period, and key type; store as `Observation` entries on the service; surface in the Services tab detail view
-- [ ] **Weak / self-signed cert detection** — flag services presenting self-signed, expired, or short-key certificates as a security finding; surface as a warning badge in the Services tab; no active TLS handshake initiation — only parse responses already received during banner probing
-- [ ] **Certificate reuse detection** — within a session, identify when the same certificate (same serial or same public key) is served from multiple IPs; surface in a Scan Report advisory; helps detect load balancers, misconfigured appliances, or shared credential abuse
+- [x] **Passive TLS certificate capture** — when a TCP banner probe receives a TLS ServerHello, extract the certificate CN and SANs, issuer, validity period, and key type; store as `Observation` entries on the service; surface in the Services tab detail view (done: subject, issuer, SANs, validity, key, serial and fingerprint are service observations)
+- [x] **Weak / self-signed cert detection** — flag services presenting self-signed, expired, or short-key certificates as a security finding; surface as a warning badge in the Services tab; no active TLS handshake initiation — only parse responses already received during banner probing (done: `tls_flags` observation plus an Issues-list warning)
+- [x] **Certificate reuse detection** — within a session, identify when the same certificate (same serial or same public key) is served from multiple IPs; surface in a Scan Report advisory; helps detect load balancers, misconfigured appliances, or shared credential abuse (done: `tls_shared_with` observation on every service sharing a certificate)
 
 ## Cross-platform netinfo verification
 
