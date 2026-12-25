@@ -133,10 +133,12 @@ type window struct {
 
 	// Interfaces of the active sensor (from if-snapshot); the scan target and
 	// the detect button come from these, never from this computer's own.
-	ifs        []netinfo.InterfaceEntry
-	ifLoading  bool
-	subnets    []string
-	autoTarget bool // the target field is still the sensor's detected subnet
+	ifs                        []netinfo.InterfaceEntry
+	ifLoading                  bool
+	subnets                    []string
+	detectPending, detectReady bool // a Detect click waits for the interface list
+	detectX, detectY           int32
+	autoTarget                 bool // the target field is still the sensor's detected subnet
 
 	scanning  bool
 	scanID    uint64
@@ -527,6 +529,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.IfSnapDone && w.ifLoading:
 		w.ifLoading = false
 		w.subnets = netinfo.SubnetsFromInterfaces(w.ifs)
+		if w.detectPending {
+			w.detectReady = true
+		}
 		if w.autoTarget && strings.TrimSpace(w.target.Text) == "" {
 			if len(w.subnets) > 0 {
 				w.target.Set(w.subnets[0])
@@ -997,18 +1002,34 @@ func (w *window) requestInterfaces() {
 	w.ifLoading = w.svc.Send(scan.ServiceCmd{Cmd: "if-snapshot"})
 }
 
-// detectSubnet fills the target with a subnet of the active sensor; with
-// several it asks. The list is refreshed for the next click.
-func (w *window) detectSubnet(c *ui.Canvas, x, y int32) {
-	subnets := w.subnets
+// detectSubnet asks the sensor for fresh interfaces and, when they arrive,
+// fills the target with a subnet of the active sensor; with several it asks.
+// The answer is applied by applyDetect from the next draw, so one click is enough.
+func (w *window) detectSubnet(x, y int32) {
+	w.detectX, w.detectY = x, y
 	w.requestInterfaces()
+	if w.ifLoading {
+		w.detectPending = true
+		w.status = "detecting subnet..."
+		return
+	}
+	w.detectReady = true // no request could be sent: use the list we have
+}
+
+// applyDetect finishes a Detect click once the interface list is current.
+func (w *window) applyDetect(c *ui.Canvas) {
+	w.detectPending, w.detectReady = false, false
+	subnets := w.subnets
 	switch len(subnets) {
 	case 0:
 		w.status = "no private IPv4 interface detected on the sensor"
 	case 1:
-		w.target.Text, w.autoTarget = subnets[0], false
+		w.target.Set(subnets[0])
+		w.autoTarget = false
+		w.status = ""
 	default:
-		openMenu(c, x, y+c.Px(30), subnets, func(i int) { w.target.Text, w.autoTarget = subnets[i], false })
+		w.status = ""
+		openMenu(c, w.detectX, w.detectY+c.Px(30), subnets, func(i int) { w.target.Set(subnets[i]); w.autoTarget = false })
 	}
 }
 

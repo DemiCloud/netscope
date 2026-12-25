@@ -15,7 +15,11 @@ func (v *scannerView) Draw(c *ui.Canvas, r ui.Rect) {
 	by := bar.Y + c.Px(6)
 	w.target.Draw(c, bar.X+c.Px(8), by, c.Px(360))
 	x := bar.X + c.Px(376)
-	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(c, x, by) }) + c.Px(8)
+	if w.detectReady {
+		w.applyDetect(c)
+	}
+	bx := x
+	x += c.Button("Detect", x, by, 0, func() { w.detectSubnet(bx, by) }) + c.Px(8)
 	if w.scanning {
 		x += c.Button("Stop", x, by, 0, w.stopScan)
 	} else {
