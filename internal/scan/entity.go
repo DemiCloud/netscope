@@ -35,7 +35,7 @@ func (t *hostTable) entityLocked(r *HostRecord) HostRecord {
 	}
 	sort.Slice(group, func(i, j int) bool { return ipBefore(group[i].IP, group[j].IP) })
 	e := copyOf(group[0])
-	e.Addrs, e.MACs = nil, nil
+	e.Addrs, e.MACs, e.Ifaces = nil, nil, nil
 	for _, o := range group {
 		e.Addrs = append(e.Addrs, o.IP)
 		if m := normMAC(o.MAC); m != "" && !slices.Contains(e.MACs, m) {
@@ -57,6 +57,12 @@ func (t *hostTable) entityLocked(r *HostRecord) HostRecord {
 		}
 		if o.Class != "" && (e.Class == "" || (e.ClassInferred && !o.ClassInferred)) {
 			e.Class, e.ClassInferred = o.Class, o.ClassInferred
+		}
+		if o.Iface != "" && !slices.Contains(e.Ifaces, o.Iface) {
+			e.Ifaces = append(e.Ifaces, o.Iface)
+		}
+		if e.Iface == "" {
+			e.Iface, e.Subnet, e.VLAN = o.Iface, o.Subnet, o.VLAN
 		}
 		e.Gateway = e.Gateway || o.Gateway
 		e.Alive = e.Alive || o.Alive

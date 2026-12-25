@@ -98,8 +98,29 @@ func NewEngine(opts EngineOptions) *Engine {
 		ssdpViews: map[string]*SSDPView{},
 		wsdViews:  map[string]*WSDView{},
 	}
+	e.hosts.segment = cachedSegments(netinfo.ReadInterfaces, 30*time.Second)
 	e.openHistory()
 	return e
+}
+
+// cachedSegments returns a hostTable.segment lookup over read(), which is
+// called at most once per ttl: observations arrive far faster than interfaces
+// change.
+func cachedSegments(read func() []netinfo.InterfaceEntry, ttl time.Duration) func(string) (netinfo.Segment, bool) {
+	var (
+		mu   sync.Mutex
+		at   time.Time
+		list []netinfo.InterfaceEntry
+	)
+	return func(ip string) (netinfo.Segment, bool) {
+		mu.Lock()
+		if at.IsZero() || time.Since(at) > ttl {
+			list, at = read(), time.Now()
+		}
+		l := list
+		mu.Unlock()
+		return netinfo.SegmentFor(ip, l)
+	}
 }
 
 // hostChangeCmds are the commands that modify the host; they pass the policy

@@ -6,6 +6,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/demicloud/netscope/internal/netinfo"
 )
 
 // HostRecord is the sensor's merged record of one host: everything it knows
@@ -45,6 +47,14 @@ type HostRecord struct {
 	// Apart lists the addresses the user separated it from (see hostoverride.go).
 	Manual bool     `json:"manual,omitempty"`
 	Apart  []string `json:"apart,omitempty"`
+	// Iface is the local interface that reaches this address, Subnet its
+	// network and VLAN the 802.1Q ID when the interface name carries one. They
+	// are inferred from the local subnets (no switch credentials), so an
+	// off-link host has none. Ifaces lists every interface of the entity.
+	Iface  string   `json:"iface,omitempty"`
+	Subnet string   `json:"subnet,omitempty"`
+	VLAN   int      `json:"vlan,omitempty"`
+	Ifaces []string `json:"ifaces,omitempty"`
 }
 
 // hostTable is the Engine's host database. It persists across scans and
@@ -63,6 +73,9 @@ type hostTable struct {
 	// the identifiers of each device.
 	byIdent    map[string]map[string]bool
 	hostIdents map[string]map[string]bool
+	// segment maps an address to the local segment that reaches it; nil
+	// leaves records without one.
+	segment func(ip string) (netinfo.Segment, bool)
 }
 
 // hostState is what change detection remembers about a host beyond its
@@ -233,6 +246,11 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 		set(&r.MAC, f.mac)
 		set(&r.Vendor, f.vendor)
 		set(&r.Hostname, f.hostname)
+		if t.segment != nil {
+			if sg, ok := t.segment(f.ip); ok && (r.Iface != sg.Iface || r.Subnet != sg.Subnet || r.VLAN != sg.VLAN) {
+				r.Iface, r.Subnet, r.VLAN, changed = sg.Iface, sg.Subnet, sg.VLAN, true
+			}
+		}
 		if f.os == OSUnknown && f.vendor != "" && r.OS == OSUnknown {
 			f.os, f.osConf = passiveOSGuess(f.vendor, "", nil)
 		}

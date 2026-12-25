@@ -1,6 +1,7 @@
 package guidg
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 // hostDBGrid is the Hosts tab: the sensor's host database, one row per host.
 func hostDBGrid(w *window) *grid {
 	g := newGrid([]ui.Column{{Title: "IP", Width: 130}, {Title: "Name", Width: 220}, {Title: "MAC", Width: 140},
-		{Title: "Vendor", Width: 200}, {Title: "OS", Width: 150}, {Title: "Type", Width: 120}, {Title: "Sources", Width: 200}, {Title: "Alive", Width: 60},
+		{Title: "Vendor", Width: 200}, {Title: "OS", Width: 150}, {Title: "Type", Width: 120}, {Title: "Sources", Width: 200}, {Title: "Segment", Width: 230}, {Title: "Alive", Width: 60},
 		{Title: "First Seen", Width: 120}, {Title: "Last Seen", Width: 120}, {Title: "Other Addresses", Width: 220}},
 		"The sensor has not seen any hosts yet.")
 	g.t.Less = func(c, a, b int) bool {
@@ -68,7 +69,26 @@ func (w *window) hostRow(ip string) []string {
 	}
 	const f = "Jan 2 15:04"
 	return []string{ips[0], r.Hostname, strings.Join(macs, ", "), r.Vendor, string(osName), deviceLabel(w.reg.allDevice(ips[0])),
-		strings.Join(r.Sources, ", "), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(ips[1:], ", ")}
+		strings.Join(r.Sources, ", "), segmentText(r), yes, r.FirstSeen.Local().Format(f), r.LastSeen.Local().Format(f), strings.Join(ips[1:], ", ")}
+}
+
+// segmentText describes the local segment a device was heard on, e.g.
+// "VLAN 10 · eth0.10 · 192.0.2.0/24". The VLAN comes from the interface name
+// only; without switch credentials it is never guessed from the address.
+func segmentText(r scan.HostRecord) string {
+	if r.Subnet == "" {
+		return ""
+	}
+	parts := make([]string, 0, 3)
+	if r.VLAN > 0 {
+		parts = append(parts, fmt.Sprintf("VLAN %d", r.VLAN))
+	}
+	if len(r.Ifaces) > 1 {
+		parts = append(parts, strings.Join(r.Ifaces, "+"))
+	} else {
+		parts = append(parts, r.Iface)
+	}
+	return strings.Join(append(parts, r.Subnet), " · ")
 }
 
 func cmpOr(a, b string) string {

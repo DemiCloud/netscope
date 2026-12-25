@@ -120,8 +120,8 @@
 
 ## VLAN / Interface Awareness
 
-- [ ] **Record receiving interface per observation** — when a passive listener (ARP, mDNS, DHCP, SSDP, etc.) receives a packet, tag the resulting observation with the local interface name; store as an `Observation` field on the relevant host/service entry
-- [ ] **Subnet-based VLAN inference** — where the interface is bound to a specific subnet, label the host's inferred VLAN/segment in the host detail view (e.g. "likely VLAN 10 — 192.168.10.0/24"); no switch credentials required
+- [x] **Record receiving interface per observation** — when a passive listener (ARP, mDNS, DHCP, SSDP, etc.) receives a packet, tag the resulting observation with the local interface name; store as an `Observation` field on the relevant host/service entry (done: inferred from the local subnet that holds the address, since the multicast listeners join on every interface; `Iface`/`Ifaces` on the host record)
+- [x] **Subnet-based VLAN inference** — where the interface is bound to a specific subnet, label the host's inferred VLAN/segment in the host detail view (e.g. "likely VLAN 10 — 192.168.10.0/24"); no switch credentials required (done: `Subnet` always, `VLAN` only when the interface name carries an 802.1Q ID such as `eth0.10`, never guessed from the address; Hosts tab Segment column)
 - [x] **Interface column in Scanner tab** — done in the DemiGlass GUI: `scan.Result.Interface` is the scan's local interface (empty through a proxy), shown in a hidden-by-default Hosts column; per-packet tagging of passive observations is still open above. Original goal: optional column (hidden by default) showing which interface the host was reached on, derived from the receiving-interface tag; useful in multi-homed machines or machines with multiple NICs
 
 ## Protocol-Aware UDP Probing
