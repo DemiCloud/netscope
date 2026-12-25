@@ -118,7 +118,7 @@ release: clean fetch-oui ## Build all platforms stripped → dist/ + checksums.t
 	cd dist && sha256sum * > checksums.txt && cat checksums.txt
 	@if [ -n "$(SIGN_KEY)" ]; then \
 		echo "==> Signing checksums.txt (ed25519)"; \
-		openssl pkeyutl -sign -rawin -inkey "$(SIGN_KEY)" -in dist/checksums.txt -out dist/checksums.txt.sig; \
+		openssl pkeyutl -sign -rawin -inkey "$(SIGN_KEY)" $(if $(SIGN_PASSIN),-passin "$(SIGN_PASSIN)") -in dist/checksums.txt -out dist/checksums.txt.sig; \
 	fi
 
 clean: ## Remove build/ and dist/

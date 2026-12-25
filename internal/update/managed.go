@@ -6,19 +6,28 @@ import (
 	"strings"
 )
 
-// TrustedKeyHex is the release-signing ed25519 public key (64 hex digits),
-// injected at link time with -X. Empty means releases are not verified by
-// signature, only by checksum.
+// TrustedKeyHex lists the release-signing ed25519 public keys (64 hex digits
+// each, comma-separated), injected at link time with -X. A release is trusted
+// when any one key verifies it, so keys can be rotated or shared between
+// maintainers. Empty means releases are not verified by signature.
 var TrustedKeyHex string
 
-// TrustedKey returns the embedded public key, or nil when none is embedded or
-// it is malformed.
-func TrustedKey() ed25519.PublicKey {
-	b, err := hex.DecodeString(strings.TrimSpace(TrustedKeyHex))
-	if err != nil || len(b) != ed25519.PublicKeySize {
-		return nil
+// TrustedKeys returns the embedded public keys. It returns nil when none is
+// embedded or any entry is malformed, so a build typo fails closed.
+func TrustedKeys() []ed25519.PublicKey {
+	var keys []ed25519.PublicKey
+	for _, h := range strings.Split(TrustedKeyHex, ",") {
+		h = strings.TrimSpace(h)
+		if h == "" {
+			continue
+		}
+		b, err := hex.DecodeString(h)
+		if err != nil || len(b) != ed25519.PublicKeySize {
+			return nil
+		}
+		keys = append(keys, ed25519.PublicKey(b))
 	}
-	return ed25519.PublicKey(b)
+	return keys
 }
 
 type owner struct{ frag, manager string }

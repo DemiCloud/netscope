@@ -27,19 +27,24 @@ func TestManagedBy(t *testing.T) {
 	}
 }
 
-func TestTrustedKey(t *testing.T) {
+func TestTrustedKeys(t *testing.T) {
 	defer func(old string) { TrustedKeyHex = old }(TrustedKeyHex)
-	TrustedKeyHex = ""
-	if TrustedKey() != nil {
-		t.Error("empty key accepted")
-	}
-	TrustedKeyHex = "zz"
-	if TrustedKey() != nil {
-		t.Error("malformed key accepted")
-	}
-	TrustedKeyHex = hex.EncodeToString(make([]byte, ed25519.PublicKeySize))
-	if len(TrustedKey()) != ed25519.PublicKeySize {
-		t.Error("valid key rejected")
+	one := hex.EncodeToString(make([]byte, ed25519.PublicKeySize))
+	for _, c := range []struct {
+		in   string
+		want int
+	}{
+		{"", 0},
+		{"zz", 0},
+		{one, 1},
+		{one + "," + one, 2},
+		{" " + one + " , " + one + ",", 2},
+		{one + ",zz", 0}, // one bad entry fails closed
+	} {
+		TrustedKeyHex = c.in
+		if got := len(TrustedKeys()); got != c.want {
+			t.Errorf("TrustedKeys(%q) = %d keys, want %d", c.in, got, c.want)
+		}
 	}
 }
 

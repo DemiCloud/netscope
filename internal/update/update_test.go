@@ -106,6 +106,7 @@ func TestDownload(t *testing.T) {
 		sums    func([]byte) string
 		sig     bool
 		key     func(f *fixture) ed25519.PublicKey
+		keys    func(f *fixture) []ed25519.PublicKey
 		corrupt func(f *fixture)
 		wantErr string
 	}{
@@ -116,6 +117,10 @@ func TestDownload(t *testing.T) {
 		{name: "sig required missing", sums: goodSums, key: func(f *fixture) ed25519.PublicKey { return f.pub }, wantErr: "checksums.txt.sig"},
 		{name: "sig invalid", sums: goodSums, sig: true, key: func(f *fixture) ed25519.PublicKey { return f.pub },
 			corrupt: func(f *fixture) { f.sig[0] ^= 1 }, wantErr: "signature"},
+		{name: "second key verifies", sums: goodSums, sig: true, keys: func(f *fixture) []ed25519.PublicKey {
+			p, _, _ := ed25519.GenerateKey(nil)
+			return []ed25519.PublicKey{p, f.pub}
+		}},
 		{name: "sig wrong key", sums: goodSums, sig: true,
 			key: func(f *fixture) ed25519.PublicKey { p, _, _ := ed25519.GenerateKey(nil); return p }, wantErr: "signature"},
 	}
@@ -127,7 +132,10 @@ func TestDownload(t *testing.T) {
 			}
 			c := &Client{}
 			if tc.key != nil {
-				c.PubKey = tc.key(f)
+				c.PubKeys = []ed25519.PublicKey{tc.key(f)}
+			}
+			if tc.keys != nil {
+				c.PubKeys = tc.keys(f)
 			}
 			dir := t.TempDir()
 			p, err := c.Download(context.Background(), rel, "linux", "amd64", dir)

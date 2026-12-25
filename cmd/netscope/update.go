@@ -40,7 +40,7 @@ func runUpdate(args []string) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	c := &update.Client{PubKey: update.TrustedKey()}
+	c := &update.Client{PubKeys: update.TrustedKeys()}
 	rel, err := c.Latest(ctx)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "update:", err)
@@ -67,7 +67,7 @@ func runUpdate(args []string) int {
 		fmt.Fprintf(os.Stderr, "update: %s is managed by %s; update it there\n", exe, m)
 		return 1
 	}
-	if c.PubKey == nil && !*unsigned {
+	if len(c.PubKeys) == 0 && !*unsigned {
 		fmt.Fprintln(os.Stderr, "update: this build embeds no signing key, so a download is checked only against its release's own checksums (catches corruption, not a compromised release); re-run with --unsigned to accept that")
 		return 1
 	}

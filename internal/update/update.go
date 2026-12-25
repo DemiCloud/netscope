@@ -38,7 +38,7 @@ type Client struct {
 	BaseURL string
 	Repo    string
 	HTTP    *http.Client
-	PubKey  ed25519.PublicKey // nil: signature not enforced
+	PubKeys []ed25519.PublicKey // empty: signature not enforced; else any one must verify
 }
 
 func (c *Client) httpc() *http.Client {
@@ -166,7 +166,7 @@ func (c *Client) Download(ctx context.Context, rel *Release, goos, goarch, destD
 	if err != nil {
 		return "", err
 	}
-	if c.PubKey != nil {
+	if len(c.PubKeys) > 0 {
 		sigURL, ok := rel.Assets["checksums.txt.sig"]
 		if !ok {
 			return "", errors.New("update: release has no checksums.txt.sig")
@@ -175,7 +175,14 @@ func (c *Client) Download(ctx context.Context, rel *Release, goos, goarch, destD
 		if err != nil {
 			return "", err
 		}
-		if len(c.PubKey) != ed25519.PublicKeySize || !ed25519.Verify(c.PubKey, sums, sig) {
+		verified := false
+		for _, k := range c.PubKeys {
+			if len(k) == ed25519.PublicKeySize && ed25519.Verify(k, sums, sig) {
+				verified = true
+				break
+			}
+		}
+		if !verified {
 			return "", errors.New("update: invalid checksums signature")
 		}
 	}
