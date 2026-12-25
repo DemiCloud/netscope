@@ -79,3 +79,21 @@ func TestSensorStale(t *testing.T) {
 		}
 	}
 }
+
+func TestProtoNotice(t *testing.T) {
+	M, m := scan.ProtocolVersion, scan.ProtocolMinor
+	cases := []struct {
+		msg  scan.ServiceMsg
+		want string
+	}{
+		{scan.ServiceMsg{}, ""},
+		{scan.ServiceMsg{Ready: true, ProtoVersion: M, ProtoMinor: m}, ""},
+		{scan.ServiceMsg{Ready: true, ProtoVersion: M + 1}, "deprecated"},
+		{scan.ServiceMsg{Ready: true, ProtoVersion: M, ProtoMinor: m + 1}, "newer protocol"},
+	}
+	for _, c := range cases {
+		if got := protoNotice(c.msg); !strings.Contains(got, c.want) || (c.want == "") != (got == "") {
+			t.Errorf("%+v: %q, want contains %q", c.msg, got, c.want)
+		}
+	}
+}

@@ -7,7 +7,6 @@ import (
 	"github.com/DemiCloud/DemiGlass/ui"
 
 	"github.com/demicloud/netscope/internal/netinfo"
-	"github.com/demicloud/netscope/internal/scan"
 )
 
 // dashLine is one "label: value" row of a Status card. bad marks a value
@@ -133,8 +132,8 @@ func (w *window) sensorCard() dashCard {
 			dashLine{label: "Version", value: peer.AppVersion},
 			dashLine{label: "Protocol", value: fmt.Sprintf("%d.%d", peer.ProtoVersion, peer.ProtoMinor)})
 	}
-	if peer.Ready && peer.ProtoVersion != scan.ProtocolVersion {
-		c.lines = append(c.lines, dashLine{label: "Update", value: fmt.Sprintf("deprecated protocol %d.%d (this GUI speaks %d.%d): connection refused until the older side is updated", peer.ProtoVersion, peer.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor), bad: true})
+	if msg := protoNotice(peer); msg != "" {
+		c.lines = append(c.lines, dashLine{label: "Update", value: msg, bad: true})
 	} else if info := w.svc.Info(); sensorStale(info.AppVersion, w.version) {
 		if w.svc == w.local {
 			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; use File > Relaunch Sensor", bad: true})
