@@ -771,7 +771,7 @@ func (w *window) fileItems() []ui.MenuItem {
 		items = append(items, it)
 	}
 	// Only the local sensor can be relaunched from here; remote ones are grayed.
-	items = append(items, ui.MenuItem{Label: "Relaunch Sensor", Disabled: w.svc != w.local, Do: w.relaunchSensor}, ui.MenuItem{Separator: true})
+	items = append(items, ui.MenuItem{Label: "Relaunch Sensor", Disabled: w.svc != w.local, Do: w.confirmRelaunch}, ui.MenuItem{Separator: true})
 	return append(items, ui.MenuItem{Label: "Quit", Do: w.quit})
 }
 
@@ -1135,6 +1135,15 @@ func (w *window) elevateSensor() {
 		return
 	}
 	w.menu.Menus = w.menus() // drop "Elevate Sensor..." once elevated
+}
+
+// confirmRelaunch relaunches the sensor, asking first when a scan would be lost.
+func (w *window) confirmRelaunch() {
+	if !w.scanning {
+		w.relaunchSensor()
+		return
+	}
+	w.app.ConfirmDanger("Relaunch Sensor", "A scan is running; relaunching the sensor stops it.", "Relaunch", w.relaunchSensor)
 }
 
 // relaunchSensor restarts the local sensor at its current privilege level so
