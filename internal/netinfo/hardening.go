@@ -1,5 +1,11 @@
 package netinfo
 
+import (
+	"net"
+	"sort"
+	"strings"
+)
+
 // Hardening check statuses.
 const (
 	HardenPass    = "pass"
@@ -19,7 +25,45 @@ type HardeningCheck struct {
 
 // HardeningChecks reads the local host's settings and grades them. The set of
 // checks depends on the OS; an OS without checks returns nil.
-func HardeningChecks() []HardeningCheck { return platformHardening() }
+func HardeningChecks() []HardeningCheck {
+	return append(platformHardening(), gradeExposure(ReadSockets()))
+}
+
+// riskyPorts are legacy or high-value remote-access services that should not
+// listen on a non-loopback address without a reason.
+var riskyPorts = map[uint16]string{
+	21: "FTP", 23: "Telnet", 135: "RPC", 139: "NetBIOS", 445: "SMB",
+	512: "rexec", 513: "rlogin", 514: "rsh", 3389: "RDP", 5900: "VNC", 5985: "WinRM",
+}
+
+// gradeExposure warns about risky services listening beyond loopback.
+func gradeExposure(socks []SocketEntry) HardeningCheck {
+	c := HardeningCheck{ID: "exposed-services", Title: "Risky services listening",
+		Hint: "Stop the service or bind it to loopback or firewall it"}
+	seen := map[uint16]bool{}
+	var names []string
+	listening := 0
+	for _, e := range socks {
+		if e.State != "LISTEN" {
+			continue
+		}
+		listening++
+		if ip := net.ParseIP(e.LocalAddr); ip != nil && ip.IsLoopback() {
+			continue
+		}
+		if n, ok := riskyPorts[e.LocalPort]; ok && !seen[e.LocalPort] {
+			seen[e.LocalPort] = true
+			names = append(names, n+" ("+utoa(uint64(e.LocalPort))+")")
+		}
+	}
+	sort.Strings(names)
+	if len(names) > 0 {
+		c.Status, c.Detail = HardenWarn, strings.Join(names, ", ")
+		return c
+	}
+	c.Status, c.Detail = HardenPass, utoa(uint64(listening))+" TCP listeners, none risky"
+	return c
+}
 
 // gradeDWORD grades a numeric setting: found says whether it was present,
 // safe lists the values that pass, and missingPass is the grade when the
