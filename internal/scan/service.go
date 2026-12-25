@@ -223,6 +223,10 @@ type ServiceMsg struct {
 	IfEntry *netinfo.InterfaceEntry `json:"if_entry,omitempty"`
 	// IfSnapDone signals the end of an "if-snapshot" stream.
 	IfSnapDone bool `json:"if_snap_done,omitempty"`
+	// HardeningEntry carries one local security check from a "hardening-snapshot" stream.
+	HardeningEntry *netinfo.HardeningCheck `json:"hardening_entry,omitempty"`
+	// HardeningSnapDone signals the end of a "hardening-snapshot" stream.
+	HardeningSnapDone bool `json:"hardening_snap_done,omitempty"`
 	// EventLogEntry carries a single Windows Event Log entry from an "eventlog-snapshot" stream.
 	EventLogEntry *netinfo.EventLogEntry `json:"eventlog_entry,omitempty"`
 	// EventLogSnapDone signals the end of an "eventlog-snapshot" stream.

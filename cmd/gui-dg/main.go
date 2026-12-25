@@ -818,6 +818,7 @@ func (w *window) sensorMenu(svc *Service) []ui.MenuItem {
 		{Label: "Hosts File", Disabled: !svc.Has("hosts-snapshot"), Do: func() { w.openHostsFile(svc) }},
 		{Label: "Local Interfaces", Disabled: !svc.Has("if-snapshot"), Do: func() { w.openInterfaces(svc) }},
 		{Label: "Network Event Log", Disabled: !svc.Has("eventlog-snapshot"), Do: func() { w.openEventLog(svc) }},
+		{Label: "Security Check", Disabled: !svc.Has("hardening"), Do: func() { w.openHardening(svc) }},
 	}
 }
 

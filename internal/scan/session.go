@@ -986,6 +986,13 @@ func (s *session) run() error {
 				return werr
 			}
 
+		case "hardening-snapshot":
+			if werr := streamSnapshot(safeSend, netinfo.HardeningChecks(), func(e netinfo.HardeningCheck) ServiceMsg {
+				return ServiceMsg{HardeningEntry: &e}
+			}, ServiceMsg{HardeningSnapDone: true}); werr != nil {
+				return werr
+			}
+
 		case "eventlog-snapshot":
 			// One-shot: stream Windows Event Log network entries (last 24 h) and signal completion.
 			// Runs in a goroutine because the Security log query can be slow.

@@ -143,7 +143,7 @@ var knownCmds = map[string]bool{
 	"dhcp-start": true, "dhcp-stop": true, "l2disc-start": true, "l2disc-stop": true, "ndp-start": true, "ndp-stop": true, "bcast-start": true, "bcast-stop": true,
 	"arp-start": true, "arp-stop": true, "arp-snapshot": true, "arp-ping": true,
 	"dns-snapshot": true, "route-snapshot": true, "socket-snapshot": true,
-	"hosts-snapshot": true, "if-snapshot": true, "eventlog-snapshot": true,
+	"hosts-snapshot": true, "if-snapshot": true, "eventlog-snapshot": true, "hardening-snapshot": true,
 	"wake": true, "netbios": true, "proxy-test": true, "oui-update": true,
 	"resolve": true, "shutdown": true,
 	"host-merge": true, "host-move": true, "host-clear-override": true,
@@ -183,7 +183,7 @@ func capabilities() []string {
 	caps := []string{
 		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
-		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity", "snapshots",
+		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity", "snapshots", "hardening",
 	}
 	if runtime.GOOS == "windows" {
 		caps = append(caps, "dhcp", "eventlog-snapshot")

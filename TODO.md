@@ -56,7 +56,7 @@
 
 ## Local Hardening Audit
 
-- [ ] **Local hardening check** — new "Security" tab or collapsible Scan Report section showing the local host's security posture; each item shows Pass / Warn / Fail + a one-line remediation hint:
+- [x] **Local hardening check** — done as Tools > Security Check (Windows: all five; Linux: LLMNR and SMB1 only). Shows the local host's security posture; each item shows Pass / Warn / Fail + a one-line remediation hint:
   - SMBv1 enabled (`HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters\SMB1`)
   - LLMNR enabled (`HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient\EnableMulticast`)
   - NetBIOS over TCP/IP enabled (per-adapter via `GetAdaptersInfo` or registry)
