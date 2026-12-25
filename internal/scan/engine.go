@@ -132,6 +132,7 @@ var hostChangeCmds = map[string]bool{
 	"arp-clear":    true,
 	"dns-delete":   true,
 	"dns-clear":    true,
+	"route-add":    true,
 	"route-delete": true,
 	"hosts-add":    true,
 	"hosts-delete": true,

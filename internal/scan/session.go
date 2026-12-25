@@ -923,6 +923,13 @@ func (s *session) run() error {
 				return werr
 			}
 
+		case "route-add":
+			if cmd.Target == "" {
+				continue
+			}
+			target := cmd.Target
+			asyncCacheOp("route-add", func() error { return netinfo.AddRouteEntry(target) })
+
 		case "route-delete":
 			if cmd.Target == "" {
 				continue

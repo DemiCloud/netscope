@@ -15,7 +15,7 @@ func platformCaps(caps []string) []string {
 			out = append(out, c)
 		}
 	}
-	out = append(out, "dhcp", "l2disc", "ndp")
+	out = append(out, "dhcp", "l2disc", "ndp", "route-add")
 	if netinfo.DNSCacheSupported() {
 		out = append(out, "dns-flush")
 	}

@@ -62,7 +62,7 @@ type ServiceCmd struct {
 	// "bcast-start", "bcast-stop", "arp-start", "arp-stop",
 	// "arp-snapshot", "arp-delete", "arp-clear", "arp-ping",
 	// "dns-snapshot", "dns-delete", "dns-clear",
-	// "route-snapshot", "route-delete",
+	// "route-snapshot", "route-add", "route-delete",
 	// "socket-snapshot",
 	// "hosts-snapshot", "hosts-add", "hosts-delete",
 	// "history",
@@ -208,7 +208,7 @@ type ServiceMsg struct {
 	// DNSSnapDone signals the end of a "dns-snapshot" stream.
 	DNSSnapDone bool `json:"dns_snap_done,omitempty"`
 	// CacheOp carries the result of an "arp-delete", "arp-clear", "dns-delete",
-	// "dns-clear", or "route-delete" command.
+	// "dns-clear", "route-add", or "route-delete" command.
 	CacheOp *CacheOpResult `json:"cache_op,omitempty"`
 	// RouteEntry carries a single routing-table entry ("route-snapshot" stream).
 	RouteEntry *netinfo.RouteEntry `json:"route_entry,omitempty"`
@@ -278,7 +278,7 @@ type ServiceMsg struct {
 }
 
 // CacheOpResult carries the result of a cache-manipulation command:
-// "arp-delete", "arp-clear", "dns-delete", "dns-clear", or "route-delete".
+// "arp-delete", "arp-clear", "dns-delete", "dns-clear", "route-add", or "route-delete".
 type CacheOpResult struct {
 	Op  string `json:"op"`
 	OK  bool   `json:"ok"`
