@@ -89,3 +89,19 @@ func TestCloseSensorOnExitDefaultAndLegacy(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateCheckDefaultAndOptOut(t *testing.T) {
+	if !Default().Update.Check {
+		t.Fatal("update check should default to on")
+	}
+	p := filepath.Join(t.TempDir(), "c.toml")
+	for body, want := range map[string]bool{"": true, "[update]\ncheck = false\n": false} {
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := loadFile(p)
+		if err != nil || c.Update.Check != want {
+			t.Errorf("%q: check=%v err=%v, want %v", body, c.Update.Check, err, want)
+		}
+	}
+}

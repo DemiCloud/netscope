@@ -78,6 +78,7 @@ type window struct {
 	local   *Service // This Computer; the same object as svc unless a remote sensor is selected
 	version string
 	cfg     config.Config
+	newRel  string // newer release tag found by the startup check
 
 	menu   ui.MenuBar
 	title  ui.TitleBar // the menu row doubles as the window's title bar
@@ -238,6 +239,9 @@ func Run(version, target string) {
 		}
 	})
 	w.app.Post(w.app.Show)
+	if cfg.Update.Check {
+		go w.checkUpdate()
+	}
 	err := w.app.Run()
 	w.saveState(stateDir, state, &winState)
 	if err != nil {
@@ -786,7 +790,7 @@ func (w *window) menus() []ui.Menu {
 				{Label: "Mac Vendors", Do: w.openDatabases},
 			}},
 		}},
-		{Label: "Help", Items: []ui.MenuItem{
+		{Label: "Help", Items: append(w.updateItems(), []ui.MenuItem{
 			{Label: "Help / FAQ", Do: w.openFAQ},
 			{Label: "Connection Handlers", Do: w.openHandlers},
 			{Separator: true},
@@ -794,7 +798,7 @@ func (w *window) menus() []ui.Menu {
 			{Label: "Sensor Status", Do: w.openStatus},
 			{Label: "Software Bill of Materials", Do: w.openSBOM},
 			{Label: "About", Do: w.openAbout},
-		}},
+		}...)},
 	}
 }
 

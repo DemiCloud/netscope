@@ -28,6 +28,9 @@ const File = "config.toml"
 type Config struct {
 	Scan ScanConfig `toml:"scan"`
 
+	// Update controls the GUI's release check.
+	Update UpdateConfig `toml:"update"`
+
 	// DefaultMode controls which UI is launched when netscope is run with no
 	// subcommand.  Valid values: "scan", "tui", "gui", "" (empty = platform
 	// default: GUI on Windows, CLI elsewhere).
@@ -51,6 +54,13 @@ type Config struct {
 	// Profiles are named scan-behaviour presets (see profiles.go). When none
 	// are defined the built-in ones are offered; nothing is written for them.
 	Profiles []Profile `toml:"profiles"`
+}
+
+// UpdateConfig holds the update-check settings.
+type UpdateConfig struct {
+	// Check looks for a newer release on GitHub when the GUI starts and
+	// only reports it; nothing is downloaded. Default true.
+	Check bool `toml:"check"`
 }
 
 // SensorConfig describes one remote sensor, reached over SSH or direct
@@ -141,6 +151,7 @@ type ScanConfig struct {
 func Default() Config {
 	return Config{
 		CloseSensorOnExit: true,
+		Update:            UpdateConfig{Check: true},
 		Scan: ScanConfig{
 			Timeout:     "1s",
 			Concurrency: 256,
