@@ -220,6 +220,11 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return err
 	}
+	lock, err := lockSocket(o.Socket)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	if err := removeStale(o.Socket); err != nil {
 		return err
 	}

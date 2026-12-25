@@ -195,3 +195,21 @@ func TestPinFormat(t *testing.T) {
 		t.Fatal("64-char pin should no longer be valid")
 	}
 }
+
+func TestLockSocketExcludesSecondDaemon(t *testing.T) {
+	sock := filepath.Join(t.TempDir(), "s.sock")
+	a, err := lockSocket(sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := lockSocket(sock); err == nil {
+		b.Close()
+		t.Fatal("second lock succeeded while the first is held")
+	}
+	a.Close()
+	c, err := lockSocket(sock)
+	if err != nil {
+		t.Fatalf("lock not released: %v", err)
+	}
+	c.Close()
+}
