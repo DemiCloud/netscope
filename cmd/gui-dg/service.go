@@ -73,6 +73,7 @@ type Service struct {
 	enc      *json.Encoder
 	elevated bool
 	ready    scan.ServiceMsg // the handshake message of the live connection
+	peer     scan.ServiceMsg // hello of a sensor refused for protocol incompatibility
 	gen      int             // bumped per start; messages from a replaced service are ignored
 }
 
@@ -149,6 +150,15 @@ func (s *Service) start(elevated bool) error {
 		}
 		if err := checkReady(msg); err != nil {
 			conn.Close()
+			if msg.Ready {
+				// Keep who answered: the hello is frozen so even an
+				// incompatible sensor can be named and told to update.
+				s.mu.Lock()
+				if s.gen == gen {
+					s.peer = msg
+				}
+				s.mu.Unlock()
+			}
 			down(err)
 			return
 		}
@@ -158,6 +168,7 @@ func (s *Service) start(elevated bool) error {
 			conn.Close()
 			return
 		}
+		s.peer = scan.ServiceMsg{}
 		s.conn, s.enc, s.elevated, s.ready = conn, json.NewEncoder(conn), msg.Elevated, msg
 		s.mu.Unlock()
 		s.OnMsg(msg)
@@ -275,6 +286,17 @@ func (s *Service) Info() scan.ServiceMsg {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.ready
+}
+
+// Peer returns the hello of the sensor on the other end: the live connection's,
+// else that of the last sensor refused as protocol-incompatible (zero if none).
+func (s *Service) Peer() scan.ServiceMsg {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.enc != nil {
+		return s.ready
+	}
+	return s.peer
 }
 
 // Elevated reports whether the service runs with admin/root rights.

@@ -118,7 +118,9 @@ type ServiceCmd struct {
 
 // ServiceMsg is sent by the service to the GUI.
 type ServiceMsg struct {
-	// Ready is sent once after connection is established.
+	// Ready is the hello: the first line a sensor sends, on every protocol
+	// version. Ready, ProtoVersion, ProtoMinor and AppVersion are frozen: never
+	// removed or changed in meaning, so any client can name an incompatible sensor.
 	// Elevated reports whether the service process is running as admin.
 	Ready    bool `json:"ready,omitempty"`
 	Elevated bool `json:"elevated,omitempty"`

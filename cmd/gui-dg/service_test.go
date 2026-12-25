@@ -1,6 +1,8 @@
 package guidg
 
 import (
+	"encoding/json"
+	"io"
 	"net"
 	"strings"
 	"testing"
@@ -130,5 +132,40 @@ func TestCheckReadyProtocol(t *testing.T) {
 	}
 	if err := checkReady(scan.ServiceMsg{Ready: true, ProtoVersion: scan.ProtocolVersion + 1}); err == nil {
 		t.Error("different major accepted")
+	}
+}
+
+// oldTransport answers with a hello from a sensor on another protocol major.
+type oldTransport struct{}
+
+func (oldTransport) Open(bool) (func() (net.Conn, error), error) {
+	c, srv := net.Pipe()
+	go func() {
+		json.NewEncoder(srv).Encode(scan.ServiceMsg{Ready: true, ProtoVersion: scan.ProtocolVersion + 1, ProtoMinor: 3, AppVersion: "9.9.9"})
+		io.Copy(io.Discard, srv)
+	}()
+	return func() (net.Conn, error) { return c, nil }, nil
+}
+
+// An incompatible sensor is still identified by its hello.
+func TestServiceKeepsPeerOnIncompatible(t *testing.T) {
+	downs := make(chan error, 1)
+	s := &Service{Label: "Old", Transport: oldTransport{}, OnMsg: func(scan.ServiceMsg) {}, OnDown: func(err error) { downs <- err }}
+	if err := s.Start(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-downs:
+		if err == nil {
+			t.Fatal("nil error")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no down")
+	}
+	if s.Running() {
+		t.Error("incompatible sensor reported running")
+	}
+	if p := s.Peer(); p.AppVersion != "9.9.9" || p.ProtoMinor != 3 {
+		t.Errorf("peer hello lost: %+v", p)
 	}
 }
