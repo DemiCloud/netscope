@@ -152,12 +152,34 @@ func (w *window) sensorCard() dashCard {
 	return c
 }
 
+// networkCard describes the network the active sensor sits on.
 func (w *window) networkCard() dashCard {
-	c := dashCard{icon: "\u25CB", title: "Network"}
+	title := "Network"
+	if w.remoteSensor() {
+		title = "Sensor Network"
+	}
+	c := w.ifCard(title, w.ifs, w.subnets)
 	if w.svc.Has("if-snapshot") {
 		c.actions = append(c.actions, dashAction{label: "Refresh", do: w.requestInterfaces})
 	}
-	e := primaryInterface(w.ifs)
+	return c
+}
+
+// hostCard describes this computer's own network, read from the OS. It is
+// shown only when the sensor is remote, where it differs from the sensor's.
+func (w *window) hostCard() dashCard {
+	c := w.ifCard("This Computer", w.hostIfs, netinfo.SubnetsFromInterfaces(w.hostIfs))
+	c.actions = append(c.actions, dashAction{label: "Refresh", do: w.refreshHostIfs})
+	return c
+}
+
+// remoteSensor reports whether the active sensor runs on another machine.
+func (w *window) remoteSensor() bool { return w.svc != nil && w.svc != w.local }
+
+// ifCard is a network card for one set of interfaces.
+func (w *window) ifCard(title string, ifs []netinfo.InterfaceEntry, subnets []string) dashCard {
+	c := dashCard{icon: "\u25CB", title: title}
+	e := primaryInterface(ifs)
 	if e == nil {
 		c.lines = append(c.lines, dashLine{label: "Link", value: "No active network found", bad: true})
 		return c
@@ -171,8 +193,8 @@ func (w *window) networkCard() dashCard {
 		ip = ip[:i]
 	}
 	c.lines = append(c.lines, dashLine{label: "Local IP", value: ip})
-	if len(w.subnets) > 0 {
-		c.lines = append(c.lines, dashLine{label: "Subnet", value: w.subnets[0]})
+	if len(subnets) > 0 {
+		c.lines = append(c.lines, dashLine{label: "Subnet", value: subnets[0]})
 	} else {
 		c.lines = append(c.lines, dashLine{label: "Subnet", value: e.Addrs4[0]})
 	}
@@ -209,6 +231,9 @@ func (w *window) listenerCard() dashCard {
 
 // dashCards are the detail cards, left to right.
 func (w *window) dashCards() []dashCard {
+	if w.remoteSensor() {
+		return []dashCard{w.sensorCard(), w.networkCard(), w.hostCard(), w.listenerCard()}
+	}
 	return []dashCard{w.sensorCard(), w.networkCard(), w.listenerCard()}
 }
 

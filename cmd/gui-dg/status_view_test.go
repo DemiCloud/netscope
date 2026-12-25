@@ -89,3 +89,32 @@ func TestStatusViewDraws(t *testing.T) {
 		}
 	}
 }
+
+// A remote sensor gets its own network card plus one for this computer; a
+// local sensor shows a single Network card.
+func TestDashCardsSplitLocalAndRemote(t *testing.T) {
+	w := statusTestWindow()
+	titles := func() string {
+		var s []string
+		for _, c := range w.dashCards() {
+			s = append(s, c.title)
+		}
+		return strings.Join(s, ",")
+	}
+	if got := titles(); got != "Sensor,Network,Passive Listeners" {
+		t.Errorf("local: %s", got)
+	}
+	w.svc = &Service{Label: "Lab"}
+	w.hostIfs = []netinfo.InterfaceEntry{
+		{Name: "eth0", Type: "ethernet", State: "up", Addrs4: []string{"10.1.2.7/24"}, Gateway4: "10.1.2.1"},
+	}
+	if got := titles(); got != "Sensor,Sensor Network,This Computer,Passive Listeners" {
+		t.Errorf("remote: %s", got)
+	}
+	host := cardText(w.hostCard())
+	for _, s := range []string{"Connection=Wired", "Local IP=10.1.2.7", "Subnet=10.1.2.0/24"} {
+		if !strings.Contains(host, s) {
+			t.Errorf("host card missing %q in:\n%s", s, host)
+		}
+	}
+}

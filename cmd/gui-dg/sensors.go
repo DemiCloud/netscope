@@ -94,6 +94,7 @@ func (w *window) selectSensor(idx int) {
 		old.Shutdown()
 	}
 	if next != w.local {
+		w.refreshHostIfs()
 		if err := next.Start(); err != nil {
 			w.status = "sensor start failed: " + err.Error()
 		}

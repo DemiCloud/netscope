@@ -136,7 +136,9 @@ type window struct {
 	// the detect button come from these, never from this computer's own.
 	ifs                        []netinfo.InterfaceEntry
 	ifsNew                     []netinfo.InterfaceEntry // snapshot being received; replaces ifs when complete
-	autoSubnet                 string                   // the target the app filled in itself
+	hostIfs                    []netinfo.InterfaceEntry // this computer's own interfaces, read from the OS
+	hostLoading                bool
+	autoSubnet                 string // the target the app filled in itself
 	ifLoading                  bool
 	subnets                    []string
 	detectPending, detectReady bool // a Detect click waits for the interface list
@@ -225,6 +227,9 @@ func Run(version, target string) {
 	w.app.Every(10*time.Second, func() {
 		if w.svc != nil && w.svc.Running() && w.svc.Has("if-snapshot") {
 			w.requestInterfaces()
+		}
+		if w.remoteSensor() {
+			w.refreshHostIfs()
 		}
 	})
 
@@ -1010,6 +1015,23 @@ func (w *window) setPreset(i int) {
 	if path := config.ExistingPath(); path != "" {
 		_ = config.SaveTo(w.cfg, path)
 	}
+}
+
+// refreshHostIfs re-reads this computer's interfaces from the OS. It is a
+// read-only local query, not network I/O, so it needs no sensor; it runs off
+// the UI thread and the card updates when it returns.
+func (w *window) refreshHostIfs() {
+	if w.hostLoading {
+		return
+	}
+	w.hostLoading = true
+	go func() {
+		ifs := netinfo.ReadInterfaces()
+		w.app.Post(func() {
+			w.hostLoading = false
+			w.hostIfs = ifs
+		})
+	}()
 }
 
 // requestInterfaces asks the active sensor for its interfaces; the scan
