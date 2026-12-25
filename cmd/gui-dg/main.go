@@ -759,8 +759,10 @@ func (w *window) fileItems() []ui.MenuItem {
 		if done {
 			it.Dot = ui.RGBA{R: 0x3c, G: 0xc8, B: 0x5a, A: 0xff}
 		}
-		items = append(items, it, ui.MenuItem{Separator: true})
+		items = append(items, it)
 	}
+	// Only the local sensor can be relaunched from here; remote ones are grayed.
+	items = append(items, ui.MenuItem{Label: "Relaunch Sensor", Disabled: w.svc != w.local, Do: w.relaunchSensor}, ui.MenuItem{Separator: true})
 	return append(items, ui.MenuItem{Label: "Quit", Do: w.quit})
 }
 

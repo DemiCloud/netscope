@@ -25,9 +25,8 @@ type dashCard struct {
 
 // dashAction is one button of a dashCard.
 type dashAction struct {
-	label    string
-	do       func()
-	disabled bool // drawn as a muted label that does nothing
+	label string
+	do    func()
 }
 
 // dashTile is one clickable figure at the top of the Status tab.
@@ -128,11 +127,9 @@ func (w *window) sensorCard() dashCard {
 	}
 	if info := w.svc.Info(); sensorStale(info.AppVersion, w.version) {
 		if w.svc == w.local {
-			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; relaunch it", bad: true})
-			c.actions = append(c.actions, dashAction{label: "Relaunch Sensor", do: w.relaunchSensor})
+			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; use File > Relaunch Sensor", bad: true})
 		} else {
 			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " differs from the GUI " + w.version + "; update it on the sensor host", bad: true})
-			c.actions = append(c.actions, dashAction{label: "Relaunch Sensor", disabled: true})
 		}
 	}
 	mode := "Subprocess"
@@ -276,11 +273,6 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 		}
 		bx := in.X
 		for _, a := range k.actions {
-			if a.disabled {
-				c.Text(a.label, bx+c.Px(10), y+c.Px(14), 13, false, th.Muted)
-				bx += c.TextWidth(a.label, 13, false) + c.Px(28)
-				continue
-			}
 			bx += c.Button(a.label, bx, y+c.Px(8), 0, a.do) + c.Px(8)
 		}
 	}
