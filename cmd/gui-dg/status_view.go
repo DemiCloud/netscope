@@ -133,6 +133,9 @@ func (w *window) sensorCard() dashCard {
 
 func (w *window) networkCard() dashCard {
 	c := dashCard{icon: "\u25CB", title: "Network"}
+	if w.svc.Has("if-snapshot") {
+		c.action, c.do = "Refresh", w.requestInterfaces
+	}
 	e := primaryInterface(w.ifs)
 	if e == nil {
 		c.lines = append(c.lines, dashLine{label: "Link", value: "No active network found", bad: true})

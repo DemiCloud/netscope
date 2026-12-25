@@ -134,6 +134,8 @@ type window struct {
 	// Interfaces of the active sensor (from if-snapshot); the scan target and
 	// the detect button come from these, never from this computer's own.
 	ifs                        []netinfo.InterfaceEntry
+	ifsNew                     []netinfo.InterfaceEntry // snapshot being received; replaces ifs when complete
+	autoSubnet                 string                   // the target the app filled in itself
 	ifLoading                  bool
 	subnets                    []string
 	detectPending, detectReady bool // a Detect click waits for the interface list
@@ -215,6 +217,13 @@ func Run(version, target string) {
 		now := time.Now()
 		for _, g := range []*grid{w.mdns, w.ssdp, w.wsd, w.neighbors, w.ndp} {
 			g.age(now)
+		}
+	})
+
+	// The network can change under a running sensor: re-read its interfaces.
+	w.app.Every(10*time.Second, func() {
+		if w.svc != nil && w.svc.Running() && w.svc.Has("if-snapshot") {
+			w.requestInterfaces()
 		}
 	})
 
@@ -524,18 +533,22 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.requestInterfaces()
 	case m.IfEntry != nil:
 		if w.ifLoading { // a Local Interfaces dialog may stream the same entries
-			w.ifs = append(w.ifs, *m.IfEntry)
+			w.ifsNew = append(w.ifsNew, *m.IfEntry)
 		}
 	case m.IfSnapDone && w.ifLoading:
 		w.ifLoading = false
+		w.ifs = w.ifsNew
+		w.ifsNew = nil
 		w.subnets = netinfo.SubnetsFromInterfaces(w.ifs)
 		if w.detectPending {
 			w.detectReady = true
 		}
-		if w.autoTarget && strings.TrimSpace(w.target.Text) == "" {
+		// An auto-detected target follows the network; one the user typed stays.
+		if cur := strings.TrimSpace(w.target.Text); w.autoTarget && !w.scanning && (cur == "" || cur == w.autoSubnet) {
 			if len(w.subnets) > 0 {
 				w.target.Set(w.subnets[0])
-			} else {
+				w.autoSubnet = w.subnets[0]
+			} else if cur == "" {
 				w.status = "no private IPv4 subnet found on the sensor; enter a target"
 			}
 		}
@@ -999,7 +1012,7 @@ func (w *window) requestInterfaces() {
 	if w.ifLoading {
 		return
 	}
-	w.ifs = nil
+	w.ifsNew = nil
 	w.ifLoading = w.svc.Send(scan.ServiceCmd{Cmd: "if-snapshot"})
 }
 
