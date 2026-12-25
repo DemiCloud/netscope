@@ -145,7 +145,7 @@ var knownCmds = map[string]bool{
 	"dns-snapshot": true, "route-snapshot": true, "socket-snapshot": true,
 	"hosts-snapshot": true, "if-snapshot": true, "eventlog-snapshot": true, "hardening-snapshot": true,
 	"wake": true, "netbios": true, "proxy-test": true, "oui-update": true,
-	"resolve": true, "shutdown": true,
+	"resolve": true, "shutdown": true, "traceroute": true, "traceroute-stop": true,
 	"host-merge": true, "host-move": true, "host-clear-override": true,
 }
 
@@ -181,7 +181,7 @@ func (e *Engine) ouiDir(clientDir string) string {
 // capabilities lists the features this sensor build offers on this OS.
 func capabilities() []string {
 	caps := []string{
-		"scan", "port-scan", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
+		"scan", "port-scan", "traceroute", "probe", "bcast", "arp", "arp-ping", "dns-snapshot",
 		"route-snapshot", "socket-snapshot", "hosts-snapshot", "if-snapshot",
 		"wake", "netbios", "proxy-test", "oui-update", "resolve", "hosts-db", "history", "host-identity", "snapshots", "hardening",
 	}

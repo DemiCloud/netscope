@@ -71,6 +71,7 @@ type ServiceCmd struct {
 	// "if-snapshot",
 	// "eventlog-snapshot",
 	// "wake",
+	// "traceroute", "traceroute-stop",
 	// "netbios", "proxy-test", "oui-update", "shutdown"
 	Cmd    string  `json:"cmd"`
 	Target string  `json:"target,omitempty"`
@@ -82,6 +83,8 @@ type ServiceCmd struct {
 	Probe *ProbeSpec `json:"probe,omitempty"`
 	// PortScan is set for the "port-scan" command.
 	PortScan *PortScanSpec `json:"port_scan,omitempty"`
+	// Trace is set for the "traceroute" command (Target is the IPv4 address).
+	Trace *TraceSpec `json:"trace,omitempty"`
 	// SOCKSProxy is the SOCKS5 address to use for the probe (empty = direct).
 	// Also used for "proxy-test".
 	SOCKSProxy string `json:"socks_proxy,omitempty"`
@@ -269,6 +272,9 @@ type ServiceMsg struct {
 	PortScanDone bool `json:"port_scan_done,omitempty"`
 	// PortScanProgress carries a periodic progress snapshot during a port scan.
 	PortScanProgress *PortScanProgress `json:"port_scan_progress,omitempty"`
+	// TraceHop carries one hop of a "traceroute" stream ("traceroute"
+	// capability); the last message has Done set and may carry Err.
+	TraceHop *TraceHop `json:"trace_hop,omitempty"`
 }
 
 // CacheOpResult carries the result of a cache-manipulation command:

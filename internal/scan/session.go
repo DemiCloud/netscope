@@ -289,9 +289,10 @@ func (s *session) run() error {
 	var bcastCancel context.CancelFunc
 	var arpCancel context.CancelFunc
 	var portScanCancel context.CancelFunc
+	var traceCancel context.CancelFunc
 	// Stop every background worker when the session ends.
 	defer func() {
-		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, l2Cancel, ndpCancel, bcastCancel, arpCancel, portScanCancel} {
+		for _, c := range []context.CancelFunc{scanCancel, dhcpCancel, l2Cancel, ndpCancel, bcastCancel, arpCancel, portScanCancel, traceCancel} {
 			if c != nil {
 				c()
 			}
@@ -532,6 +533,38 @@ func (s *session) run() error {
 			if portScanCancel != nil {
 				portScanCancel()
 				portScanCancel = nil
+			}
+
+		case "traceroute":
+			ip := net.ParseIP(normalizeIP(cmd.Target))
+			if ip == nil || ip.To4() == nil {
+				_ = safeSend(ServiceMsg{Err: "traceroute: need an IPv4 target, got: " + cmd.Target})
+				continue
+			}
+			if traceCancel != nil {
+				traceCancel()
+			}
+			var spec TraceSpec
+			if cmd.Trace != nil {
+				spec = *cmd.Trace
+			}
+			ctx, cancel := context.WithCancel(connCtx)
+			traceCancel = cancel
+			go func() {
+				defer cancel()
+				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "Traceroute", Running: true, Detail: ip.String()}})
+				defer func() {
+					_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "Traceroute", Running: false}})
+				}()
+				Trace(ctx, ip, spec, newTraceProber(), func(h TraceHop) {
+					_ = safeSend(ServiceMsg{TraceHop: &h})
+				})
+			}()
+
+		case "traceroute-stop":
+			if traceCancel != nil {
+				traceCancel()
+				traceCancel = nil
 			}
 
 		case "probe":
