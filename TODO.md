@@ -44,7 +44,7 @@
 ## Network Interfaces
 
 - [x] **Interfaces dialog** (`Tools > Local Interfaces…`) — lists all local NICs with adapter name, description, link speed, duplex, MTU, IPv4/IPv6 addresses, gateway, DHCP server/lease, DNS servers/suffix, oper state, and full RX/TX traffic counters (bytes, packets, errors, dropped). Windows: `GetAdaptersAddresses` + `GetIfEntry2Ex`. Linux: `net.Interfaces()` + `/sys/class/net/<iface>/` + `/proc/net/dev`. Not yet: driver version/date, DHCPv6 state, offload capabilities.
-- [ ] **Interface flap/reset counter** — within a session, poll NIC operational state periodically; track up→down→up transitions per adapter; show flap count in the Interfaces tab; surface as a Scan Report warning if any flaps occurred during the last scan window
+- [x] **Interface flap/reset counter** — within a session, poll NIC operational state periodically; track up→down→up transitions per adapter; show flap count in the Interfaces tab; surface as a Scan Report warning if any flaps occurred during the last scan window (done: the sensor samples every 10 s from its first session; `InterfaceEntry.Flaps` and `ScanStats.IfaceFlaps`; Flaps column and Issues warning)
 
 ## Routing Diagnostics
 

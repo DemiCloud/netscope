@@ -337,6 +337,10 @@ func scanIssues(rs []scan.Result, st scan.ScanStats, now time.Time) []issueRow {
 		out = append(out, issueRow{"Warning", "ARP",
 			fmt.Sprintf("ARP anomaly — same IP, different MACs during scan (%d observed)", st.ARPAnomalies), "", "", t})
 	}
+	if st.IfaceFlaps > 0 {
+		out = append(out, issueRow{"Warning", "Interface",
+			fmt.Sprintf("Network adapter flapped during scan (%d up/down cycles); results may be incomplete", st.IfaceFlaps), "", "", t})
+	}
 	for _, r := range rs {
 		if !r.Alive {
 			continue
@@ -418,6 +422,7 @@ func reportRows(st scan.ScanStats, found int, dur time.Duration) [][]string {
 		{"Reachability", "Timeouts", fmt.Sprint(st.Timeouts)},
 		{"Identity", "Hosts without PTR", fmt.Sprint(st.DNSFailures)},
 		{"Identity", "ARP anomalies", fmt.Sprint(st.ARPAnomalies)},
+		{"Scan", "Interface flaps", fmt.Sprint(st.IfaceFlaps)},
 		{"Scan", "Duration", dur.Round(time.Millisecond).String()},
 	}
 }

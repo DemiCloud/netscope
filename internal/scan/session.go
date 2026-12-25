@@ -73,6 +73,7 @@ func scanCover(cfg *Config) func(int) bool {
 // reading is dropped, and a message larger than MaxMessageSize ends the
 // session.
 func (e *Engine) RunSession(conn net.Conn) error {
+	startFlapWatch()
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &session{
 		e:      e,
@@ -365,6 +366,7 @@ func (s *session) run() error {
 				}
 			}
 
+			flapBase := flaps.total()
 			sc := NewScanner(*cmd.Config)
 			ch, err := sc.Scan(ctx, cmd.Target)
 			if err != nil {
@@ -417,6 +419,8 @@ func (s *session) run() error {
 						}
 					}
 				}
+				flaps.observe(netinfo.ReadInterfaces())
+				atomic.StoreInt64(&sc.Stats.IfaceFlaps, int64(flaps.total()-flapBase))
 				_ = safeSend(ServiceMsg{Done: true, Stats: &sc.Stats, ScanID: scanID})
 				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "Port Scanner", Running: false}})
 			}()
@@ -971,7 +975,12 @@ func (s *session) run() error {
 
 		case "if-snapshot":
 			// One-shot: stream all local network interfaces and signal completion.
-			if werr := streamSnapshot(safeSend, netinfo.ReadInterfaces(), func(e netinfo.InterfaceEntry) ServiceMsg {
+			ifs := netinfo.ReadInterfaces()
+			flaps.observe(ifs)
+			for i := range ifs {
+				ifs[i].Flaps = flaps.count(ifs[i].Name)
+			}
+			if werr := streamSnapshot(safeSend, ifs, func(e netinfo.InterfaceEntry) ServiceMsg {
 				return ServiceMsg{IfEntry: &e}
 			}, ServiceMsg{IfSnapDone: true}); werr != nil {
 				return werr

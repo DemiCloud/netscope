@@ -38,6 +38,9 @@ type InterfaceEntry struct {
 	DHCPServer      string   `json:"dhcp_server,omitempty"`       // DHCP server address
 	DHCPLeaseExpiry string   `json:"dhcp_lease_expiry,omitempty"` // RFC3339 lease expiry, or ""
 
+	// Flaps is the sensor's count of up→down→up cycles since it started.
+	Flaps int `json:"flaps,omitempty"`
+
 	// Traffic counters (point-in-time snapshot).
 	RXBytes   uint64 `json:"rx_bytes,omitempty"`
 	TXBytes   uint64 `json:"tx_bytes,omitempty"`

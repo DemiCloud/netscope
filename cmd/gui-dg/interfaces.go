@@ -12,7 +12,7 @@ import (
 // --- pure formatting (unit-tested) ---
 
 func ifCells(e netinfo.InterfaceEntry) []string {
-	return []string{e.Name, e.Type, e.State, e.MAC, strings.Join(e.Addrs4, ", ")}
+	return []string{e.Name, e.Type, e.State, e.MAC, strings.Join(e.Addrs4, ", "), fmt.Sprint(e.Flaps)}
 }
 
 // ifProps lists every non-empty property of an interface as Attribute/Value
@@ -51,6 +51,9 @@ func ifProps(e netinfo.InterfaceEntry) [][2]string {
 	list("IPv4", e.Addrs4)
 	list("IPv6", e.Addrs6)
 	add("Gateway (IPv4)", e.Gateway4)
+	if e.Flaps > 0 {
+		add("Flaps", fmt.Sprint(e.Flaps))
+	}
 	if e.MTU > 0 {
 		add("MTU", fmt.Sprintf("%d bytes", e.MTU))
 	}
@@ -116,7 +119,8 @@ func (w *window) openInterfaces(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.InterfaceEntry]{
 		Key: "interfaces", Title: "Local Interfaces", Size: ui.Size{W: 860, H: 460},
 		Cols: []ui.Column{{Title: "Interface", Width: 200}, {Title: "Type", Width: 80},
-			{Title: "State", Width: 70}, {Title: "MAC", Width: 150}, {Title: "IPv4", Width: 300}},
+			{Title: "State", Width: 70}, {Title: "MAC", Width: 150}, {Title: "IPv4", Width: 300},
+			{Title: "Flaps", Width: 60}},
 		Cells: ifCells, Empty: "No interfaces.",
 		Request: func(s *Service) bool { return s.Send(scan.ServiceCmd{Cmd: "if-snapshot"}) },
 		Entry: func(m *scan.ServiceMsg) (netinfo.InterfaceEntry, bool) {

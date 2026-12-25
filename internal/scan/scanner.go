@@ -33,6 +33,8 @@ type ScanStats struct {
 	ARPAnomalies int64
 	// DNSFailures counts reverse-DNS lookup failures.
 	DNSFailures int64
+	// IfaceFlaps counts adapter up→down→up cycles seen while the scan ran.
+	IfaceFlaps int64
 }
 
 // AvgLatencyMS returns the average probe round-trip in milliseconds, or 0.
