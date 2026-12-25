@@ -66,6 +66,31 @@ func buildDelRoute(dst []byte, prefixLen int, gw []byte, seq uint32) []byte {
 	return nlRequest(unix.RTM_DELROUTE, seq, body)
 }
 
+// buildAddRoute builds an RTM_NEWROUTE request for a static IPv4 unicast route
+// in the main table. It fails if the route already exists (NLM_F_EXCL). The
+// kernel picks the output interface from the gateway.
+func buildAddRoute(dst []byte, prefixLen int, gw []byte, metric uint32, seq uint32) []byte {
+	body := make([]byte, rtMsgLen)
+	body[0] = unix.AF_INET
+	body[1] = byte(prefixLen)
+	body[4] = unix.RT_TABLE_MAIN
+	body[5] = unix.RTPROT_STATIC
+	body[6] = unix.RT_SCOPE_UNIVERSE
+	body[7] = unix.RTN_UNICAST
+	if prefixLen > 0 {
+		body = append(body, nlAttr(unix.RTA_DST, dst)...)
+	}
+	body = append(body, nlAttr(unix.RTA_GATEWAY, gw)...)
+	if metric != 0 {
+		m := make([]byte, 4)
+		binary.NativeEndian.PutUint32(m, metric)
+		body = append(body, nlAttr(unix.RTA_PRIORITY, m)...)
+	}
+	req := nlRequest(unix.RTM_NEWROUTE, seq, body)
+	binary.NativeEndian.PutUint16(req[6:], unix.NLM_F_REQUEST|unix.NLM_F_ACK|unix.NLM_F_CREATE|unix.NLM_F_EXCL)
+	return req
+}
+
 // nlAckError parses a netlink reply and returns the error carried by an
 // NLMSG_ERROR message (nil for a plain ACK).
 func nlAckError(reply []byte) error {

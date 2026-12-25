@@ -108,6 +108,34 @@ func TestPrivilegedRouteDelete(t *testing.T) {
 	}
 }
 
+func TestPrivilegedRouteAdd(t *testing.T) {
+	privNS(t)
+	find := func() *RouteEntry {
+		for _, r := range ReadRouteTable() {
+			if r.Dest == "198.51.100.0" && r.Gateway == "192.0.2.2" {
+				return &r
+			}
+		}
+		return nil
+	}
+	if err := AddRouteEntry("198.51.100.0|255.255.255.0|192.0.2.2|50"); err != nil {
+		t.Fatalf("AddRouteEntry: %v", err)
+	}
+	r := find()
+	if r == nil || r.Metric != 50 || r.Interface != "veth0" {
+		t.Fatalf("route after add = %+v", r)
+	}
+	if err := AddRouteEntry("198.51.100.0|255.255.255.0|192.0.2.2|50"); err == nil {
+		t.Fatal("adding the same route twice should fail")
+	}
+	if err := DeleteRouteEntry("198.51.100.0|255.255.255.0|192.0.2.2"); err != nil {
+		t.Fatalf("DeleteRouteEntry: %v", err)
+	}
+	if find() != nil {
+		t.Fatal("route still present after delete")
+	}
+}
+
 func TestPrivilegedDHCPCapture(t *testing.T) {
 	pid := privNS(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

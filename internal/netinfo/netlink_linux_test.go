@@ -37,6 +37,30 @@ func TestBuildDelRoute(t *testing.T) {
 	}
 }
 
+func TestBuildAddRoute(t *testing.T) {
+	b := buildAddRoute([]byte{198, 51, 100, 0}, 24, []byte{192, 0, 2, 1}, 50, 1)
+	if len(b) != 16+12+8+8+8 || b[17] != 24 || b[16+7] != 1 {
+		t.Fatalf("unexpected message % x", b)
+	}
+	if got := binary.NativeEndian.Uint16(b[4:]); got != 24 { // RTM_NEWROUTE
+		t.Fatalf("type = %d", got)
+	}
+	if got := binary.NativeEndian.Uint16(b[6:]); got&0x600 != 0x600 { // NLM_F_CREATE|NLM_F_EXCL
+		t.Fatalf("flags = %#x", got)
+	}
+	if d := buildAddRoute(nil, 0, []byte{192, 0, 2, 1}, 0, 1); len(d) != 16+12+8 {
+		t.Fatalf("default route without metric len %d", len(d))
+	}
+}
+
+func TestAddRouteEntryRejectsBadTarget(t *testing.T) {
+	for _, bad := range []string{"", "x", "198.51.100.0|255.255.255.0|0.0.0.0", "198.51.100.0|255.255.255.0|192.0.2.1|x"} {
+		if err := AddRouteEntry(bad); err == nil {
+			t.Errorf("%q should fail", bad)
+		}
+	}
+}
+
 func TestParseRouteTarget(t *testing.T) {
 	dst, p, gw, err := parseRouteTarget("198.51.100.0|255.255.255.0|192.0.2.1")
 	if err != nil || dst.String() != "198.51.100.0" || p != 24 || gw.String() != "192.0.2.1" {

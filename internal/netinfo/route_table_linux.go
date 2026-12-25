@@ -13,6 +13,30 @@ import (
 	"strings"
 )
 
+// AddRouteEntry adds a static IPv4 route to the main table with RTM_NEWROUTE.
+// target is "dest|mask|gateway" or "dest|mask|gateway|metric"; the gateway is
+// required and must be reachable on a connected network. Requires
+// CAP_NET_ADMIN.
+func AddRouteEntry(target string) error {
+	var metric uint32
+	if strings.Count(target, "|") == 3 {
+		i := strings.LastIndex(target, "|")
+		m, err := strconv.ParseUint(target[i+1:], 10, 32)
+		if err != nil {
+			return fmt.Errorf("invalid metric in route target %q", target)
+		}
+		metric, target = uint32(m), target[:i]
+	}
+	dst, prefix, gw, err := parseRouteTarget(target)
+	if err != nil {
+		return err
+	}
+	if gw == nil {
+		return errors.New("a gateway is required to add a route")
+	}
+	return nlTransact(buildAddRoute(dst, prefix, gw, metric, nlSeq.Add(1)))
+}
+
 // ReadRouteTable returns the IPv4 routing table from /proc/net/route.
 // Entries with the RTF_UP flag clear are skipped.
 func ReadRouteTable() []RouteEntry {

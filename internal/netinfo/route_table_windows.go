@@ -159,6 +159,11 @@ func ReadRouteTable() []RouteEntry {
 	return out
 }
 
+// AddRouteEntry is not yet supported on Windows.
+func AddRouteEntry(_ string) error {
+	return fmt.Errorf("adding routes is not supported on this platform")
+}
+
 // DeleteRouteEntry removes the route identified by target from the IP
 // forwarding table. Requires administrator privileges.
 //
