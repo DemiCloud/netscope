@@ -155,4 +155,4 @@
 - [x] **Hardware-verify Linux privileged paths** — netlink ARP/route delete and AF_PACKET DHCP capture need CAP_NET_ADMIN / CAP_NET_RAW (done: `make test-priv` runs them against a veth pair in a throwaway network namespace; all pass)
 - [x] **Wire "dns-flush" and Unix Elevate Sensor into front-ends** — DemiGlass GUI shows "Flush DNS Cache..." on `dns-flush`-only sensors, gates cache/route/socket/hosts menu items on capabilities, elevates via `netinfo.ElevateCommand`, shows DHCP rows on all OSes
 - [x] **Windowed GUI smoke tests** — `scripts/wsl-smoke.sh` runs the GUI on a private Xvfb (`scripts/xvfb-gui.sh`, X11 backend, xdotool clicks) and headless weston (Wayland); deeper dialog assertions are still manual (screenshots)
-- [ ] **macOS route add and delete, FreeBSD ARP delete/flush** (Linux route add done: netlink `route-add` + Route Table "Add Route...")
+- [ ] **Hardware-verify macOS route add/delete and FreeBSD ARP delete/flush + route add/delete** — implemented (AF_ROUTE `RTM_ADD`/`RTM_DELETE`, `arp -d`), compile-checked for darwin and freebsd only; run as root on a Mac and a FreeBSD box (a jail or VNET jail keeps the host safe)

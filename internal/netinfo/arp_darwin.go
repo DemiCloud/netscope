@@ -3,22 +3,9 @@
 package netinfo
 
 import (
-	"context"
 	"fmt"
 	"net"
-	"os/exec"
-	"time"
 )
-
-func runCmd(name string, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
-	if err != nil {
-		return out, fmt.Errorf("%s: %w: %s", name, err, out)
-	}
-	return out, nil
-}
 
 // ReadARPTableFull returns the IPv4 neighbour table parsed from `arp -an`.
 func ReadARPTableFull() []ARPResult {

@@ -3,7 +3,6 @@
 package netinfo
 
 import (
-	"errors"
 	"net"
 	"syscall"
 
@@ -50,13 +49,3 @@ func readBSDRoutes() []bsdRoute {
 
 // ReadRouteTable returns the IPv4 routing table of the default FIB.
 func ReadRouteTable() []RouteEntry { return routeEntries(readBSDRoutes()) }
-
-// AddRouteEntry is not supported on FreeBSD or macOS (read-only sensor).
-func AddRouteEntry(_ string) error {
-	return errors.New("adding routes is not supported on this platform")
-}
-
-// DeleteRouteEntry is not supported on FreeBSD (read-only sensor).
-func DeleteRouteEntry(_ string) error {
-	return errors.New("route deletion is not supported on this platform")
-}
