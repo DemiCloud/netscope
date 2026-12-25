@@ -882,7 +882,9 @@ func (s *session) run() error {
 
 		case "route-snapshot":
 			// One-shot: stream the full routing table and signal completion.
-			if werr := streamSnapshot(safeSend, netinfo.ReadRouteTable(), func(e netinfo.RouteEntry) ServiceMsg {
+			routes := netinfo.ReadRouteTable()
+			netinfo.GatewayMACs(routes, netinfo.ReadARPTableFull())
+			if werr := streamSnapshot(safeSend, routes, func(e netinfo.RouteEntry) ServiceMsg {
 				return ServiceMsg{RouteEntry: &e}
 			}, ServiceMsg{RouteSnapDone: true}); werr != nil {
 				return werr

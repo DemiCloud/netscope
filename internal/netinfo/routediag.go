@@ -33,7 +33,52 @@ func isDefaultRoute(e RouteEntry) bool {
 // traffic can leave by either link.
 func RouteFindings(routes []RouteEntry) []RouteFinding {
 	out := dupDefaultFindings(routes)
-	return append(out, overlapFindings(routes)...)
+	out = append(out, overlapFindings(routes)...)
+	return append(out, sameGatewayFindings(routes)...)
+}
+
+// GatewayMACs fills GatewayMAC on routes from the neighbour table.
+func GatewayMACs(routes []RouteEntry, arp []ARPResult) {
+	mac := map[string]string{}
+	for _, a := range arp {
+		mac[a.IP] = strings.ToLower(a.MAC)
+	}
+	for i, r := range routes {
+		if r.Gateway != "" {
+			routes[i].GatewayMAC = mac[r.Gateway]
+		}
+	}
+}
+
+// sameGatewayFindings reports default routes whose different gateway
+// addresses or interfaces resolve to one MAC: a single device is reachable over
+// two links, so its replies can return by the other one.
+func sameGatewayFindings(routes []RouteEntry) []RouteFinding {
+	byMAC := map[string]map[string]bool{}
+	for _, r := range routes {
+		if !isDefaultRoute(r) || r.GatewayMAC == "" {
+			continue
+		}
+		if byMAC[r.GatewayMAC] == nil {
+			byMAC[r.GatewayMAC] = map[string]bool{}
+		}
+		byMAC[r.GatewayMAC][routeIface(r)+" via "+r.Gateway] = true
+	}
+	var out []RouteFinding
+	for mac, set := range byMAC {
+		if len(set) < 2 {
+			continue
+		}
+		var legs []string
+		for l := range set {
+			legs = append(legs, l)
+		}
+		sort.Strings(legs)
+		out = append(out, RouteFinding{Kind: "asymmetric-risk",
+			Detail: fmt.Sprintf("gateway %s is one device reached by %s", mac, strings.Join(legs, " and "))})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Detail < out[j].Detail })
+	return out
 }
 
 // overlapFindings reports the same on-link prefix reachable through two

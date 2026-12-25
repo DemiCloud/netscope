@@ -19,15 +19,17 @@ type DNSCacheEntry struct {
 
 // RouteEntry carries a single IPv4 routing-table entry.
 type RouteEntry struct {
-	Dest      string `json:"dest"`
-	Mask      string `json:"mask"`
-	Gateway   string `json:"gateway"`
-	IfIndex   uint32 `json:"if_index,omitempty"`
-	Interface string `json:"interface,omitempty"` // interface name when the OS backend can resolve it
-	Metric    uint32 `json:"metric,omitempty"`
-	Protocol  string `json:"protocol,omitempty"`
-	Type      string `json:"type,omitempty"`
-	Policy    uint32 `json:"policy,omitempty"`
+	Dest    string `json:"dest"`
+	Mask    string `json:"mask"`
+	Gateway string `json:"gateway"`
+	// GatewayMAC is the neighbour-table MAC of Gateway when known (set by the sensor).
+	GatewayMAC string `json:"gateway_mac,omitempty"`
+	IfIndex    uint32 `json:"if_index,omitempty"`
+	Interface  string `json:"interface,omitempty"` // interface name when the OS backend can resolve it
+	Metric     uint32 `json:"metric,omitempty"`
+	Protocol   string `json:"protocol,omitempty"`
+	Type       string `json:"type,omitempty"`
+	Policy     uint32 `json:"policy,omitempty"`
 }
 
 // SocketEntry carries a single TCP or UDP socket entry.
