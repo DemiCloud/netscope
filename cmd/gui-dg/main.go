@@ -239,7 +239,7 @@ func Run(version, target string) {
 		}
 	})
 	w.app.Post(w.app.Show)
-	if cfg.Update.Check {
+	if cfg.Update.Check && !w.proxyOn { // proxy mode means no direct traffic, so skip the GitHub call
 		go w.checkUpdate()
 	}
 	err := w.app.Run()

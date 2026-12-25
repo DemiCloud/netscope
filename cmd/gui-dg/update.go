@@ -2,6 +2,8 @@ package guidg
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
@@ -34,8 +36,21 @@ func (w *window) updateItems() []ui.MenuItem {
 	}
 	return []ui.MenuItem{
 		{Label: "Update Available: " + w.newRel, Do: func() {
-			w.app.Toast("Run 'netscope update' to install " + w.newRel)
+			w.app.Toast(updateHint(w.newRel))
 		}},
 		{Separator: true},
 	}
+}
+
+// updateHint says how to install tag: `netscope update`, or the package
+// manager that owns this binary.
+func updateHint(tag string) string {
+	if exe, err := os.Executable(); err == nil {
+		if exe, err = filepath.EvalSymlinks(exe); err == nil {
+			if m := update.ManagedBy(exe); m != "" {
+				return "Update " + tag + " with " + m
+			}
+		}
+	}
+	return "Run 'netscope update' to install " + tag
 }

@@ -45,7 +45,14 @@ func (c *Client) httpc() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: 30 * time.Second}
+	// A redirect must not downgrade to plain http (GitHub redirects downloads
+	// to its object store).
+	return &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("update: too many redirects")
+		}
+		return checkURL(req.URL.String())
+	}}
 }
 
 func checkURL(raw string) error {

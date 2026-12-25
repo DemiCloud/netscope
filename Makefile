@@ -5,7 +5,7 @@ OUI_URL := https://maclookup.app/downloads/json-database/get-db?version=latest
 
 # Linker flags
 DEV_LDFLAGS     := -X main.version=$(VERSION)
-RELEASE_LDFLAGS := -s -w -X main.version=$(VERSION)
+RELEASE_LDFLAGS := -s -w -X main.version=$(VERSION) $(if $(UPDATE_PUBKEY),-X github.com/demicloud/netscope/internal/update.TrustedKeyHex=$(UPDATE_PUBKEY))
 
 # Writes a CycloneDX SBOM beside each release binary (same tool as DemiBase's release.mk)
 CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0

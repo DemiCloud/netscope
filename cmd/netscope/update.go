@@ -20,6 +20,7 @@ Usage: netscope update [OPTIONS]
 
 Options:
   --check     only report whether a newer release exists
+  --unsigned  install on a checksum alone when no signing key is embedded
   -h, --help  show help
 `
 
@@ -29,6 +30,7 @@ func runUpdate(args []string) int {
 	fs.SetOutput(os.Stderr)
 	fs.Usage = func() { fmt.Fprint(os.Stdout, updateHelp) }
 	check := fs.Bool("check", false, "only report whether a newer release exists")
+	unsigned := fs.Bool("unsigned", false, "install on a checksum alone when no signing key is embedded")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -38,7 +40,7 @@ func runUpdate(args []string) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	c := &update.Client{}
+	c := &update.Client{PubKey: update.TrustedKey()}
 	rel, err := c.Latest(ctx)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "update:", err)
@@ -59,6 +61,14 @@ func runUpdate(args []string) int {
 	}
 	if exe, err = filepath.EvalSymlinks(exe); err != nil {
 		fmt.Fprintln(os.Stderr, "update:", err)
+		return 1
+	}
+	if m := update.ManagedBy(exe); m != "" {
+		fmt.Fprintf(os.Stderr, "update: %s is managed by %s; update it there\n", exe, m)
+		return 1
+	}
+	if c.PubKey == nil && !*unsigned {
+		fmt.Fprintln(os.Stderr, "update: this build embeds no signing key, so a download is checked only against its release's own checksums (catches corruption, not a compromised release); re-run with --unsigned to accept that")
 		return 1
 	}
 	tmp, err := os.MkdirTemp(filepath.Dir(exe), ".netscope-update-")
