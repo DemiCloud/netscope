@@ -62,7 +62,7 @@
   - NetBIOS over TCP/IP enabled (per-adapter via `GetAdaptersInfo` or registry)
   - Unauthenticated guest share access (`HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters\AllowInsecureGuestAuth`)
   - RDP NLA not required (`HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp\UserAuthentication` should be 1)
-- [ ] **Firewall profile surface** (partly done: Tools > Security Check grades the Windows Domain/Private/Public profiles and ufw on Linux; Security Check also warns about risky listeners (Telnet, SMB, RDP, VNC...) beyond loopback; Active Connections has a Bound to column (all interfaces, loopback or the owning interface); still open: port block test) — show active Windows Firewall profile(s) (Domain / Private / Public) and their inbound/outbound default action; list services currently listening on each interface (from `GetExtendedTcpTable` / `GetExtendedUdpTable`); optional **port block test** — attempt a loopback connection to a user-specified port and report whether the local firewall intercepts it
+- [x] **Firewall profile surface** (partly done: Tools > Security Check grades the Windows Domain/Private/Public profiles and ufw on Linux; Security Check also warns about risky listeners (Telnet, SMB, RDP, VNC...) beyond loopback; Active Connections has a Bound to column (all interfaces, loopback or the owning interface); the port block test was dropped: a loopback connect bypasses the host firewall, so it would not test it) — show active Windows Firewall profile(s) (Domain / Private / Public) and their inbound/outbound default action; list services currently listening on each interface (from `GetExtendedTcpTable` / `GetExtendedUdpTable`)
 
 ## GUI
 
