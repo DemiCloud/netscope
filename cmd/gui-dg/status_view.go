@@ -126,8 +126,15 @@ func (w *window) sensorCard() dashCard {
 	if w.canElevate() {
 		c.actions = append(c.actions, dashAction{label: "Elevate Sensor", do: w.elevateSensor})
 	}
-	if info := w.svc.Peer(); info.Ready && info.ProtoVersion != scan.ProtocolVersion {
-		c.lines = append(c.lines, dashLine{label: "Update", value: fmt.Sprintf("sensor %s speaks protocol %d.%d, this GUI %d.%d; update the older side", info.AppVersion, info.ProtoVersion, info.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor), bad: true})
+	// Sensor release and wire protocol are separate facts, shown separately.
+	peer := w.svc.Peer()
+	if peer.Ready {
+		c.lines = append(c.lines,
+			dashLine{label: "Version", value: peer.AppVersion},
+			dashLine{label: "Protocol", value: fmt.Sprintf("%d.%d", peer.ProtoVersion, peer.ProtoMinor)})
+	}
+	if peer.Ready && peer.ProtoVersion != scan.ProtocolVersion {
+		c.lines = append(c.lines, dashLine{label: "Update", value: fmt.Sprintf("deprecated protocol %d.%d (this GUI speaks %d.%d): connection refused until the older side is updated", peer.ProtoVersion, peer.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor), bad: true})
 	} else if info := w.svc.Info(); sensorStale(info.AppVersion, w.version) {
 		if w.svc == w.local {
 			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; use File > Relaunch Sensor", bad: true})
