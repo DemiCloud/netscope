@@ -41,6 +41,8 @@ type SnapshotSpec[T any] struct {
 	Entry   func(*scan.ServiceMsg) (T, bool) // a row of the stream
 	Done    func(*scan.ServiceMsg) bool      // end of the stream
 	Ops     []string                         // CacheOp names that refresh the dialog
+	// Note returns an extra footer remark about the loaded rows, or "".
+	Note func(rows []T) string
 
 	// Menu returns the dialog-specific context menu items for the selected
 	// rows; the framework appends "Copy as".
@@ -421,7 +423,13 @@ func (d *SnapshotDialog[T]) Event(e ui.Event) bool {
 }
 
 func (d *SnapshotDialog[T]) statusText() string {
-	return statusLine(d.loading, d.status, d.table.Shown(), len(d.rows))
+	s := statusLine(d.loading, d.status, d.table.Shown(), len(d.rows))
+	if d.Spec.Note != nil && !d.loading {
+		if n := d.Spec.Note(d.rows); n != "" {
+			s += " \u2014 " + n
+		}
+	}
+	return s
 }
 
 // statusLine is the footer count: loading, an error, "N entries" or "M of N".

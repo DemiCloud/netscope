@@ -250,6 +250,15 @@ func dnsClear(d *SnapshotDialog[netinfo.DNSCacheEntry]) {
 		func() { d.Send(cmdDNSClear()) })
 }
 
+// routeNote is the Route Table footer remark: the routing problems found.
+func routeNote(rows []netinfo.RouteEntry) string {
+	var parts []string
+	for _, f := range netinfo.RouteFindings(rows) {
+		parts = append(parts, f.Detail)
+	}
+	return strings.Join(parts, "; ")
+}
+
 func (w *window) openRoutes(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.RouteEntry]{
 		Key: "routes", Title: "Route Table", Size: ui.Size{W: 820, H: 460},
@@ -266,6 +275,7 @@ func (w *window) openRoutes(svc *Service) {
 		},
 		Done: func(m *scan.ServiceMsg) bool { return m.RouteSnapDone },
 		Ops:  []string{"route-delete"},
+		Note: routeNote,
 		Menu: func(d *SnapshotDialog[netinfo.RouteEntry], sel []netinfo.RouteEntry) []ui.MenuItem {
 			if len(sel) != 1 {
 				return nil
