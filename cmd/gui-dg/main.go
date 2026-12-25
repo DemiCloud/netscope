@@ -804,6 +804,7 @@ func (w *window) toolsMenu() []ui.MenuItem {
 		ui.MenuItem{Separator: true},
 		ui.MenuItem{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, w.selectedIP()) }},
 		ui.MenuItem{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, w.selectedIP()) }},
+		ui.MenuItem{Label: "Traceroute...", Disabled: !w.svc.Has("traceroute"), Do: func() { w.openTraceroute(w.svc, w.selectedIP()) }},
 		ui.MenuItem{Label: "Background Workers", Do: func() { w.openWorkers(w.svc) }},
 	)
 }

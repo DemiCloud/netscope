@@ -109,3 +109,37 @@ func TestWorkState(t *testing.T) {
 		t.Errorf("cells %v", c)
 	}
 }
+
+func TestTraceCmd(t *testing.T) {
+	c, err := traceCmd(" 192.0.2.9 ", 7)
+	if err != nil || c.Cmd != "traceroute" || c.Target != "192.0.2.9" || c.Trace == nil || c.Trace.RunID != 7 {
+		t.Fatalf("got %+v %v", c, err)
+	}
+	for _, bad := range []string{"", "nope", "2001:db8::1"} {
+		if _, err := traceCmd(bad, 1); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestTraceCellsAndStatus(t *testing.T) {
+	h := scan.TraceHop{TTL: 3, Addr: "198.51.100.1", Sent: 3, Got: 2, MinMs: 1, AvgMs: 2, MaxMs: 3, DeltaMs: -25,
+		Flags: []string{scan.TraceFlagInversion}}
+	c := traceCells(h)
+	if c[0] != "3" || c[1] != "198.51.100.1" || c[6] != "-25.0" || !strings.Contains(c[7], "RTT drops") || !strings.Contains(c[7], "2/3") {
+		t.Errorf("cells %q", c)
+	}
+	to := traceCells(scan.TraceHop{TTL: 4, Sent: 3, Flags: []string{scan.TraceFlagTimeout}})
+	if to[1] != "*" || to[3] != emDash || !strings.Contains(to[7], "no reply") {
+		t.Errorf("timeout cells %q", to)
+	}
+	if s := traceStatus(false, 5, true, "", time.Second, false); !strings.Contains(s, "reached in 5") {
+		t.Errorf("status %q", s)
+	}
+	if s := traceStatus(false, 1, false, "needs root", time.Second, false); !strings.Contains(s, "needs root") {
+		t.Errorf("status %q", s)
+	}
+	if !strings.HasPrefix(traceCopyText([]scan.TraceHop{h}), "Hop\t") {
+		t.Error("copy header")
+	}
+}

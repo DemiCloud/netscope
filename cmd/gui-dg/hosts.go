@@ -67,6 +67,7 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 		{Separator: true},
 		{Label: "Port Scan...", Disabled: !w.svc.Has("port-scan"), Do: func() { w.openPortScan(w.svc, ip) }},
 		{Label: "Probe...", Disabled: !w.svc.Has("probe"), Do: func() { w.openProbe(w.svc, ip) }},
+		{Label: "Traceroute...", Disabled: !w.svc.Has("traceroute"), Do: func() { w.openTraceroute(w.svc, ip) }},
 		{Separator: true},
 		{Label: "Connect", Disabled: !r.Alive, Sub: []ui.MenuItem{
 			conn("HTTP", "http", 80, 8080, 8000, 8008),

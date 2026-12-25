@@ -52,7 +52,7 @@
 
 ## Traceroute
 
-- [ ] **Traceroute tool** — `Tools > Traceroute…` (or a panel in the planned Query Host redesign): target IP/hostname input; sends ICMP (Windows) or UDP (Linux) probes with TTL 1…30; for each hop: hop number, IP, rDNS name, RTT (3 probes, show min/avg/max), **Δ from previous hop**; highlight anomalies: RTT inversion (hop N+1 is faster than N by > 20 ms), non-responding hops (`*`), private→public→private path re-entry; requires raw socket → elevation prompt if not elevated
+- [x] **Traceroute tool** — `Tools > Traceroute…` (or a panel in the planned Query Host redesign): target IP/hostname input; sends ICMP (Windows) or UDP (Linux) probes with TTL 1…30; for each hop: hop number, IP, rDNS name, RTT (3 probes, show min/avg/max), **Δ from previous hop**; highlight anomalies: RTT inversion (hop N+1 is faster than N by > 20 ms), non-responding hops (`*`), private→public→private path re-entry; requires raw socket → elevation prompt if not elevated
 
 ## Local Hardening Audit
 
