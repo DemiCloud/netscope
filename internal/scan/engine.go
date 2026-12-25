@@ -28,8 +28,9 @@ const ProtocolVersion = 1
 // lacks the feature. A sensor that sends no minor counts as 0.
 const ProtocolMinor = 0
 
-// ProtocolMin is the oldest protocol major this build still speaks; peers use
-// the highest major both sides support. Raise it only when old code is dropped.
+// ProtocolMin is the oldest protocol major this build still speaks, advertised
+// in the hello. Peers currently require an equal major: negotiating a lower one
+// needs a reply naming the major the client picked, which does not exist yet.
 const ProtocolMin = 1
 
 // MaxMessageSize is the largest accepted client message (one JSON line).

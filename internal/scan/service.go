@@ -116,6 +116,17 @@ type ServiceCmd struct {
 	SnapshotTo string `json:"snapshot_to,omitempty"`
 }
 
+// Hello is the frozen core of the Ready message. A client decodes it before the
+// full ServiceMsg, so a sensor on another major (whose other fields may have
+// changed type) can still be named. Fields here never change type or meaning.
+type Hello struct {
+	Ready        bool   `json:"ready"`
+	ProtoVersion int    `json:"proto_version"`
+	ProtoMinor   int    `json:"proto_minor"`
+	ProtoMin     int    `json:"proto_min"`
+	AppVersion   string `json:"app_version"`
+}
+
 // ServiceMsg is sent by the service to the GUI.
 type ServiceMsg struct {
 	// Ready is the hello: the first line a sensor sends, on every protocol

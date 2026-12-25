@@ -1,7 +1,7 @@
 package guidg
 
 import (
-	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"strings"
@@ -141,7 +141,8 @@ type oldTransport struct{}
 func (oldTransport) Open(bool) (func() (net.Conn, error), error) {
 	c, srv := net.Pipe()
 	go func() {
-		json.NewEncoder(srv).Encode(scan.ServiceMsg{Ready: true, ProtoVersion: scan.ProtocolVersion + 1, ProtoMinor: 3, AppVersion: "9.9.9"})
+		// hostname is an object here: a later major may retype any non-frozen field.
+		fmt.Fprintf(srv, `{"ready":true,"proto_version":%d,"proto_minor":3,"app_version":"9.9.9","hostname":{"short":"x"}}`+"\n", scan.ProtocolVersion+1)
 		io.Copy(io.Discard, srv)
 	}()
 	return func() (net.Conn, error) { return c, nil }, nil
@@ -177,9 +178,9 @@ func TestProtoOverlap(t *testing.T) {
 		want bool
 	}{
 		{scan.ServiceMsg{ProtoVersion: M}, true},
-		{scan.ServiceMsg{ProtoVersion: M + 1}, false},                  // newer, no old support declared
-		{scan.ServiceMsg{ProtoVersion: M + 1, ProtoMin: M}, true},      // newer sensor still speaks our major
-		{scan.ServiceMsg{ProtoVersion: M + 2, ProtoMin: M + 1}, false}, // ranges do not meet
+		{scan.ServiceMsg{ProtoVersion: M + 1}, false},              // newer, no old support declared
+		{scan.ServiceMsg{ProtoVersion: M + 1, ProtoMin: M}, false}, // nothing picks the lower major yet
+		{scan.ServiceMsg{ProtoVersion: M + 2, ProtoMin: M + 1}, false},
 	}
 	for _, c := range cases {
 		if got := protoOverlap(c.msg); got != c.want {

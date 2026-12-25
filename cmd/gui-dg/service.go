@@ -96,14 +96,11 @@ func (s *Service) Relaunch(elevated bool) error {
 	return s.start(elevated)
 }
 
-// protoOverlap reports whether the sensor's major range [ProtoMin, ProtoVersion]
-// and this GUI's [ProtocolMin, ProtocolVersion] share a major.
+// protoOverlap reports whether the sensor speaks this GUI's protocol major.
+// Only an equal major is accepted: nothing tells the sensor to pick a lower
+// one, so overlapping ranges would connect but not interoperate.
 func protoOverlap(m scan.ServiceMsg) bool {
-	lo := m.ProtoMin
-	if lo == 0 || lo > m.ProtoVersion {
-		lo = m.ProtoVersion
-	}
-	return lo <= scan.ProtocolVersion && scan.ProtocolVersion >= scan.ProtocolMin && m.ProtoVersion >= scan.ProtocolMin
+	return m.ProtoVersion == scan.ProtocolVersion
 }
 
 // checkReady validates the handshake message.
@@ -148,15 +145,30 @@ func (s *Service) start(elevated bool) error {
 			return
 		}
 		dec := json.NewDecoder(conn)
-		var msg scan.ServiceMsg
+		var raw json.RawMessage
 		// A timer, not conn deadlines: pipe-backed conns (ssh) have none.
 		hs := time.AfterFunc(10*time.Second, func() { conn.Close() })
-		err = dec.Decode(&msg)
+		err = dec.Decode(&raw)
 		hs.Stop()
 		if err != nil {
 			conn.Close()
 			down(connErr(conn, errors.New("service handshake failed")))
 			return
+		}
+		// The frozen core first: another major may change every other field.
+		var h scan.Hello
+		if json.Unmarshal(raw, &h) != nil {
+			conn.Close()
+			down(errors.New("service handshake failed"))
+			return
+		}
+		msg := scan.ServiceMsg{Ready: h.Ready, ProtoVersion: h.ProtoVersion, ProtoMinor: h.ProtoMinor, ProtoMin: h.ProtoMin, AppVersion: h.AppVersion}
+		if checkReady(msg) == nil {
+			if json.Unmarshal(raw, &msg) != nil {
+				conn.Close()
+				down(errors.New("service handshake failed"))
+				return
+			}
 		}
 		if err := checkReady(msg); err != nil {
 			conn.Close()
