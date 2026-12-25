@@ -899,7 +899,9 @@ func (s *session) run() error {
 
 		case "socket-snapshot":
 			// One-shot: stream all TCP/UDP sockets and signal completion.
-			if werr := streamSnapshot(safeSend, netinfo.ReadSockets(), func(e netinfo.SocketEntry) ServiceMsg {
+			socks := netinfo.ReadSockets()
+			netinfo.SocketScopes(socks)
+			if werr := streamSnapshot(safeSend, socks, func(e netinfo.SocketEntry) ServiceMsg {
 				return ServiceMsg{SocketEntry: &e}
 			}, ServiceMsg{SocketSnapDone: true}); werr != nil {
 				return werr

@@ -20,7 +20,7 @@ func TestRouteDestCIDR(t *testing.T) {
 
 func TestConnCells(t *testing.T) {
 	e := netinfo.SocketEntry{Proto: "TCP", LocalAddr: "192.0.2.1", LocalPort: 80, RemoteAddr: "2001:db8::1", RemotePort: 443, State: "ESTABLISHED"}
-	want := []string{"TCP", "192.0.2.1:80", "[2001:db8::1]:443", "ESTABLISHED", "", ""}
+	want := []string{"TCP", "192.0.2.1:80", emDash, "[2001:db8::1]:443", "ESTABLISHED", "", ""}
 	if got := connCells(e); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v", got)
 	}
@@ -28,7 +28,7 @@ func TestConnCells(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 	e.PID = 42
-	if connCells(e)[4] != "42" {
+	if connCells(e)[5] != "42" {
 		t.Error("pid")
 	}
 }

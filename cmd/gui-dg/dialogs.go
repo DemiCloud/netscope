@@ -71,13 +71,20 @@ func connAddrStr(addr string, port uint16) string {
 	return fmt.Sprintf("%s:%d", addr, port)
 }
 
+func emptyDash(s string) string {
+	if s == "" {
+		return emDash
+	}
+	return s
+}
+
 func connCells(e netinfo.SocketEntry) []string {
 	pid := ""
 	if e.PID != 0 {
 		pid = strconv.FormatUint(uint64(e.PID), 10)
 	}
 	return []string{
-		e.Proto, connAddrStr(e.LocalAddr, e.LocalPort), connAddrStr(e.RemoteAddr, e.RemotePort),
+		e.Proto, connAddrStr(e.LocalAddr, e.LocalPort), emptyDash(e.Scope), connAddrStr(e.RemoteAddr, e.RemotePort),
 		e.State, pid, e.Process,
 	}
 }
@@ -297,8 +304,8 @@ func (w *window) openRoutes(svc *Service) {
 
 func (w *window) openConnections(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.SocketEntry]{
-		Key: "connections", Title: "Active Connections", Size: ui.Size{W: 900, H: 500},
-		Cols: []ui.Column{{Title: "Proto", Width: 80}, {Title: "Local", Width: 200}, {Title: "Remote", Width: 200},
+		Key: "connections", Title: "Active Connections", Size: ui.Size{W: 1020, H: 500},
+		Cols: []ui.Column{{Title: "Proto", Width: 80}, {Title: "Local", Width: 200}, {Title: "Bound to", Width: 120}, {Title: "Remote", Width: 200},
 			{Title: "State", Width: 110}, {Title: "PID", Width: 70, Align: ui.AlignRight}, {Title: "Process", Width: 200}},
 		Cells: connCells, Empty: "No connections.",
 		Request: (*Service).SocketSnapshot,

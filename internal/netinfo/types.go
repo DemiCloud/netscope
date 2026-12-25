@@ -34,9 +34,12 @@ type RouteEntry struct {
 
 // SocketEntry carries a single TCP or UDP socket entry.
 type SocketEntry struct {
-	Proto      string `json:"proto"` // TCP, TCP6, UDP, UDP6
-	LocalAddr  string `json:"local_addr"`
-	LocalPort  uint16 `json:"local_port"`
+	Proto     string `json:"proto"` // TCP, TCP6, UDP, UDP6
+	LocalAddr string `json:"local_addr"`
+	LocalPort uint16 `json:"local_port"`
+	// Scope says where a listener is reachable: "all interfaces", "loopback"
+	// or the interface owning the bound address (set by the sensor).
+	Scope      string `json:"scope,omitempty"`
 	RemoteAddr string `json:"remote_addr,omitempty"`
 	RemotePort uint16 `json:"remote_port,omitempty"`
 	State      string `json:"state,omitempty"` // TCP only
