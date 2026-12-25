@@ -64,6 +64,8 @@ func dispatch(args []string) {
 		os.Exit(runSensor(rest))
 	case "status":
 		os.Exit(runStatus(rest))
+	case "update":
+		os.Exit(runUpdate(rest))
 	default:
 		fmt.Fprintf(os.Stderr, "netscope: unknown command %q (see 'netscope help')\n", cmd)
 		os.Exit(2)
