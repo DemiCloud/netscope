@@ -13,7 +13,7 @@ CYCLONEDX := github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
 # Output naming convention: netscope_<os>_<arch>[.exe]
 cli_out  = build/$(NAME)_$(1)_$(2)$(if $(filter windows,$(1)),.exe,)
 
-.PHONY: help linux darwin windows bsd all test vet lint screenshots release clean
+.PHONY: help linux darwin windows bsd all test test-priv vet lint screenshots release clean
 
 ## ── Dev shortcuts ────────────────────────────────────────────────────────────
 
@@ -73,6 +73,10 @@ all: linux darwin windows bsd ## Build all platforms (static) → build/
 
 test: ## Run all tests
 	go test ./...
+
+test-priv: ## Run the privileged Linux tests in a throwaway network namespace (needs sudo)
+	go test -c -o build/nsnetinfo ./internal/netinfo
+	sudo env NETSCOPE_PRIV_TEST=1 unshare -n build/nsnetinfo -test.run Privileged -test.v
 
 vet: ## Run go vet
 	go vet ./...
