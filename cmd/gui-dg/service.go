@@ -317,6 +317,9 @@ func cmdDNSDelete(name string) scan.ServiceCmd {
 	return scan.ServiceCmd{Cmd: "dns-delete", Target: name}
 }
 func cmdDNSClear() scan.ServiceCmd { return scan.ServiceCmd{Cmd: "dns-clear"} }
+func cmdRouteAdd(target string) scan.ServiceCmd {
+	return scan.ServiceCmd{Cmd: "route-add", Target: target}
+}
 func cmdRouteDelete(e netinfo.RouteEntry) scan.ServiceCmd {
 	return scan.ServiceCmd{Cmd: "route-delete", Target: e.Dest + "|" + e.Mask + "|" + e.Gateway}
 }

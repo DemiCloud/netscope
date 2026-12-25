@@ -118,6 +118,35 @@ func parseHostsAdd(ip, names string) (string, []string, error) {
 	return ip, n, nil
 }
 
+// parseRouteAdd turns the Add Route form into a route-add target
+// "dest|mask|gateway[|metric]". dest is CIDR (192.0.2.0/24) or "default".
+func parseRouteAdd(dest, gw, metric string) (string, error) {
+	dest = strings.TrimSpace(dest)
+	if strings.EqualFold(dest, "default") {
+		dest = "0.0.0.0/0"
+	}
+	ip, n, err := net.ParseCIDR(dest)
+	if err != nil || ip.To4() == nil {
+		return "", fmt.Errorf("destination must be IPv4 CIDR, e.g. 198.51.100.0/24")
+	}
+	if !ip.Equal(n.IP) {
+		return "", fmt.Errorf("destination has host bits set; use %s", n)
+	}
+	g := net.ParseIP(strings.TrimSpace(gw)).To4()
+	if g == nil {
+		return "", fmt.Errorf("enter a valid IPv4 gateway")
+	}
+	t := n.IP.String() + "|" + net.IP(n.Mask).String() + "|" + g.String()
+	if m := strings.TrimSpace(metric); m != "" {
+		v, err := strconv.ParseUint(m, 10, 32)
+		if err != nil {
+			return "", fmt.Errorf("metric must be a non-negative number")
+		}
+		t += "|" + strconv.FormatUint(v, 10)
+	}
+	return t, nil
+}
+
 // --- window registry glue ---
 
 // routeDialogs hands a message from sensor inst to the open dialogs bound to it.
@@ -293,8 +322,14 @@ func (w *window) openRoutes(svc *Service) {
 			return netinfo.RouteEntry{}, false
 		},
 		Done: func(m *scan.ServiceMsg) bool { return m.RouteSnapDone },
-		Ops:  []string{"route-delete"},
+		Ops:  []string{"route-add", "route-delete"},
 		Note: routeNote,
+		Footer: func(d *SnapshotDialog[netinfo.RouteEntry]) []FooterButton {
+			if !d.svc.Has("route-add") {
+				return nil
+			}
+			return []FooterButton{{Label: "Add Route...", Do: func() { routeAddDialog(d) }}}
+		},
 		Menu: func(d *SnapshotDialog[netinfo.RouteEntry], sel []netinfo.RouteEntry) []ui.MenuItem {
 			if len(sel) != 1 {
 				return nil
@@ -312,6 +347,59 @@ func (w *window) openRoutes(svc *Service) {
 			}
 		},
 	})
+}
+
+// routeAddBody is the three-field form of the Add Route modal.
+type routeAddBody struct {
+	dest, gw, metric ui.Field
+	err              string
+	focused          bool
+}
+
+func (b *routeAddBody) Draw(c *ui.Canvas, r ui.Rect) {
+	th := c.Theme()
+	lh := c.LineHeight(13, false)
+	if !b.focused {
+		c.App().Focus(&b.dest)
+		b.focused = true
+	}
+	y := r.Y
+	for _, f := range []struct {
+		label string
+		fld   *ui.Field
+	}{{"Destination (CIDR or default)", &b.dest}, {"Gateway", &b.gw}, {"Metric (optional)", &b.metric}} {
+		c.Text(f.label, r.X, y, 13, false, th.Muted)
+		y += lh + c.Px(2)
+		f.fld.Draw(c, r.X, y, r.W)
+		y += c.Px(36)
+	}
+	if b.err != "" {
+		c.Text(b.err, r.X, y, 13, false, th.Error)
+	}
+}
+func (b *routeAddBody) Event(ui.Event) bool { return false }
+
+func routeAddDialog(d *SnapshotDialog[netinfo.RouteEntry]) {
+	if !d.NeedHostChange(true) {
+		return
+	}
+	body := &routeAddBody{}
+	dlg := &ui.Dialog{Title: "Add route", Body: body, BodySize: ui.Size{W: 420, H: 210}}
+	submit := func() {
+		t, err := parseRouteAdd(body.dest.Text, body.gw.Text, body.metric.Text)
+		if err != nil {
+			body.err = err.Error()
+			return
+		}
+		d.Send(cmdRouteAdd(t))
+		dlg.Close()
+	}
+	body.dest.OnEnter, body.gw.OnEnter, body.metric.OnEnter = submit, submit, submit
+	dlg.Right = []ui.DialogButton{
+		{Label: "Cancel", Cancel: true},
+		{Label: "Add", Default: true, Keep: true, Do: submit},
+	}
+	dlg.Open(d.Win())
 }
 
 func (w *window) openConnections(svc *Service) {

@@ -156,3 +156,24 @@ func TestRowsTSVCSV(t *testing.T) {
 		t.Errorf("csv %q", got)
 	}
 }
+
+func TestParseRouteAdd(t *testing.T) {
+	cases := []struct{ dest, gw, metric, want string }{
+		{"198.51.100.0/24", "192.0.2.1", "", "198.51.100.0|255.255.255.0|192.0.2.1"},
+		{"default", "192.0.2.1", "100", "0.0.0.0|0.0.0.0|192.0.2.1|100"},
+		{"198.51.100.0/24", "192.0.2.1", "x", ""},
+		{"198.51.100.5/24", "192.0.2.1", "", ""},
+		{"198.51.100.0", "192.0.2.1", "", ""},
+		{"198.51.100.0/24", "nope", "", ""},
+		{"2001:db8::/32", "192.0.2.1", "", ""},
+	}
+	for _, c := range cases {
+		got, err := parseRouteAdd(c.dest, c.gw, c.metric)
+		if (err != nil) != (c.want == "") || got != c.want {
+			t.Errorf("parseRouteAdd(%q,%q,%q) = %q, %v; want %q", c.dest, c.gw, c.metric, got, err, c.want)
+		}
+	}
+	if c := cmdRouteAdd("a|b|c"); c.Cmd != "route-add" || c.Target != "a|b|c" {
+		t.Errorf("cmdRouteAdd = %+v", c)
+	}
+}
