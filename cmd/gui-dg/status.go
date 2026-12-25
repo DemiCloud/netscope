@@ -281,8 +281,10 @@ func protoNotice(p scan.ServiceMsg) string {
 	switch {
 	case !p.Ready || (p.ProtoVersion == scan.ProtocolVersion && p.ProtoMinor == scan.ProtocolMinor):
 		return ""
-	case p.ProtoVersion != scan.ProtocolVersion:
+	case !protoOverlap(p):
 		return "protocol unsupported; update"
+	case p.ProtoVersion != scan.ProtocolVersion:
+		return "compat mode; some features off"
 	case p.ProtoMinor < scan.ProtocolMinor:
 		return "older protocol; some features off"
 	}

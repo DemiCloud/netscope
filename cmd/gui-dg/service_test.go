@@ -169,3 +169,21 @@ func TestServiceKeepsPeerOnIncompatible(t *testing.T) {
 		t.Errorf("peer hello lost: %+v", p)
 	}
 }
+
+func TestProtoOverlap(t *testing.T) {
+	M := scan.ProtocolVersion
+	cases := []struct {
+		msg  scan.ServiceMsg
+		want bool
+	}{
+		{scan.ServiceMsg{ProtoVersion: M}, true},
+		{scan.ServiceMsg{ProtoVersion: M + 1}, false},                  // newer, no old support declared
+		{scan.ServiceMsg{ProtoVersion: M + 1, ProtoMin: M}, true},      // newer sensor still speaks our major
+		{scan.ServiceMsg{ProtoVersion: M + 2, ProtoMin: M + 1}, false}, // ranges do not meet
+	}
+	for _, c := range cases {
+		if got := protoOverlap(c.msg); got != c.want {
+			t.Errorf("%+v: %v, want %v", c.msg, got, c.want)
+		}
+	}
+}

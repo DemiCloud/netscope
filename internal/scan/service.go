@@ -128,6 +128,7 @@ type ServiceMsg struct {
 	// HostChangesAllowed extend the Ready message (see ProtocolVersion).
 	ProtoVersion       int      `json:"proto_version,omitempty"`
 	ProtoMinor         int      `json:"proto_minor,omitempty"` // additive revisions within ProtoVersion
+	ProtoMin           int      `json:"proto_min,omitempty"`   // oldest major the sensor speaks; 0 means only ProtoVersion
 	AppVersion         string   `json:"app_version,omitempty"`
 	SensorID           string   `json:"sensor_id,omitempty"`
 	Hostname           string   `json:"hostname,omitempty"`

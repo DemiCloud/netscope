@@ -28,6 +28,10 @@ const ProtocolVersion = 1
 // lacks the feature. A sensor that sends no minor counts as 0.
 const ProtocolMinor = 0
 
+// ProtocolMin is the oldest protocol major this build still speaks; peers use
+// the highest major both sides support. Raise it only when old code is dropped.
+const ProtocolMin = 1
+
 // MaxMessageSize is the largest accepted client message (one JSON line).
 // A larger message closes the session.
 const MaxMessageSize = 1 << 20
@@ -207,6 +211,7 @@ func (e *Engine) readyMsg() ServiceMsg {
 		Elevated:           netinfo.IsElevated(),
 		ProtoVersion:       ProtocolVersion,
 		ProtoMinor:         ProtocolMinor,
+		ProtoMin:           ProtocolMin,
 		AppVersion:         e.opts.AppVersion,
 		SensorID:           e.opts.SensorID,
 		Hostname:           host,

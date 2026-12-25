@@ -96,13 +96,23 @@ func (s *Service) Relaunch(elevated bool) error {
 	return s.start(elevated)
 }
 
+// protoOverlap reports whether the sensor's major range [ProtoMin, ProtoVersion]
+// and this GUI's [ProtocolMin, ProtocolVersion] share a major.
+func protoOverlap(m scan.ServiceMsg) bool {
+	lo := m.ProtoMin
+	if lo == 0 || lo > m.ProtoVersion {
+		lo = m.ProtoVersion
+	}
+	return lo <= scan.ProtocolVersion && scan.ProtocolVersion >= scan.ProtocolMin && m.ProtoVersion >= scan.ProtocolMin
+}
+
 // checkReady validates the handshake message.
 func checkReady(m scan.ServiceMsg) error {
 	if !m.Ready {
 		return errors.New("service handshake failed")
 	}
-	if m.ProtoVersion != scan.ProtocolVersion {
-		return fmt.Errorf("sensor speaks protocol %d.%d, this GUI speaks %d.%d: update the older side (a different major cannot interoperate)", m.ProtoVersion, m.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
+	if !protoOverlap(m) {
+		return fmt.Errorf("sensor speaks protocol %d.%d, this GUI speaks %d.%d: update the older side (no common major)", m.ProtoVersion, m.ProtoMinor, scan.ProtocolVersion, scan.ProtocolMinor)
 	}
 	return nil
 }
