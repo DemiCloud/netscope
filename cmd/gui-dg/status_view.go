@@ -20,8 +20,13 @@ type dashLine struct {
 type dashCard struct {
 	icon, title string
 	lines       []dashLine
-	action      string // label of a button under the lines; "" is none
-	do          func()
+	actions     []dashAction // buttons under the lines, left to right
+}
+
+// dashAction is one button of a dashCard.
+type dashAction struct {
+	label string
+	do    func()
 }
 
 // dashTile is one clickable figure at the top of the Status tab.
@@ -118,7 +123,15 @@ func (w *window) sensorCard() dashCard {
 		c.lines = append(c.lines, dashLine{label: "Privileges", value: "Standard (limited)", off: true})
 	}
 	if w.canElevate() {
-		c.action, c.do = "Elevate Sensor", w.elevateSensor
+		c.actions = append(c.actions, dashAction{"Elevate Sensor", w.elevateSensor})
+	}
+	if info := w.svc.Info(); sensorStale(info.AppVersion, w.version) {
+		if w.svc == w.local {
+			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " is older than the GUI " + w.version + "; relaunch it", bad: true})
+			c.actions = append(c.actions, dashAction{"Relaunch Sensor", w.relaunchSensor})
+		} else {
+			c.lines = append(c.lines, dashLine{label: "Update", value: "sensor " + info.AppVersion + " differs from the GUI " + w.version + "; update it on the sensor host", bad: true})
+		}
 	}
 	mode := "Subprocess"
 	if w.svc.IsDaemon() {
@@ -134,7 +147,7 @@ func (w *window) sensorCard() dashCard {
 func (w *window) networkCard() dashCard {
 	c := dashCard{icon: "\u25CB", title: "Network"}
 	if w.svc.Has("if-snapshot") {
-		c.action, c.do = "Refresh", w.requestInterfaces
+		c.actions = append(c.actions, dashAction{"Refresh", w.requestInterfaces})
 	}
 	e := primaryInterface(w.ifs)
 	if e == nil {
@@ -241,7 +254,7 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 		}
 		kc := ui.Card{Icon: k.icon, Title: k.title}
 		btnH := int32(0)
-		if k.action != "" {
+		if len(k.actions) > 0 {
 			btnH = c.Px(40)
 		}
 		h := min(kc.Height(c, int32(len(k.lines))*lh+btnH), max(r.Y+r.H-top, 0))
@@ -259,8 +272,9 @@ func (v *statusView) Draw(c *ui.Canvas, r ui.Rect) {
 			c.Text(c.Ellipsize(l.value, max(in.W-labelW, 0), 13, false), in.X+labelW, y, 13, false, col)
 			y += lh
 		}
-		if k.action != "" {
-			c.Button(k.action, in.X, y+c.Px(8), 0, k.do)
+		bx := in.X
+		for _, a := range k.actions {
+			bx += c.Button(a.label, bx, y+c.Px(8), 0, a.do) + c.Px(8)
 		}
 	}
 }

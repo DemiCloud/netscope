@@ -263,3 +263,12 @@ func (w *window) openStatus() {
 	dlg.Right = []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}
 	dlg.Open(w.app)
 }
+
+// sensorStale reports whether a connected sensor runs a different release
+// than the GUI. Development builds and unknown versions never count.
+func sensorStale(sensorVer, guiVer string) bool {
+	if sensorVer == "" || guiVer == "" || sensorVer == "dev" || guiVer == "dev" {
+		return false
+	}
+	return sensorVer != guiVer
+}

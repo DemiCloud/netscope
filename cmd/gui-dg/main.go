@@ -1109,6 +1109,16 @@ func (w *window) elevateSensor() {
 	w.menu.Menus = w.menus() // drop "Elevate Sensor..." once elevated
 }
 
+// relaunchSensor restarts the local sensor at its current privilege level so
+// an updated binary takes over.
+func (w *window) relaunchSensor() {
+	w.status = "relaunching sensor..."
+	if err := w.local.Relaunch(w.local.Elevated()); err != nil {
+		w.status = "relaunch failed: " + err.Error()
+		w.app.Toast("Relaunch failed: " + err.Error())
+	}
+}
+
 // sensorText is the status-bar sensor state.
 func (w *window) sensorText() string {
 	return sensorStatus(w.svc, w.svc == w.local)

@@ -82,13 +82,17 @@ func (s *Service) Start() error { return s.start(false) }
 // Elevate replaces the running service with an elevated one (UAC on Windows,
 // polkit on Linux, the administrator prompt on macOS). The old service is shut
 // down first; if the user declines the prompt the caller sees OnDown.
-func (s *Service) Elevate() error {
+func (s *Service) Elevate() error { return s.Relaunch(true) }
+
+// Relaunch replaces the running service with a fresh one, elevated or not, so
+// a newly installed binary takes over. A local daemon is stopped, not detached.
+func (s *Service) Relaunch(elevated bool) error {
 	if d, ok := s.Transport.(interface{ daemonAttached() bool }); ok && d.daemonAttached() {
 		s.StopSensor() // the elevated child must not compete with the daemon's listeners
 	} else {
 		s.Shutdown()
 	}
-	return s.start(true)
+	return s.start(elevated)
 }
 
 // checkReady validates the handshake message.

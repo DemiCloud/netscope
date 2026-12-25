@@ -17,8 +17,8 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 	if !hasItem(w, "Elevate Sensor") {
 		t.Error("File menu lacks Elevate Sensor while standard")
 	}
-	if c := w.sensorCard(); c.action != "Elevate Sensor" || c.do == nil {
-		t.Errorf("sensor card action = %q", c.action)
+	if c := w.sensorCard(); len(c.actions) != 1 || c.actions[0].label != "Elevate Sensor" || c.actions[0].do == nil {
+		t.Errorf("sensor card actions = %+v", c.actions)
 	}
 	s.elevated = true
 	for _, it := range w.fileItems() {
@@ -26,7 +26,7 @@ func TestElevateOfferedWhileStandard(t *testing.T) {
 			t.Error("elevated item should be a grayed, green check")
 		}
 	}
-	if w.sensorCard().action != "" {
+	if len(w.sensorCard().actions) != 0 {
 		t.Error("Sensor card offers Elevate while already elevated")
 	}
 	w.svc = &Service{}

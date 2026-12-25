@@ -68,3 +68,14 @@ func TestStatusText(t *testing.T) {
 		})
 	}
 }
+
+func TestSensorStale(t *testing.T) {
+	for _, c := range []struct {
+		sensor, gui string
+		want        bool
+	}{{"v1.0.0", "v1.0.0", false}, {"v1.0.0", "v1.1.0", true}, {"dev", "v1.1.0", false}, {"", "v1.1.0", false}, {"v1.0.0", "dev", false}} {
+		if got := sensorStale(c.sensor, c.gui); got != c.want {
+			t.Errorf("sensorStale(%q,%q)=%v", c.sensor, c.gui, got)
+		}
+	}
+}
