@@ -9,7 +9,7 @@ import (
 
 // RouteFinding is one routing-table problem found by RouteFindings.
 type RouteFinding struct {
-	Kind   string `json:"kind"` // "duplicate-default"
+	Kind   string `json:"kind"` // "duplicate-default", "asymmetric-risk"
 	Detail string `json:"detail"`
 }
 
@@ -32,6 +32,66 @@ func isDefaultRoute(e RouteEntry) bool {
 // through different interfaces: the OS then picks between them arbitrarily, so
 // traffic can leave by either link.
 func RouteFindings(routes []RouteEntry) []RouteFinding {
+	out := dupDefaultFindings(routes)
+	return append(out, overlapFindings(routes)...)
+}
+
+// overlapFindings reports the same on-link prefix reachable through two
+// interfaces at the best metric: replies can leave by a different link than the
+// request arrived on (asymmetric return path).
+func overlapFindings(routes []RouteEntry) []RouteFinding {
+	type key struct{ dest, mask string }
+	by := map[key][]RouteEntry{}
+	for _, r := range routes {
+		if isDefaultRoute(r) || r.Dest == "" || r.Mask == "255.255.255.255" || r.Mask == "/32" || r.Mask == "/128" {
+			continue
+		}
+		if ip := net.ParseIP(r.Dest); ip == nil || ip.IsLoopback() || ip.IsMulticast() || ip.IsLinkLocalUnicast() || ip.Equal(net.IPv4bcast) {
+			continue
+		}
+		if g := r.Gateway; g != "" && g != "0.0.0.0" && g != "::" && !strings.EqualFold(g, "on-link") {
+			continue
+		}
+		k := key{r.Dest, r.Mask}
+		by[k] = append(by[k], r)
+	}
+	var out []RouteFinding
+	for k, rs := range by {
+		best := rs[0].Metric
+		for _, r := range rs {
+			if r.Metric < best {
+				best = r.Metric
+			}
+		}
+		ifs := map[string]bool{}
+		for _, r := range rs {
+			if r.Metric == best {
+				ifs[routeIface(r)] = true
+			}
+		}
+		if len(ifs) < 2 {
+			continue
+		}
+		var names []string
+		for n := range ifs {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		out = append(out, RouteFinding{Kind: "asymmetric-risk",
+			Detail: fmt.Sprintf("%s/%s is on-link on %s: replies may leave by another interface", k.dest, k.mask, strings.Join(names, " and "))})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Detail < out[j].Detail })
+	return out
+}
+
+func routeIface(r RouteEntry) string {
+	if r.Interface != "" {
+		return r.Interface
+	}
+	return fmt.Sprintf("#%d", r.IfIndex)
+}
+
+func dupDefaultFindings(routes []RouteEntry) []RouteFinding {
 	var defs []RouteEntry
 	for _, r := range routes {
 		if isDefaultRoute(r) && r.Gateway != "" && r.Gateway != "0.0.0.0" && r.Gateway != "::" {

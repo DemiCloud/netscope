@@ -35,3 +35,16 @@ func TestRouteFindingsNoneForSameInterface(t *testing.T) {
 		t.Fatalf("same interface is not a conflict: %+v", f)
 	}
 }
+
+func TestRouteFindingsOverlap(t *testing.T) {
+	routes := []RouteEntry{
+		{Dest: "192.0.2.0", Mask: "255.255.255.0", Gateway: "0.0.0.0", Interface: "eth0", Metric: 100},
+		{Dest: "192.0.2.0", Mask: "255.255.255.0", Gateway: "0.0.0.0", Interface: "wlan0", Metric: 100},
+		{Dest: "198.51.100.0", Mask: "255.255.255.0", Gateway: "0.0.0.0", Interface: "eth0", Metric: 100},
+		{Dest: "198.51.100.0", Mask: "255.255.255.0", Gateway: "0.0.0.0", Interface: "wlan0", Metric: 600},
+	}
+	f := RouteFindings(routes)
+	if len(f) != 1 || f[0].Kind != "asymmetric-risk" {
+		t.Fatalf("got %+v", f)
+	}
+}
