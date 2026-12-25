@@ -38,6 +38,19 @@ func platformHardening() []HardeningCheck {
 		Hint: "Set UserAuthentication to 1 (require NLA)"}, v, ok, []uint64{1}, HardenWarn))
 
 	out = append(out, netbiosCheck())
+	const fw = `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\`
+	for _, p := range []struct{ id, name, key string }{
+		{"fw-domain", "Domain", "DomainProfile"},
+		{"fw-private", "Private", "StandardProfile"},
+		{"fw-public", "Public", "PublicProfile"},
+	} {
+		en, ok1 := regDWORD(lm, fw+p.key, "EnableFirewall")
+		in, ok2 := regDWORD(lm, fw+p.key, "DefaultInboundAction")
+		if ok1 && !ok2 {
+			in, ok2 = 1, true // value absent means the default, Block
+		}
+		out = append(out, gradeFirewallProfile(p.id, p.name, en, in, ok1 && ok2))
+	}
 	return out
 }
 

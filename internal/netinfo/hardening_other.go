@@ -32,7 +32,7 @@ func gradeLLMNR(text string, have bool) HardeningCheck {
 		c.Status, c.Detail = HardenUnknown, "systemd-resolved not configured"
 		return c
 	}
-	v, ok := confValue(text, "LLMNR")
+	v, _ := confValue(text, "LLMNR")
 	switch strings.ToLower(v) {
 	case "no", "false", "0":
 		c.Status, c.Detail = HardenPass, "LLMNR="+v
@@ -40,7 +40,6 @@ func gradeLLMNR(text string, have bool) HardeningCheck {
 		c.Status, c.Detail = HardenPass, "LLMNR=resolve (responder off)"
 	case "":
 		c.Status, c.Detail = HardenWarn, "not set (resolved defaults to yes)"
-		_ = ok
 	default:
 		c.Status, c.Detail = HardenWarn, "LLMNR="+v
 	}
@@ -70,11 +69,29 @@ func gradeSMB1(text string, have bool) HardeningCheck {
 	return c
 }
 
+// gradeUFW grades Uncomplicated Firewall from /etc/ufw/ufw.conf text.
+func gradeUFW(text string, have bool) HardeningCheck {
+	c := HardeningCheck{ID: "fw-ufw", Title: "Firewall (ufw)",
+		Hint: "Enable it: ufw enable"}
+	if !have {
+		c.Status, c.Detail = HardenUnknown, "no ufw configuration (nftables or firewalld need root to inspect)"
+		return c
+	}
+	if v, _ := confValue(text, "ENABLED"); strings.EqualFold(v, "yes") {
+		c.Status, c.Detail = HardenPass, "ufw enabled"
+	} else {
+		c.Status, c.Detail = HardenFail, "ufw installed but not enabled"
+	}
+	return c
+}
+
 func platformHardening() []HardeningCheck {
+	uf, uerr := os.ReadFile("/etc/ufw/ufw.conf")
 	rt, rerr := os.ReadFile("/etc/systemd/resolved.conf")
 	sm, serr := os.ReadFile("/etc/samba/smb.conf")
 	return []HardeningCheck{
 		gradeLLMNR(string(rt), rerr == nil),
 		gradeSMB1(string(sm), serr == nil),
+		gradeUFW(string(uf), uerr == nil),
 	}
 }

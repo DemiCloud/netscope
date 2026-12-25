@@ -53,3 +53,21 @@ func utoa(v uint64) string {
 	}
 	return string(b[i:])
 }
+
+// gradeFirewallProfile grades one firewall profile from its enable flag and
+// default inbound action (1 = block, 0 = allow); have is false when unreadable.
+func gradeFirewallProfile(id, name string, enabled, inbound uint64, have bool) HardeningCheck {
+	c := HardeningCheck{ID: id, Title: "Firewall: " + name + " profile",
+		Hint: "Turn the " + name + " profile on and set its default inbound action to Block"}
+	switch {
+	case !have:
+		c.Status, c.Detail = HardenUnknown, "not readable"
+	case enabled != 1:
+		c.Status, c.Detail = HardenFail, "firewall off"
+	case inbound == 0:
+		c.Status, c.Detail = HardenWarn, "on, default inbound action is Allow"
+	default:
+		c.Status, c.Detail = HardenPass, "on, default inbound action is Block"
+	}
+	return c
+}

@@ -51,3 +51,25 @@ func TestGradeDWORD(t *testing.T) {
 		t.Error("absent value takes the missing grade")
 	}
 }
+
+func TestGradeUFWAndFirewallProfile(t *testing.T) {
+	if got := gradeUFW("ENABLED=yes\n", true).Status; got != HardenPass {
+		t.Fatalf("enabled = %v", got)
+	}
+	if got := gradeUFW("ENABLED=no\n", true).Status; got != HardenFail {
+		t.Fatalf("disabled = %v", got)
+	}
+	if got := gradeUFW("", false).Status; got != HardenUnknown {
+		t.Fatalf("absent = %v", got)
+	}
+	cases := []struct {
+		en, in uint64
+		have   bool
+		want   string
+	}{{1, 1, true, HardenPass}, {1, 0, true, HardenWarn}, {0, 1, true, HardenFail}, {0, 0, false, HardenUnknown}}
+	for _, c := range cases {
+		if got := gradeFirewallProfile("x", "Public", c.en, c.in, c.have).Status; got != c.want {
+			t.Errorf("%+v = %v", c, got)
+		}
+	}
+}
