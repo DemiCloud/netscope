@@ -16,6 +16,7 @@ import (
 
 	"github.com/DemiCloud/DemiBase"
 	"github.com/demicloud/netscope/internal/scan"
+	"github.com/pelletier/go-toml/v2"
 )
 
 // AppID names the per-user folders.
@@ -267,9 +268,14 @@ func loadFile(path string) (Config, error) {
 	return cfg, err
 }
 
-// SaveTo writes cfg to an explicit path as TOML, keeping the old file as .bak.
+// SaveTo writes cfg to an explicit path as TOML, atomically and with mode
+// 0600. It leaves no backup file beside the config.
 func SaveTo(cfg Config, path string) error {
-	return demibase.SaveTOML(path, cfg)
+	data, err := toml.Marshal(cfg)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	return demibase.WriteFile(path, data, 0o600)
 }
 
 // ConfigPath returns the config file path in the config folder. The file may

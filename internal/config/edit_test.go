@@ -121,3 +121,19 @@ func TestNotifyDefaultsOffAndOptIn(t *testing.T) {
 		}
 	}
 }
+
+func TestSaveToLeavesNoBackup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), File)
+	cfg := Default()
+	for i := 0; i < 2; i++ {
+		if err := SaveTo(cfg, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(path + ".bak"); !os.IsNotExist(err) {
+		t.Fatalf("backup file left behind: %v", err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatal(err)
+	}
+}
