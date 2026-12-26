@@ -172,7 +172,7 @@ func fitWidth(c *ui.Canvas, s string) float64 {
 
 // Run opens the window and blocks until it closes.
 func Run(version, target string) {
-	w := &window{version: version, byIP: map[string]int{}, reg: newRegistry(), status: "starting sensor service..."}
+	w := &window{version: version, byIP: map[string]int{}, reg: newRegistry(), status: "starting sensor service...", notes: notifier{start: time.Now()}}
 	cfg, _, _ := config.Load()
 	w.cfg = cfg
 	w.proxyOn = cfg.Scan.SOCKSProxy != ""

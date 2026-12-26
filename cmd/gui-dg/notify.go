@@ -76,8 +76,9 @@ func cleanNotify(s string, max int) string {
 // notifier spaces toasts out: arrivals inside notifyMinGap of the last toast
 // are counted and reported by the next one instead of each popping up.
 type notifier struct {
-	last time.Time
-	held int
+	last  time.Time
+	held  int
+	start time.Time // GUI start; the settle wait counts from here (zero: none)
 }
 
 // take reports whether a toast may show now and how many arrivals were folded
@@ -98,6 +99,9 @@ func (w *window) notifyEvent(ev scan.HostEvent, now time.Time) {
 		return
 	}
 	if d := now.Sub(ev.Time); d > notifyMaxAge || d < -notifyMaxAge {
+		return
+	}
+	if !w.notes.start.IsZero() && now.Sub(w.notes.start) < time.Duration(w.cfg.Notify.Settle)*time.Second {
 		return
 	}
 	folded, ok := w.notes.take(now)

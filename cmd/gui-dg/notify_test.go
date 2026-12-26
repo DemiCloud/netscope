@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/demicloud/netscope/internal/config"
+	"github.com/demicloud/netscope/internal/scan"
 )
 
 func TestNotifyCmdKeepsTextOutOfScripts(t *testing.T) {
@@ -69,5 +72,22 @@ func TestNotifierFoldsBursts(t *testing.T) {
 	}
 	if f, ok := n.take(t0.Add(notifyMinGap)); !ok || f != 2 {
 		t.Errorf("after gap: folded=%d ok=%v, want 2 true", f, ok)
+	}
+}
+
+func TestNotifySettleHoldsEarlyToasts(t *testing.T) {
+	start := time.Unix(1_000_000, 0)
+	w := &window{cfg: config.Default(), notes: notifier{start: start}}
+	w.cfg.Notify.NewDevice = true
+	ev := scan.HostEvent{Kind: scan.EventNewDevice, Time: start.Add(10 * time.Second)}
+	w.notifyEvent(ev, start.Add(10*time.Second))
+	if !w.notes.last.IsZero() {
+		t.Fatal("toast raised inside the settle window")
+	}
+	late := start.Add(time.Duration(config.DefaultNotifySettle+5) * time.Second)
+	ev.Time = late
+	w.notifyEvent(ev, late)
+	if w.notes.last.IsZero() {
+		t.Fatal("toast held after the settle window")
 	}
 }

@@ -73,7 +73,15 @@ type NotifyConfig struct {
 	// NewDevice raises an OS notification when the sensor reports a device
 	// it has not seen before (after its start-up settle window). Default false.
 	NewDevice bool `toml:"new_device"`
+
+	// Settle is how many seconds after the GUI starts before new-device
+	// notifications may show, so devices found during start-up are not
+	// announced as arrivals. 0 disables the wait. Default 120.
+	Settle int `toml:"settle"`
 }
+
+// DefaultNotifySettle is the default Notify.Settle in seconds.
+const DefaultNotifySettle = 120
 
 // SensorConfig describes one remote sensor, reached over SSH or direct
 // mutual TLS (exactly one of SSH and TLS is set).
@@ -164,6 +172,7 @@ func Default() Config {
 	return Config{
 		CloseSensorOnExit: true,
 		Update:            UpdateConfig{Check: true},
+		Notify:            NotifyConfig{Settle: DefaultNotifySettle},
 		Scan: ScanConfig{
 			Timeout:     "1s",
 			Concurrency: 256,
