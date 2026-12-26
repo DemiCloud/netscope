@@ -272,6 +272,13 @@ func (w *window) hostDetailsIP(ip string) {
 				w.app.SetClipboard(fpJSON(r))
 			}},
 			{Label: "Export Data...", Keep: true, Do: func() { w.exportHostData(e, obs) }},
+			{Label: "Probe...", Keep: true, Do: func() {
+				if !w.svc.Has("probe") {
+					w.app.Toast("This sensor cannot run probes")
+					return
+				}
+				w.openProbe(w.svc, ip)
+			}},
 			{Label: "Forget Host", Danger: true, Keep: true, Do: func() {
 				dlg.Close()
 				w.app.ConfirmDanger("Forget host", forgetText([]string{ip}), "Forget", func() {
