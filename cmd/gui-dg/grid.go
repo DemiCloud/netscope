@@ -25,7 +25,8 @@ type grid struct {
 	decay bool // last column is "Last Seen" and rows are tinted by age
 	style func(cells []string, col int) ui.CellStyle
 
-	raw map[string]string // row id to the original records, where kept
+	raw   map[string]string   // row id to the original records, where kept
+	types map[string][]string // device row id to every type it announced
 
 	dirty, added bool
 }
@@ -171,6 +172,10 @@ func (g *grid) flush() {
 func (g *grid) announce(ip string, s scan.ServiceInfo, now time.Time) {
 	src := strings.ToUpper(s.Source)
 	name := unescapeDNSLabel(s.Name)
+	if src == "SSDP" || src == "WSD" {
+		g.announceDevice(src, ip, name, s.Type, now)
+		return
+	}
 	id := strings.Join([]string{src, ip, name, s.Type}, "|")
 	n := 1
 	if i, ok := g.byID[id]; ok && len(g.rows[i].cells) > 5 {
@@ -178,4 +183,70 @@ func (g *grid) announce(ip string, s scan.ServiceInfo, now time.Time) {
 		n++
 	}
 	g.upsert(id, []string{now.Format("15:04:05"), src, ip, name, unescapeDNSLabel(s.Type), strconv.Itoa(n)}, now)
+}
+
+// announceDevice records an SSDP or WS-Discovery announcement as one row per
+// source, IP and name: a device announces many types at once (an IGD sends nine
+// SSDP notifications), and they all belong to the one device. The row shows the
+// most telling type with a count of the rest; "Copy raw data" lists them all.
+func (g *grid) announceDevice(src, ip, name, typ string, now time.Time) {
+	id := strings.Join([]string{src, ip, name}, "|")
+	if g.types == nil {
+		g.types = map[string][]string{}
+	}
+	typ = unescapeDNSLabel(typ)
+	if typ != "" && !containsStr(g.types[id], typ) {
+		g.types[id] = append(g.types[id], typ)
+	}
+	n := 1
+	if i, ok := g.byID[id]; ok && len(g.rows[i].cells) > 5 {
+		n, _ = strconv.Atoi(g.rows[i].cells[5])
+		n++
+	}
+	g.setRaw(id, strings.Join(g.types[id], "\n"))
+	g.upsert(id, []string{now.Format("15:04:05"), src, ip, name, summarizeTypes(g.types[id]), strconv.Itoa(n)}, now)
+}
+
+// summarizeTypes picks the type that best names the device and counts the
+// rest, e.g. "urn:schemas-upnp-org:device:InternetGatewayDevice:1 (+8)". Device
+// types beat service types, and the generic root device and UUID entries come
+// last.
+func summarizeTypes(ts []string) string {
+	if len(ts) == 0 {
+		return ""
+	}
+	rank := func(t string) int {
+		switch {
+		case strings.Contains(t, ":device:InternetGatewayDevice:") ||
+			strings.Contains(t, ":device:MediaServer:") ||
+			strings.Contains(t, ":device:MediaRenderer:"):
+			return -1 // the device itself, not one of its embedded devices
+		case strings.HasPrefix(t, "uuid:") || t == "upnp:rootdevice":
+			return 3
+		case strings.Contains(t, ":service:"):
+			return 2
+		case strings.Contains(t, ":device:"):
+			return 0
+		}
+		return 1
+	}
+	best := ts[0]
+	for _, t := range ts[1:] {
+		if rank(t) < rank(best) {
+			best = t
+		}
+	}
+	if len(ts) == 1 {
+		return best
+	}
+	return best + " (+" + strconv.Itoa(len(ts)-1) + ")"
+}
+
+func containsStr(s []string, v string) bool {
+	for _, x := range s {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
