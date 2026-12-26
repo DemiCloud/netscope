@@ -71,3 +71,20 @@ func TestNDPRows(t *testing.T) {
 		t.Error("placeholders equal")
 	}
 }
+
+func TestIsEUI64(t *testing.T) {
+	for _, c := range []struct {
+		ip, mac string
+		want    bool
+	}{
+		{"fe80::200:5eff:fe00:53e8", "00:00:5e:00:53:e8", true}, // 0x00 with the U/L bit flipped is 0x02
+		{"fe80::200:5eff:fe00:53e8", "02:00:5e:00:53:e8", false},
+		{"fe80::200:5eff:fe00:532c", "00:00:5e:00:53:2c", true},
+		{"fe80::1111:2222:3333:4444", "00:00:5e:00:53:86", false},
+		{"not-an-ip", "00:00:5e:00:53:2c", false},
+	} {
+		if got := isEUI64(c.ip, c.mac); got != c.want {
+			t.Errorf("isEUI64(%q, %q) = %v, want %v", c.ip, c.mac, got, c.want)
+		}
+	}
+}

@@ -1,6 +1,8 @@
 package guidg
 
 import (
+	"net"
+	"net/netip"
 	"strings"
 
 	"github.com/demicloud/netscope/internal/netinfo"
@@ -36,9 +38,28 @@ func ndpRows(t *netinfo.V6Table, mac string) []ndpRow {
 	host := strings.Join(t.IPv4ForMAC(mac), ", ")
 	var out []ndpRow
 	for _, a := range t.AddrsForMAC(mac) {
-		out = append(out, ndpRow{ID: a.IP, Cells: []string{a.IP, a.Scope, mac, host}})
+		scope := a.Scope
+		if isEUI64(a.IP, mac) {
+			scope += " (from MAC)"
+		}
+		out = append(out, ndpRow{ID: a.IP, Cells: []string{a.IP, scope, mac, host}})
 	}
 	return out
+}
+
+// isEUI64 reports whether the interface ID of ip is the modified EUI-64 form of
+// mac (RFC 4291 appendix A): the MAC with ff:fe in the middle and the
+// universal/local bit flipped. Such an address exposes the hardware address; a
+// random interface ID (RFC 7217/4941) does not.
+func isEUI64(ip, mac string) bool {
+	a, err := netip.ParseAddr(ip)
+	hw, err2 := net.ParseMAC(mac)
+	if err != nil || err2 != nil || !a.Is6() || len(hw) != 6 {
+		return false
+	}
+	b := a.As16()
+	return b[8] == hw[0]^0x02 && b[9] == hw[1] && b[10] == hw[2] &&
+		b[11] == 0xff && b[12] == 0xfe && b[13] == hw[3] && b[14] == hw[4] && b[15] == hw[5]
 }
 
 // ndpPlaceholder is the NDP tab's empty text; has is whether the active
