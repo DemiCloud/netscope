@@ -150,8 +150,9 @@ type window struct {
 	scanStart time.Time
 	status    string
 
-	syncing bool // replaying a daemon's retained state
-	retry   int  // reconnect attempts since the last ready
+	syncing bool     // replaying a daemon's retained state
+	notes   notifier // spaces out new-device toasts
+	retry   int      // reconnect attempts since the last ready
 }
 
 // initialTarget picks the pre-filled scan target: the command line, then the
@@ -504,7 +505,11 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.HostRec != nil:
 		w.hostRecord(*m.HostRec, now)
 	case m.Event != nil:
+		fresh := !w.tl.evSeen[m.Event.ID]
 		w.tl.sensorEvent(*m.Event)
+		if fresh {
+			w.notifyEvent(*m.Event, now)
+		}
 	case m.SyncBegin:
 		w.syncing = true
 		w.resetViews()

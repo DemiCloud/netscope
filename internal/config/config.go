@@ -31,6 +31,9 @@ type Config struct {
 	// Update controls the GUI's release check.
 	Update UpdateConfig `toml:"update"`
 
+	// Notify controls desktop notifications raised by the GUI.
+	Notify NotifyConfig `toml:"notify"`
+
 	// DefaultMode controls which UI is launched when netscope is run with no
 	// subcommand.  Valid values: "scan", "tui", "gui", "" (empty = platform
 	// default: GUI on Windows, CLI elsewhere).
@@ -61,6 +64,14 @@ type UpdateConfig struct {
 	// Check looks for a newer release on GitHub when the GUI starts and
 	// only reports it; nothing is downloaded. Default true.
 	Check bool `toml:"check"`
+}
+
+// NotifyConfig holds the desktop-notification settings. Everything is off
+// unless enabled here.
+type NotifyConfig struct {
+	// NewDevice raises an OS notification when the sensor reports a device
+	// it has not seen before (after its start-up settle window). Default false.
+	NewDevice bool `toml:"new_device"`
 }
 
 // SensorConfig describes one remote sensor, reached over SSH or direct

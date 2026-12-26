@@ -105,3 +105,19 @@ func TestUpdateCheckDefaultAndOptOut(t *testing.T) {
 		}
 	}
 }
+
+func TestNotifyDefaultsOffAndOptIn(t *testing.T) {
+	if Default().Notify.NewDevice {
+		t.Fatal("notifications must default to off")
+	}
+	p := filepath.Join(t.TempDir(), "c.toml")
+	for body, want := range map[string]bool{"": false, "[notify]\nnew_device = true\n": true} {
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c, err := loadFile(p)
+		if err != nil || c.Notify.NewDevice != want {
+			t.Errorf("%q: new_device=%v err=%v, want %v", body, c.Notify.NewDevice, err, want)
+		}
+	}
+}
