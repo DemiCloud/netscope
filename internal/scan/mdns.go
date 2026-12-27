@@ -29,7 +29,7 @@ var mdnsServiceTypes = []string{
 }
 
 // discoverMDNS browses common mDNS service types and returns a map of
-// IPv4 string → []ServiceInfo for the duration of timeout.
+// IP string (IPv4 or IPv6) → []ServiceInfo for the duration of timeout.
 func discoverMDNS(ctx context.Context, timeout time.Duration) map[string][]ServiceInfo {
 	results := make(map[string][]ServiceInfo)
 	var mu sync.Mutex
@@ -128,7 +128,7 @@ func browseMDNS(ctx context.Context, serviceType string, cb func(net.IP, Service
 			if !ok {
 				return
 			}
-			for _, ip := range entry.AddrIPv4 {
+			for _, ip := range append(append([]net.IP(nil), entry.AddrIPv4...), entry.AddrIPv6...) {
 				key := ip.String() + entry.Instance
 				if seen[key] {
 					continue

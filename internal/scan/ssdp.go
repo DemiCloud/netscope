@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,6 +35,26 @@ func discoverSSDP(ctx context.Context, timeout time.Duration) map[string][]Servi
 // response received before timeout expires or ctx is cancelled.
 // cb is called from the same goroutine — callers must not block.
 func streamSSDP(ctx context.Context, timeout time.Duration, cb func(net.IP, ServiceInfo)) {
+	var mu sync.Mutex
+	guarded := func(ip net.IP, svc ServiceInfo) {
+		mu.Lock()
+		defer mu.Unlock()
+		cb(ip, svc)
+	}
+	done := make(chan struct{})
+	go func() { // IPv6: the same search to ff02::c on every link
+		defer close(done)
+		if c := openV6Search(ssdpGroup6, 1900, ssdpMSearch); c != nil {
+			defer c.Close()
+			c.SetDeadline(time.Now().Add(timeout))
+			ssdpRead(ctx, c, guarded)
+		}
+	}()
+	streamSSDP4(ctx, timeout, guarded)
+	<-done
+}
+
+func streamSSDP4(ctx context.Context, timeout time.Duration, cb func(net.IP, ServiceInfo)) {
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
 	if err != nil {
 		return
@@ -50,6 +71,11 @@ func streamSSDP(ctx context.Context, timeout time.Duration, cb func(net.IP, Serv
 		return
 	}
 
+	ssdpRead(ctx, conn, cb)
+}
+
+// ssdpRead reads SSDP responses from conn until its deadline or ctx ends.
+func ssdpRead(ctx context.Context, conn *net.UDPConn, cb func(net.IP, ServiceInfo)) {
 	seen := make(map[string]bool)
 	buf := make([]byte, 4096)
 
@@ -133,13 +159,21 @@ func parseSSDPResponse(data []byte) map[string]string {
 func addrToIP(addr net.Addr) net.IP {
 	switch a := addr.(type) {
 	case *net.UDPAddr:
-		return a.IP.To4()
+		return ipOf(a.IP)
 	case *net.TCPAddr:
-		return a.IP.To4()
+		return ipOf(a.IP)
 	}
 	host, _, err := net.SplitHostPort(addr.String())
 	if err != nil {
 		return nil
 	}
-	return net.ParseIP(host).To4()
+	return ipOf(net.ParseIP(host))
+}
+
+// ipOf returns ip as 4 bytes when it is IPv4, else unchanged (nil stays nil).
+func ipOf(ip net.IP) net.IP {
+	if v4 := ip.To4(); v4 != nil {
+		return v4
+	}
+	return ip
 }
