@@ -1,9 +1,11 @@
 package scan
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"strings"
+	"time"
 )
 
 // findInterface returns the network interface whose address is in the same
@@ -65,7 +67,10 @@ func expandTarget(target string) ([]net.IP, error) {
 	// CIDR range
 	ip, ipnet, err := net.ParseCIDR(target)
 	if err != nil {
-		return nil, fmt.Errorf("invalid target %q: must be an IP or CIDR", target)
+		if ips := resolveHostname(target); len(ips) > 0 {
+			return ips, nil
+		}
+		return nil, fmt.Errorf("invalid target %q: must be an IP, CIDR or resolvable hostname", target)
 	}
 
 	if ip.To4() == nil {
@@ -99,6 +104,29 @@ func expandTarget(target string) ([]net.IP, error) {
 	}
 
 	return hosts, nil
+}
+
+// resolveHostname resolves a plain hostname to its A and AAAA addresses. It
+// returns nil for anything that is not a hostname or fails to resolve.
+func resolveHostname(name string) []net.IP {
+	if name == "" || strings.ContainsAny(name, "/% \t") {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, name)
+	if err != nil {
+		return nil
+	}
+	var out []net.IP
+	for _, a := range addrs {
+		if v4 := a.IP.To4(); v4 != nil {
+			out = append(out, v4)
+		} else {
+			out = append(out, a.IP)
+		}
+	}
+	return out
 }
 
 func incrementIP(ip net.IP) {

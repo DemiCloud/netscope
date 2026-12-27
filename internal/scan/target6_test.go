@@ -31,6 +31,21 @@ func TestExpandTargetIPv6(t *testing.T) {
 	}
 }
 
+func TestExpandTargetHostname(t *testing.T) {
+	ips, err := expandTarget("localhost")
+	if err != nil || len(ips) == 0 {
+		t.Fatalf("localhost: %v %v", ips, err)
+	}
+	for _, ip := range ips {
+		if !ip.IsLoopback() {
+			t.Errorf("localhost resolved to non-loopback %v", ip)
+		}
+	}
+	if _, err := expandTarget("no-such-host.invalid"); err == nil {
+		t.Error("unresolvable name should error")
+	}
+}
+
 func TestPing6Loopback(t *testing.T) {
 	ln, err := net.Listen("tcp6", "[::1]:0")
 	if err != nil {
