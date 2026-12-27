@@ -2,9 +2,9 @@ package scan
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -23,7 +23,7 @@ func allPortsRange() []int {
 func probeTCPOpen(ctx context.Context, ip net.IP, port int, timeout time.Duration) bool {
 	ctx2, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	addr := fmt.Sprintf("%s:%d", ip, port)
+	addr := net.JoinHostPort(ip.String(), strconv.Itoa(port))
 	conn, err := (&net.Dialer{}).DialContext(ctx2, "tcp", addr)
 	if err != nil {
 		return false
@@ -62,7 +62,7 @@ func scanPorts(ctx context.Context, ip net.IP, ports []int, timeout time.Duratio
 		sem <- struct{}{} // blocks the dispatch loop when limit is reached
 		go func(p int) {
 			defer func() { <-sem }()
-			addr := fmt.Sprintf("%s:%d", ip, p)
+			addr := net.JoinHostPort(ip.String(), strconv.Itoa(p))
 			conn, err := dialOrDirect(dial)(ctx2, "tcp", addr)
 			if err == nil {
 				conn.Close()
@@ -109,7 +109,7 @@ func ScanPortsStreaming(ctx context.Context, ip net.IP, ports []int, dialTimeout
 			defer func() { <-sem; wg.Done() }()
 			ctx2, cancel := context.WithTimeout(ctx, dialTimeout)
 			defer cancel()
-			conn, err := dialOrDirect(dial)(ctx2, "tcp", fmt.Sprintf("%s:%d", ip, p))
+			conn, err := dialOrDirect(dial)(ctx2, "tcp", net.JoinHostPort(ip.String(), strconv.Itoa(p)))
 			if err == nil {
 				conn.Close()
 				emit(p, true)

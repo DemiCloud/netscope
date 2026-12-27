@@ -43,3 +43,19 @@ func TestPing6Loopback(t *testing.T) {
 		t.Skip("ICMPv6 sockets unavailable (needs privilege or ping_group_range)")
 	}
 }
+
+func TestScanPortsIPv6Loopback(t *testing.T) {
+	ln, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Skip("no IPv6 loopback")
+	}
+	defer ln.Close()
+	port := ln.Addr().(*net.TCPAddr).Port
+	got := scanPorts(context.Background(), net.IPv6loopback, []int{port}, time.Second, nil, 4)
+	if len(got) != 1 || got[0] != port {
+		t.Errorf("open ports on ::1 = %v, want [%d]", got, port)
+	}
+	if !probeTCPOpen(context.Background(), net.IPv6loopback, port, time.Second) {
+		t.Error("probeTCPOpen failed on ::1")
+	}
+}

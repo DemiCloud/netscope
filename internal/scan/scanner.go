@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"net"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -527,7 +528,7 @@ func firstOpenPort(ctx context.Context, ip net.IP, ports []int, timeout time.Dur
 		wg.Add(1)
 		go func(port int) {
 			defer wg.Done()
-			addr := fmt.Sprintf("%s:%d", ip, port)
+			addr := net.JoinHostPort(ip.String(), strconv.Itoa(port))
 			conn, err := (&net.Dialer{}).DialContext(ctx2, "tcp", addr)
 			if err == nil {
 				conn.Close()
