@@ -81,7 +81,7 @@ func TestTracePrivateReentry(t *testing.T) {
 func TestServiceTracerouteRejectsBadTarget(t *testing.T) {
 	ts := startTestService(t)
 	ts.handshake()
-	for _, target := range []string{"", "not-an-ip", "2001:db8::1"} {
+	for _, target := range []string{"", "not-an-ip"} {
 		ts.send(ServiceCmd{Cmd: "traceroute", Target: target})
 		m := ts.recvUntil(func(m ServiceMsg) bool { return m.Err != "" })
 		if m.TraceHop != nil {

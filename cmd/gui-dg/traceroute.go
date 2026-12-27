@@ -136,8 +136,8 @@ func traceStatus(running bool, hops int, reached bool, errText string, elapsed t
 func traceCmd(ip string, runID uint64) (scan.ServiceCmd, error) {
 	ip = strings.TrimSpace(ip)
 	p := net.ParseIP(ip)
-	if p == nil || p.To4() == nil {
-		return scan.ServiceCmd{}, fmt.Errorf("%q is not an IPv4 address", ip)
+	if p == nil {
+		return scan.ServiceCmd{}, fmt.Errorf("%q is not an IP address", ip)
 	}
 	return scan.ServiceCmd{Cmd: "traceroute", Target: ip, Trace: &scan.TraceSpec{RunID: runID}}, nil
 }

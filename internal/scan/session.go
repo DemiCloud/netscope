@@ -555,8 +555,8 @@ func (s *session) run() error {
 
 		case "traceroute":
 			ip := net.ParseIP(normalizeIP(cmd.Target))
-			if ip == nil || ip.To4() == nil {
-				_ = safeSend(ServiceMsg{Err: "traceroute: need an IPv4 target, got: " + cmd.Target})
+			if ip == nil {
+				_ = safeSend(ServiceMsg{Err: "traceroute: need an IP address target, got: " + cmd.Target})
 				continue
 			}
 			if traceCancel != nil {

@@ -115,10 +115,13 @@ func TestTraceCmd(t *testing.T) {
 	if err != nil || c.Cmd != "traceroute" || c.Target != "192.0.2.9" || c.Trace == nil || c.Trace.RunID != 7 {
 		t.Fatalf("got %+v %v", c, err)
 	}
-	for _, bad := range []string{"", "nope", "2001:db8::1"} {
+	for _, bad := range []string{"", "nope"} {
 		if _, err := traceCmd(bad, 1); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+	if c, err := traceCmd("2001:db8::1", 1); err != nil || c.Target != "2001:db8::1" {
+		t.Errorf("IPv6 target rejected: %+v %v", c, err)
 	}
 }
 

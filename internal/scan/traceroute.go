@@ -53,7 +53,7 @@ type TraceHop struct {
 // ErrTracePrivilege means this process may not send TTL-limited probes.
 var ErrTracePrivilege = errors.New("traceroute needs raw-socket privilege (run as root or Administrator)")
 
-var errTraceIPv4Only = errors.New("traceroute supports IPv4 targets only")
+var errTraceIPv4Only = errors.New("traceroute to IPv6 targets is not supported on this platform")
 
 // traceProber sends one TTL-limited echo probe. from is nil when nothing
 // answered within timeout. reached means dst itself, or an ICMP unreachable,
