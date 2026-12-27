@@ -20,7 +20,7 @@ func TestHostsTabShowsSensorRecords(t *testing.T) {
 	if len(w.hostDB.rows) != 2 {
 		t.Fatalf("rows = %d, want one per host", len(w.hostDB.rows))
 	}
-	if got := w.hostDB.rows[0].cells[6]; got != "scan, arp, dhcp" {
+	if got := w.hostDB.rows[0].cells[8]; got != "scan, arp, dhcp" {
 		t.Errorf("sources = %q", got)
 	}
 	if n := len(w.reg.ips()); n != 2 {
@@ -49,13 +49,41 @@ func TestHostsTabCollapsesAddressesOfOneDevice(t *testing.T) {
 		t.Fatalf("rows = %d, want one per device", len(w.hostDB.rows))
 	}
 	c := w.hostDB.rows[0].cells
-	if c[7] != "VLAN 10 · eth0.10 · 192.0.2.0/24" {
-		t.Errorf("segment = %q", c[7])
+	if c[9] != "VLAN 10 · eth0.10 · 192.0.2.0/24" {
+		t.Errorf("segment = %q", c[9])
 	}
-	if c[0] != "192.0.2.5" || c[11] != "192.0.2.9" || c[1] != "alice" || c[2] != "00:00:5e:00:53:01, 00:00:5e:00:53:02" || c[6] != "arp, dhcp" {
+	if c[0] != "192.0.2.5" || c[2] != "192.0.2.5, 192.0.2.9" || c[1] != "alice" || c[4] != "00:00:5e:00:53:01 (+1)" || c[8] != "arp, dhcp" {
 		t.Errorf("cells = %q", c)
 	}
 	if n := len(w.reg.allHosts()); n != 1 {
 		t.Errorf("allHosts = %d, want 1", n)
+	}
+}
+
+func TestDisplayNameFallback(t *testing.T) {
+	cases := []struct {
+		r    scan.HostRecord
+		typ  string
+		want string
+	}{
+		{scan.HostRecord{Hostname: "alice"}, "", "alice"},
+		{scan.HostRecord{Services: []scan.ServiceInfo{{Source: "mdns", Name: "0123456789abcdef0123456789abcdef"}, {Source: "mdns", Name: "Living Room"}}}, "", "Living Room"},
+		{scan.HostRecord{Vendor: "Example Corp"}, "Speaker", "Example Corp Speaker"},
+		{scan.HostRecord{}, "", "192.0.2.1"},
+	}
+	for _, c := range cases {
+		if got := displayName(c.r, "192.0.2.1", c.typ); got != c.want {
+			t.Errorf("displayName = %q, want %q", got, c.want)
+		}
+	}
+}
+
+func TestSplitAddrs(t *testing.T) {
+	v4, v6 := splitAddrs([]string{"192.0.2.1", "fe80::1", "2001:db8::1"})
+	if len(v4) != 1 || len(v6) != 2 || v6[0] != "2001:db8::1" {
+		t.Errorf("v4=%v v6=%v", v4, v6)
+	}
+	if got := moreText(v6); got != "2001:db8::1 (+1)" {
+		t.Errorf("moreText = %q", got)
 	}
 }
