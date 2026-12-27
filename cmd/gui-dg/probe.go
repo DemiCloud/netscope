@@ -153,7 +153,8 @@ func (p *probeWin) Draw(c *ui.Canvas, r ui.Rect) {
 		label = pr.Name + " \u25bc"
 	}
 	x = r.X + pad
-	x += c.Button(label, x, y, 0, func() { c.OpenMenuItems(r.X+pad, y+c.RowHeight(), p.selector()) }) + pad
+	menuY := y + c.RowHeight() // by value: y moves on before the click runs
+	x += c.Button(label, x, y, 0, func() { c.OpenMenuItems(r.X+pad, menuY, p.selector()) }) + pad
 	if p.running {
 		x += c.Button("Stop", x, y, 0, p.halt) + pad
 	} else {

@@ -210,8 +210,9 @@ func (b *profileForm) Draw(c *ui.Canvas, r ui.Rect) {
 		y += pitch
 	}
 	c.Text("Throttle preset", r.X, fy(y), 13, false, th.Muted)
+	my := y + c.RowHeight() // by value: y moves on before the click runs
 	c.Button(presetLabels[b.preset]+" \u25bc", r.X+lw, y, 0, func() {
-		openMenu(c, r.X+lw, y+c.RowHeight(), presetLabels, func(i int) { b.preset = i })
+		openMenu(c, r.X+lw, my, presetLabels, func(i int) { b.preset = i })
 	})
 	y += pitch
 	x := r.X

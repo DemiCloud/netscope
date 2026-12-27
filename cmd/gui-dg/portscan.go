@@ -170,13 +170,15 @@ func (p *portScanWin) Draw(c *ui.Canvas, r ui.Rect) {
 	x += c.Text("Target", x, y+c.Px(6), 13, false, th.Muted) + c.Px(8)
 	p.ip.Draw(c, x, y, c.Px(170))
 	x += c.Px(182)
+	mx, my := x, y+c.RowHeight() // by value: x and y move on before the click runs
 	c.Button(portScanPresetLabel(p.preset), x, y, 0, func() {
-		openMenu(c, x, y+c.RowHeight(), presetLabels, func(i int) { p.preset = i })
+		openMenu(c, mx, my, presetLabels, func(i int) { p.preset = i })
 	})
 	y += c.Px(40)
 	x = r.X + pad
+	mx, my = x, y+c.RowHeight()
 	c.Button(portModeLabels[p.mode]+" \u25bc", x, y, 0, func() {
-		openMenu(c, x, y+c.RowHeight(), portModeLabels, func(i int) { p.mode = i })
+		openMenu(c, mx, my, portModeLabels, func(i int) { p.mode = i })
 	})
 	if p.mode == 1 {
 		p.ports.Draw(c, x+c.Px(150), y, r.W-x-c.Px(150)-pad+r.X)
