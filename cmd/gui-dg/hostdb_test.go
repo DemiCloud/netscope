@@ -105,3 +105,20 @@ func TestServicesTabOneRowPerDevice(t *testing.T) {
 		t.Errorf("cells = %q", c)
 	}
 }
+
+func TestDiscoveryOneRowPerDevice(t *testing.T) {
+	w := statusTestWindow()
+	w.reg = newRegistry()
+	w.hostDB = hostDBGrid(w)
+	w.hostsTable = newGrid(nil, "").t
+	w.svcs = newGrid(nil, "")
+	w.mdns = newGrid(nil, "")
+	now := time.Now()
+	w.hostRecord(scan.HostRecord{IP: "192.0.2.5", ID: "dev1", Addrs: []string{"192.0.2.5", "2001:db8::5"}}, now)
+	for _, ip := range []string{"192.0.2.5", "2001:db8::5"} {
+		w.onMsg(w.svc, scan.ServiceMsg{MDNSView: &scan.MDNSView{IP: ip, Key: ip + "k", Name: "Den", ServiceType: "AirPlay"}})
+	}
+	if len(w.mdns.rows) != 1 || w.mdns.rows[0].cells[0] != "192.0.2.5" {
+		t.Errorf("mdns rows = %d, want one per device", len(w.mdns.rows))
+	}
+}

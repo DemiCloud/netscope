@@ -628,22 +628,31 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.MDNSView != nil:
 		v := m.MDNSView
 		w.tl.mdns(v, now)
-		w.mdns.upsert(v.Key, []string{v.IP, v.Name, v.ServiceType, v.DeviceModel, v.Capabilities, v.Notes}, now)
+		key, ips := w.deviceKey(v.IP)
+		w.mdns.drop(func(c []string) bool {
+			return len(c) > 2 && c[0] != key && slices.Contains(ips, c[0]) && c[1] == v.Name && c[2] == v.ServiceType
+		})
+		id := key + "\x00" + v.ServiceType + "\x00" + v.Name
+		w.mdns.upsert(id, []string{key, v.Name, v.ServiceType, v.DeviceModel, v.Capabilities, v.Notes}, now)
 		if len(v.Raw) == 0 {
-			w.mdns.setRaw(v.Key, "(no data)")
+			w.mdns.setRaw(id, "(no data)")
 		} else {
-			w.mdns.setRaw(v.Key, strings.Join(v.Raw, "\n"))
+			w.mdns.setRaw(id, strings.Join(v.Raw, "\n"))
 		}
 	case m.SSDPView != nil:
 		v := m.SSDPView
 		w.tl.ssdp(v, now)
-		w.ssdp.upsert(v.IP, []string{v.IP, v.Server, v.Type, v.Services, v.Location}, now)
-		w.ssdp.setRaw(v.IP, v.RawText())
+		key, ips := w.deviceKey(v.IP)
+		w.ssdp.drop(func(c []string) bool { return c[0] != key && slices.Contains(ips, c[0]) })
+		w.ssdp.upsert(key, []string{key, v.Server, v.Type, v.Services, v.Location}, now)
+		w.ssdp.setRaw(key, v.RawText())
 	case m.WSDView != nil:
 		v := m.WSDView
 		w.tl.wsd(v, now)
-		w.wsd.upsert(v.IP, []string{v.IP, v.Types, v.TransportURLs, v.Scopes, v.EndpointUUID}, now)
-		w.wsd.setRaw(v.IP, v.RawText())
+		key, ips := w.deviceKey(v.IP)
+		w.wsd.drop(func(c []string) bool { return c[0] != key && slices.Contains(ips, c[0]) })
+		w.wsd.upsert(key, []string{key, v.Types, v.TransportURLs, v.Scopes, v.EndpointUUID}, now)
+		w.wsd.setRaw(key, v.RawText())
 	case m.DHCP != nil:
 		w.reg.addDHCP(*m.DHCP, now)
 		w.tl.dhcp(m.DHCP, now)
@@ -662,7 +671,13 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 	case m.BcastSvc != nil:
 		s := m.BcastSvc
 		w.reg.addService(m.BcastIP, *s, now)
-		w.network.announce(m.BcastIP, *s, now)
+		key, ips := w.deviceKey(m.BcastIP)
+		src, name := strings.ToUpper(s.Source), unescapeDNSLabel(s.Name)
+		w.network.drop(func(c []string) bool {
+			return len(c) > 4 && c[2] != key && slices.Contains(ips, c[2]) && c[1] == src && c[3] == name &&
+				(src == "SSDP" || src == "WSD" || c[4] == unescapeDNSLabel(s.Type))
+		})
+		w.network.announce(key, *s, now)
 	case m.SvcUpdate != nil:
 		s := m.SvcUpdate
 		w.reg.putService(*s)
@@ -1251,4 +1266,14 @@ func (w *window) upsertService(s scan.Service, now time.Time) {
 		return len(c) > 4 && c[0] == s.Name && c[4] == port && c[1] != key && slices.Contains(ips, c[1])
 	})
 	w.svcs.upsert(key+"|"+s.Name+"|"+port, []string{s.Name, key, host, s.Version, port, moreText(ips[1:])}, now)
+}
+
+// deviceKey is the key address of the device ip belongs to, and all of its
+// addresses: discovery lists show one row per device, not one per address.
+func (w *window) deviceKey(ip string) (string, []string) {
+	ips := w.reg.deviceIPs(ip)
+	if len(ips) == 0 {
+		return ip, []string{ip}
+	}
+	return ips[0], ips
 }
