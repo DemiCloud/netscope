@@ -2,6 +2,7 @@ package netinfo
 
 import (
 	"net"
+	"strings"
 )
 
 // private holds all RFC1918 and link-local ranges that are considered
@@ -33,6 +34,10 @@ func parseCIDR(s string) net.IPNet {
 // is contained within a private/link-local range.
 // Returns false (not private) if the target string cannot be parsed.
 func IsPrivate(target string) bool {
+	target = strings.TrimSuffix(strings.TrimPrefix(target, "["), "]")
+	if i := strings.IndexByte(target, '%'); i >= 0 && !strings.Contains(target, "/") {
+		target = target[:i] // IPv6 zone ("fe80::1%eth0")
+	}
 	if ip := net.ParseIP(target); ip != nil {
 		return isPrivateIP(ip)
 	}

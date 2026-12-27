@@ -53,7 +53,7 @@ const maxV6PrefixLen = 120
 // the interface themselves.
 func expandTarget(target string) ([]net.IP, error) {
 	// Single IP
-	bare := target
+	bare := strings.TrimSuffix(strings.TrimPrefix(target, "["), "]")
 	if i := strings.IndexByte(bare, '%'); i >= 0 && !strings.Contains(bare, "/") {
 		bare = bare[:i]
 	}
