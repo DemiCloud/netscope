@@ -167,6 +167,11 @@ func (t *hostTable) bindIdents(r *HostRecord, fresh []string) bool {
 	case best != "" && r.MaybeSame != best:
 		r.MaybeSame, changed = best, true
 	}
+	if r.MaybeSame == "" && !r.Manual {
+		if h := t.adjacentMAC(r.ID, all); h != "" {
+			r.MaybeSame, changed = h, true
+		}
+	}
 	for _, id := range fresh {
 		if !containsStr(r.Idents, id) {
 			r.Idents = append(r.Idents, id)
@@ -178,6 +183,40 @@ func (t *hostTable) bindIdents(r *HostRecord, fresh []string) bool {
 		t.index(r.ID, id)
 	}
 	return changed
+}
+
+// adjacentMAC finds another device holding a globally administered MAC one
+// step from one of ids: a laptop's Ethernet and Wi-Fi adapters, or a router's
+// ports, are usually numbered consecutively from the same vendor block. That
+// is a hint, not proof, so it only suggests the device (MaybeSame).
+func (t *hostTable) adjacentMAC(self string, ids []string) string {
+	best := ""
+	for _, id := range ids {
+		if kindOf(id) != identMAC {
+			continue
+		}
+		hw, err := net.ParseMAC(strings.TrimPrefix(id, string(identMAC)+":"))
+		if err != nil || len(hw) != 6 {
+			continue
+		}
+		for _, d := range []int{-1, 1} {
+			n := append(net.HardwareAddr(nil), hw...)
+			v := int(n[5]) + d
+			if v < 0 || v > 255 {
+				continue // do not carry into the vendor-assigned bytes
+			}
+			n[5] = byte(v)
+			for h := range t.byIdent[mkIdent(identMAC, n.String())] {
+				if h == self || t.separated(self, h) || t.conflicts(h, ids) {
+					continue
+				}
+				if best == "" || h < best {
+					best = h
+				}
+			}
+		}
+	}
+	return best
 }
 
 // shared lists the identifiers in ids that the device already holds: why a
