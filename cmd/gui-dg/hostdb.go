@@ -22,6 +22,7 @@ func hostDBGrid(w *window) *grid {
 		{Title: "Vendor", Width: 200}, {Title: "OS", Width: 150}, {Title: "Type", Width: 120}, {Title: "Sources", Width: 200}, {Title: "Segment", Width: 230}, {Title: "Alive", Width: 60},
 		{Title: "First Seen", Width: 120}, {Title: "Last Seen", Width: 120}},
 		"The sensor has not seen any hosts yet.")
+	g.chips = map[int]string{8: ", "} // Sources
 	g.t.Less = func(c, a, b int) bool {
 		if c == 0 {
 			return ipLess(g.rows[a].id, g.rows[b].id)
@@ -128,7 +129,7 @@ func displayName(r scan.HostRecord, key, typ string) string {
 	}
 	for _, s := range r.Services {
 		if s.Source == "mdns" && s.Name != "" && !hexRun.MatchString(s.Name) {
-			return s.Name
+			return unescapeDNSLabel(s.Name)
 		}
 	}
 	if r.Vendor != "" {

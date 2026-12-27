@@ -312,6 +312,7 @@ func (w *window) buildPages(state config.State) {
 	w.svcs = mk([]ui.Column{{Title: "Service Name", Width: 220}, {Title: "IP", Width: 120}, {Title: "Hostname", Width: 200},
 		{Title: "Version", Width: 200}, {Title: "Port", Width: 70}, {Title: "Also At", Width: 180}},
 		"No services identified yet.", false)
+	w.svcs.chips = map[int]string{5: ", "}
 	w.issues = mk([]ui.Column{{Title: "Severity", Width: 80}, {Title: "Category", Width: 100}, {Title: "Description", Width: 380},
 		{Title: "Address", Width: 120}, {Title: "Detail", Width: 160}, {Title: "Time", Width: 80}},
 		"No issues found.", false)
@@ -1265,7 +1266,7 @@ func (w *window) upsertService(s scan.Service, now time.Time) {
 	w.svcs.drop(func(c []string) bool {
 		return len(c) > 4 && c[0] == s.Name && c[4] == port && c[1] != key && slices.Contains(ips, c[1])
 	})
-	w.svcs.upsert(key+"|"+s.Name+"|"+port, []string{s.Name, key, host, s.Version, port, moreText(ips[1:])}, now)
+	w.svcs.upsert(key+"|"+s.Name+"|"+port, []string{s.Name, key, host, s.Version, port, strings.Join(ips[1:], ", ")}, now)
 }
 
 // deviceKey is the key address of the device ip belongs to, and all of its

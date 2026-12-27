@@ -12,6 +12,15 @@ func (w *window) newHostsTable() *ui.Table {
 	t.Len = func() int { return len(w.hosts) }
 	t.Cell = func(r, c int) string { return hostCell(w.hosts[r], c) }
 	t.Key = func(r int) string { return w.hosts[r].IP.String() }
+	t.Chips = func(r, c int) []string {
+		switch c {
+		case hcPorts:
+			return splitChips(hostCell(w.hosts[r], c), ", ")
+		case hcServices:
+			return splitChips(hostCell(w.hosts[r], c), "; ")
+		}
+		return nil
+	}
 	t.Style = func(r, c int) ui.CellStyle { return hostStyle(w.hosts[r], c) }
 	t.Less = func(c, a, b int) bool { return hostLess(c, w.hosts[a], w.hosts[b]) }
 	t.OnMenu = w.hostMenu

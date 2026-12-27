@@ -25,6 +25,8 @@ type grid struct {
 	decay bool // last column is "Last Seen" and rows are tinted by age
 	style func(cells []string, col int) ui.CellStyle
 
+	chips map[int]string // column to the separator of its list: shown as chips
+
 	raw   map[string]string   // row id to the original records, where kept
 	types map[string][]string // device row id to every type it announced
 
@@ -47,6 +49,12 @@ func newGrid(cols []ui.Column, placeholder string) *grid {
 			return g.rows[r].cells[c]
 		}
 		return ""
+	}
+	g.t.Chips = func(r, c int) []string {
+		if sep, ok := g.chips[c]; ok && c < len(g.rows[r].cells) {
+			return splitChips(g.rows[r].cells[c], sep)
+		}
+		return nil
 	}
 	g.t.Key = func(r int) string { return g.rows[r].id }
 	g.t.Style = func(r, c int) ui.CellStyle {
@@ -249,4 +257,16 @@ func containsStr(s []string, v string) bool {
 		}
 	}
 	return false
+}
+
+// splitChips splits a joined list cell into its labels; a lone dash (nothing
+// to list) gives none.
+func splitChips(text, sep string) []string {
+	var out []string
+	for _, p := range strings.Split(text, sep) {
+		if p = strings.TrimSpace(p); p != "" && p != "—" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
