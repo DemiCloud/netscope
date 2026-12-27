@@ -87,3 +87,21 @@ func TestSplitAddrs(t *testing.T) {
 		t.Errorf("moreText = %q", got)
 	}
 }
+
+func TestServicesTabOneRowPerDevice(t *testing.T) {
+	w := statusTestWindow()
+	w.reg = newRegistry()
+	w.hostDB = hostDBGrid(w)
+	w.hostsTable = newGrid(nil, "").t
+	w.svcs = newGrid(nil, "")
+	now := time.Now()
+	w.hostRecord(scan.HostRecord{IP: "192.0.2.5", ID: "dev1", Addrs: []string{"192.0.2.5", "2001:db8::5"}}, now)
+	w.upsertService(scan.Service{ID: "a", Name: "AirPlay", IP: "192.0.2.5", Port: 7000, Proto: "tcp"}, now)
+	w.upsertService(scan.Service{ID: "b", Name: "AirPlay", IP: "2001:db8::5", Port: 7000, Proto: "tcp"}, now)
+	if len(w.svcs.rows) != 1 {
+		t.Fatalf("rows = %d, want one per device and service", len(w.svcs.rows))
+	}
+	if c := w.svcs.rows[0].cells; c[1] != "192.0.2.5" || c[5] != "2001:db8::5" {
+		t.Errorf("cells = %q", c)
+	}
+}

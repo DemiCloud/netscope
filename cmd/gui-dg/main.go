@@ -310,7 +310,7 @@ func (w *window) buildPages(state config.State) {
 	w.report = mk([]ui.Column{{Title: "Section", Width: 140}, {Title: "Metric", Width: 200}, {Title: "Value", Width: 360}},
 		"Run a scan to see its report.", false)
 	w.svcs = mk([]ui.Column{{Title: "Service Name", Width: 220}, {Title: "IP", Width: 120}, {Title: "Hostname", Width: 200},
-		{Title: "Version", Width: 200}, {Title: "Port", Width: 70}},
+		{Title: "Version", Width: 200}, {Title: "Port", Width: 70}, {Title: "Also At", Width: 180}},
 		"No services identified yet.", false)
 	w.issues = mk([]ui.Column{{Title: "Severity", Width: 80}, {Title: "Category", Width: 100}, {Title: "Description", Width: 380},
 		{Title: "Address", Width: 120}, {Title: "Detail", Width: 160}, {Title: "Time", Width: 80}},
@@ -670,11 +670,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		if s.Port == 0 {
 			return // discovery-only entries are not listed
 		}
-		host := ""
-		if i, ok := w.byIP[s.IP]; ok {
-			host = w.hosts[i].Hostname
-		}
-		w.svcs.upsert(s.ID, []string{s.Name, s.IP, host, s.Version, svcSource(*s)}, now)
+		w.upsertService(*s, now)
 	}
 }
 
@@ -1230,4 +1226,29 @@ func (w *window) Event(e ui.Event) bool {
 		return true
 	}
 	return w.menu.Event(e) || w.tabs.Event(e)
+}
+
+// upsertService lists a service once per device, not once per address: the
+// row is keyed by the device's key address, name and port, and the device's
+// other addresses go in the Also At column.
+func (w *window) upsertService(s scan.Service, now time.Time) {
+	ips := w.reg.deviceIPs(s.IP)
+	if len(ips) == 0 {
+		ips = []string{s.IP}
+	}
+	key, port := ips[0], svcSource(s)
+	host := ""
+	if i, ok := w.byIP[key]; ok {
+		host = w.hosts[i].Hostname
+	}
+	if host == "" {
+		if i, ok := w.byIP[s.IP]; ok {
+			host = w.hosts[i].Hostname
+		}
+	}
+	// A merge can move a service to a new key: drop its old per-address rows.
+	w.svcs.drop(func(c []string) bool {
+		return len(c) > 4 && c[0] == s.Name && c[4] == port && c[1] != key && slices.Contains(ips, c[1])
+	})
+	w.svcs.upsert(key+"|"+s.Name+"|"+port, []string{s.Name, key, host, s.Version, port, moreText(ips[1:])}, now)
 }
