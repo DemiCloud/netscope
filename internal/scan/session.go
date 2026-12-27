@@ -159,11 +159,17 @@ func (s *session) send(msg ServiceMsg) error {
 	if err := s.enqueue(msg); err != nil {
 		return err
 	}
+	return s.observe(&msg)
+}
+
+// observe folds msg into the host table and queues the host records and
+// events that changed, without forwarding msg itself.
+func (s *session) observe(msg *ServiceMsg) error {
 	var cover func(int) bool
 	if c, ok := s.cover.Load().(func(int) bool); ok {
 		cover = c
 	}
-	recs, evs := s.e.hosts.observeEv(&msg, time.Now(), cover)
+	recs, evs := s.e.hosts.observeEv(msg, time.Now(), cover)
 	for _, r := range recs {
 		r := r
 		if err := s.enqueue(ServiceMsg{HostRec: &r}); err != nil {
@@ -173,6 +179,18 @@ func (s *session) send(msg ServiceMsg) error {
 	for _, ev := range evs {
 		ev = s.e.events.add(ev)
 		if err := s.enqueue(ServiceMsg{Event: &ev}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// observeNeighborsV6 feeds the OS IPv6 neighbour cache to the host table. The
+// bindings are host evidence only; they are not forwarded as ARP rows.
+func (s *session) observeNeighborsV6() error {
+	for _, e := range netinfo.ReadNeighborsV6() {
+		e := e
+		if err := s.observe(&ServiceMsg{ARPEntry: &e}); err != nil {
 			return err
 		}
 	}
@@ -848,6 +866,9 @@ func (s *session) run() error {
 								return
 							}
 						}
+						if s.observeNeighborsV6() != nil {
+							return
+						}
 					}
 				}
 			}()
@@ -860,6 +881,7 @@ func (s *session) run() error {
 			}
 
 		case "arp-snapshot":
+			_ = s.observeNeighborsV6()
 			// One-shot: stream the full ARP table and signal completion.
 			if werr := streamSnapshot(safeSend, netinfo.ReadARPTableFull(), func(e netinfo.ARPResult) ServiceMsg {
 				return ServiceMsg{ARPEntry: &e, ARPSnapshot: true}
