@@ -39,6 +39,9 @@ type icmpEchoReply struct {
 // This does not require npcap or raw socket privileges; it works on any
 // process that can open a regular ICMP handle.
 func ping(ctx context.Context, ip net.IP, timeout time.Duration) (time.Duration, uint8, bool) {
+	if ip.To4() == nil {
+		return ping6(ctx, ip, "", timeout)
+	}
 	if ctx.Err() != nil {
 		return 0, 0, false
 	}

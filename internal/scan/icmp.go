@@ -20,6 +20,9 @@ const icmpv4Proto = 1
 // Tries privileged raw socket first; falls back to unprivileged UDP (requires
 // net.ipv4.ping_group_range sysctl on Linux, or run as root).
 func ping(ctx context.Context, ip net.IP, timeout time.Duration) (time.Duration, uint8, bool) {
+	if ip.To4() == nil {
+		return ping6(ctx, ip, "", timeout)
+	}
 	network := "ip4:icmp"
 	conn, err := icmp.ListenPacket(network, "0.0.0.0")
 	if err != nil {

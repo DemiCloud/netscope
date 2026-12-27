@@ -3,6 +3,7 @@ package scan
 import (
 	"fmt"
 	"net"
+	"strings"
 )
 
 // findInterface returns the network interface whose address is in the same
@@ -40,11 +41,25 @@ func findInterface(ip net.IP) (*net.Interface, error) {
 // that need to enumerate the full target range before starting a scan.
 func ExpandTarget(target string) ([]net.IP, error) { return expandTarget(target) }
 
-// expandTarget parses a CIDR block or single IP and returns all host IPs.
+// maxV6Prefix is the shortest IPv6 prefix expandTarget enumerates (a /120 is
+// 256 addresses). A /64 holds 2^64 addresses and cannot be swept; use
+// multicast, NDP or mDNS discovery for those.
+const maxV6PrefixLen = 120
+
+// expandTarget parses a CIDR block or single IP (IPv4 or IPv6) and returns
+// all host IPs. An IPv6 zone ("fe80::1%eth0") is dropped: the scanners pick
+// the interface themselves.
 func expandTarget(target string) ([]net.IP, error) {
 	// Single IP
-	if ip := net.ParseIP(target); ip != nil {
-		return []net.IP{ip.To4()}, nil
+	bare := target
+	if i := strings.IndexByte(bare, '%'); i >= 0 && !strings.Contains(bare, "/") {
+		bare = bare[:i]
+	}
+	if ip := net.ParseIP(bare); ip != nil {
+		if v4 := ip.To4(); v4 != nil {
+			return []net.IP{v4}, nil
+		}
+		return []net.IP{ip}, nil
 	}
 
 	// CIDR range
@@ -53,11 +68,23 @@ func expandTarget(target string) ([]net.IP, error) {
 		return nil, fmt.Errorf("invalid target %q: must be an IP or CIDR", target)
 	}
 
+	if ip.To4() == nil {
+		ones, bits := ipnet.Mask.Size()
+		if ones < maxV6PrefixLen {
+			return nil, fmt.Errorf("IPv6 prefix /%d of %d bits is too large to sweep (longest allowed is /%d)", ones, bits, maxV6PrefixLen)
+		}
+		var hosts []net.IP
+		for cur := ip.Mask(ipnet.Mask); ipnet.Contains(cur); {
+			host := make(net.IP, 16)
+			copy(host, cur)
+			hosts = append(hosts, host)
+			incrementIP(cur)
+		}
+		return hosts, nil
+	}
+
 	// Normalise to 4-byte IPv4 so String() always gives dotted-quad notation.
 	start := ip.Mask(ipnet.Mask).To4()
-	if start == nil {
-		return nil, fmt.Errorf("only IPv4 targets are supported")
-	}
 
 	var hosts []net.IP
 	for cur := start; ipnet.Contains(cur); incrementIP(cur) {

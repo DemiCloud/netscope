@@ -1,0 +1,45 @@
+package scan
+
+import (
+	"context"
+	"net"
+	"testing"
+	"time"
+)
+
+func TestExpandTargetIPv6(t *testing.T) {
+	got, err := expandTarget("2001:db8::1")
+	if err != nil || len(got) != 1 || got[0].String() != "2001:db8::1" {
+		t.Fatalf("single: %v %v", got, err)
+	}
+	got, err = expandTarget("fe80::1%eth0")
+	if err != nil || len(got) != 1 || got[0].String() != "fe80::1" {
+		t.Fatalf("zoned: %v %v", got, err)
+	}
+	got, err = expandTarget("2001:db8::/120")
+	if err != nil || len(got) != 256 {
+		t.Fatalf("/120: %d %v", len(got), err)
+	}
+	if got[0].String() != "2001:db8::" || got[255].String() != "2001:db8::ff" {
+		t.Errorf("range ends: %v %v", got[0], got[255])
+	}
+	if _, err := expandTarget("2001:db8::/64"); err == nil {
+		t.Error("a /64 must be refused")
+	}
+	if got, err := expandTarget("192.0.2.0/30"); err != nil || len(got) != 2 {
+		t.Errorf("IPv4 unchanged: %v %v", got, err)
+	}
+}
+
+func TestPing6Loopback(t *testing.T) {
+	ln, err := net.Listen("tcp6", "[::1]:0")
+	if err != nil {
+		t.Skip("no IPv6 loopback")
+	}
+	ln.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if _, _, ok := ping6(ctx, net.IPv6loopback, "", time.Second); !ok {
+		t.Skip("ICMPv6 sockets unavailable (needs privilege or ping_group_range)")
+	}
+}

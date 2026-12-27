@@ -301,7 +301,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 				// Not in our probe sweep — emit immediately as a live host.
 				// Multiple services from the same IP will each send an update;
 				// the front-end merges by IP (Partial:true updates flow the same way).
-				ip4 := ip.To4()
+				ip4 := ipOf(ip)
 				if ip4 == nil {
 					return
 				}
