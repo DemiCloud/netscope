@@ -165,6 +165,16 @@ func factsOf(m *ServiceMsg) []hostFact {
 	if s := m.SvcUpdate; s != nil {
 		f = append(f, hostFact{ip: s.IP, source: "service"})
 	}
+	if e := m.NDP; e != nil {
+		// IPv6 addresses bound to a MAC join that MAC's entity like an ARP entry.
+		v6 := netinfo.NewV6Table()
+		v6.Observe(*e, time.Now())
+		for _, a := range v6.Entries() {
+			if a.Scope != "ipv4" {
+				f = append(f, hostFact{ip: a.IP, source: "ndp", mac: a.MAC})
+			}
+		}
+	}
 	if d := m.DHCP; d != nil {
 		for _, ip := range []string{d.ClientIP, d.OfferedIP} {
 			hf := hostFact{ip: ip, source: "dhcp", mac: d.ClientMAC, hostname: d.Hostname}
@@ -342,11 +352,11 @@ func (t *hostTable) addServices(r *HostRecord, svcs []ServiceInfo) bool {
 	return changed
 }
 
-// knownElsewhere reports whether mac is already known at another address of
-// the same family, so a new address is a move and not a new device.
+// knownElsewhere reports whether mac is already known at another address, so
+// a new address (of either family) is a move or a new stack, not a new device.
 func (t *hostTable) knownElsewhere(mac, ip string) bool {
 	for other := range t.macIPs[mac] {
-		if other != ip && isIPv4(other) == isIPv4(ip) {
+		if other != ip {
 			return true
 		}
 	}

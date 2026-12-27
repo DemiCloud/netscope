@@ -245,7 +245,7 @@ func (t *hostTable) successor(r *HostRecord, heard, now time.Time) string {
 	return ""
 }
 
-// hasSibling reports whether another record of the same address family
+// hasSibling reports whether another record
 // already belongs to r's device, so a new address is an extra address of a
 // known device and not a new device.
 func (t *hostTable) hasSibling(r *HostRecord) bool {
@@ -253,7 +253,7 @@ func (t *hostTable) hasSibling(r *HostRecord) bool {
 		return false
 	}
 	for ip, o := range t.hosts {
-		if o.ID == r.ID && ip != r.IP && isIPv4(ip) == isIPv4(r.IP) {
+		if o.ID == r.ID && ip != r.IP {
 			return true
 		}
 	}

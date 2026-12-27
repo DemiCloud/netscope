@@ -297,3 +297,36 @@ func TestHostEntityMergesAddressesOfOneDevice(t *testing.T) {
 		t.Errorf("snapshot = %+v, want one entity", snap)
 	}
 }
+
+func ndpNA(target, mac string) ServiceMsg {
+	return ServiceMsg{NDP: &netinfo.NDPEvent{Kind: "NA", SrcMAC: mac, SrcIP: target, Target: target}}
+}
+
+func TestHostIPv6JoinsEntityOfItsMAC(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	h.init(now)
+	h.learnUntil = now.Add(-time.Hour) // events are live
+	h.observeEv(ptr(arpMsg("192.0.2.9", "00:00:5e:00:53:01")), now, nil)
+	_, evs := h.observeEv(ptr(ndpNA("2001:db8::9", "00:00:5e:00:53:01")), now, nil)
+	if h.hosts["2001:db8::9"] == nil {
+		t.Fatal("IPv6 address from NDP has no host record")
+	}
+	if idOf(&h, "192.0.2.9") != idOf(&h, "2001:db8::9") {
+		t.Errorf("IPv6 did not join the IPv4's entity: %q %q", idOf(&h, "192.0.2.9"), idOf(&h, "2001:db8::9"))
+	}
+	for _, e := range evs {
+		if e.Kind == EventNewDevice {
+			t.Errorf("IPv6 of a known device reported as new: %+v", e)
+		}
+	}
+}
+
+func TestHostIPv6OnlyDeviceIsListed(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	recs := h.observe(ptr(ndpNA("2001:db8::7", "00:00:5e:00:53:07")), now)
+	if len(recs) == 0 || recs[0].IP != "2001:db8::7" || recs[0].MAC == "" {
+		t.Errorf("IPv6-only host not recorded: %+v", recs)
+	}
+}
