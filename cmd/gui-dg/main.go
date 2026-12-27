@@ -311,7 +311,7 @@ func (w *window) buildPages(state config.State) {
 	w.report = mk([]ui.Column{{Title: "Section", Width: 140}, {Title: "Metric", Width: 200}, {Title: "Value", Width: 360}},
 		"Run a scan to see its report.", false)
 	w.svcs = mk([]ui.Column{{Title: "Service Name", Width: 220}, {Title: "IP", Width: 120}, {Title: "Hostname", Width: 200},
-		{Title: "Version", Width: 200}, {Title: "Port", Width: 70}, {Title: "Also At", Width: 180}},
+		{Title: "Version", Width: 200}, {Title: "Port", Width: 70}, {Title: "Other Addresses", Width: 180}},
 		"No services identified yet.", false)
 	w.svcs.chips = map[int]string{5: ", "}
 	w.issues = mk([]ui.Column{{Title: "Severity", Width: 80}, {Title: "Category", Width: 100}, {Title: "Description", Width: 380},
@@ -1255,20 +1255,25 @@ func (w *window) upsertService(s scan.Service, now time.Time) {
 		ips = []string{s.IP}
 	}
 	key, port := ips[0], svcSource(s)
-	host := ""
-	if i, ok := w.byIP[key]; ok {
-		host = w.hosts[i].Hostname
-	}
+	host := w.reg.nameOf(key)
 	if host == "" {
-		if i, ok := w.byIP[s.IP]; ok {
-			host = w.hosts[i].Hostname
-		}
+		host = w.reg.nameOf(s.IP)
 	}
 	// A merge can move a service to a new key: drop its old per-address rows.
 	w.svcs.drop(func(c []string) bool {
 		return len(c) > 4 && c[0] == s.Name && c[4] == port && c[1] != key && slices.Contains(ips, c[1])
 	})
 	w.svcs.upsert(key+"|"+s.Name+"|"+port, []string{s.Name, key, host, s.Version, port, strings.Join(ips[1:], ", ")}, now)
+}
+
+// rekeyServices re-lists the services of the device ips belong to after a
+// merge, so one device shows one row per service, not one per address.
+func (w *window) rekeyServices(ips []string, now time.Time) {
+	for _, s := range w.reg.svcs {
+		if s.Port != 0 && slices.Contains(ips, s.IP) {
+			w.upsertService(s, now)
+		}
+	}
 }
 
 // deviceKey is the key address of the device ip belongs to, and all of its

@@ -106,6 +106,34 @@ func TestServicesTabOneRowPerDevice(t *testing.T) {
 	}
 }
 
+// A merge that arrives after the services were listed folds their rows into
+// the device's, and the row takes the sensor's hostname.
+func TestServicesRekeyedOnMerge(t *testing.T) {
+	w := statusTestWindow()
+	w.reg = newRegistry()
+	w.hostDB = hostDBGrid(w)
+	w.hostsTable = newGrid(nil, "").t
+	w.svcs = newGrid(nil, "")
+	now := time.Now()
+	for _, s := range []scan.Service{
+		{ID: "a", Name: "AirPlay", IP: "192.0.2.5", Port: 7000, Proto: "tcp"},
+		{ID: "b", Name: "AirPlay", IP: "2001:db8::5", Port: 7000, Proto: "tcp"},
+	} {
+		w.reg.putService(s)
+		w.upsertService(s, now)
+	}
+	if len(w.svcs.rows) != 2 {
+		t.Fatalf("rows = %d before the merge, want 2", len(w.svcs.rows))
+	}
+	w.hostRecord(scan.HostRecord{IP: "192.0.2.5", ID: "dev1", Hostname: "den.example.org", Addrs: []string{"192.0.2.5", "2001:db8::5"}}, now)
+	if len(w.svcs.rows) != 1 {
+		t.Fatalf("rows = %d after the merge, want 1", len(w.svcs.rows))
+	}
+	if c := w.svcs.rows[0].cells; c[1] != "192.0.2.5" || c[2] != "den.example.org" || c[5] != "2001:db8::5" {
+		t.Errorf("cells = %q", c)
+	}
+}
+
 func TestDiscoveryOneRowPerDevice(t *testing.T) {
 	w := statusTestWindow()
 	w.reg = newRegistry()

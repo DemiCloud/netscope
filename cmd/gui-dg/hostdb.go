@@ -176,6 +176,9 @@ func (w *window) hostRecord(r scan.HostRecord, now time.Time) {
 		w.hostDB.drop(func(cells []string) bool { return slices.Contains(ips[1:], cells[0]) })
 	}
 	w.hostDB.upsert(ips[0], w.hostRow(r.IP), now)
+	if w.svcs != nil && len(ips) > 1 {
+		w.rekeyServices(ips, now)
+	}
 }
 
 // hostsMenu is the context menu of the Hosts tab for the hosts ips.
