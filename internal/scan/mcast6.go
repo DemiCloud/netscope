@@ -1,7 +1,10 @@
 package scan
 
 import (
+	"context"
 	"net"
+	"sync"
+	"time"
 )
 
 // Link-local IPv6 multicast groups used by SSDP and WS-Discovery.
@@ -59,4 +62,34 @@ func openV6Search(group string, port int, payloads ...string) *net.UDPConn {
 		return nil
 	}
 	return conn
+}
+
+// listenV6Group joins group:port on every link-local interface and calls fn
+// for each datagram until ctx ends. Interfaces that refuse the join are
+// skipped; it returns at once when none accept.
+func listenV6Group(ctx context.Context, group string, port int, fn func(src net.Addr, data []byte)) {
+	gaddr := &net.UDPAddr{IP: net.ParseIP(group), Port: port}
+	var wg sync.WaitGroup
+	for _, ifc := range v6LinkIfaces() {
+		ifc := ifc
+		conn, err := net.ListenMulticastUDP("udp6", &ifc, gaddr)
+		if err != nil {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer conn.Close()
+			buf := make([]byte, 65536)
+			for ctx.Err() == nil {
+				conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+				n, src, err := conn.ReadFrom(buf)
+				if err != nil {
+					continue
+				}
+				fn(src, buf[:n])
+			}
+		}()
+	}
+	wg.Wait()
 }

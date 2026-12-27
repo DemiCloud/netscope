@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"net"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -124,37 +125,51 @@ func (d WSDDevice) FriendlyScopes() string {
 // Returns a map of IPv4 string → []ServiceInfo.
 func discoverWSD(ctx context.Context, timeout time.Duration) map[string][]ServiceInfo {
 	results := make(map[string][]ServiceInfo)
-
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
-	if err != nil {
-		return results
+	var mu sync.Mutex
+	add := func(ip net.IP, svc ServiceInfo) {
+		mu.Lock()
+		defer mu.Unlock()
+		results[ip.String()] = append(results[ip.String()], svc)
 	}
-	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(timeout))
-
-	dst, err := net.ResolveUDPAddr("udp4", wsdMulticast)
-	if err != nil {
-		return results
-	}
-
-	// Send probes for both namespaces.
-	for _, probe := range []string{
+	probes := []string{
 		wsdProbeTemplate(wsdNS2005, wsdAddrNS2005),
 		wsdProbeTemplate(wsdNS2009, wsdAddrNS2009),
-	} {
-		_, _ = conn.WriteTo([]byte(probe), dst)
 	}
 
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() { // IPv6: probes to ff02::c on every link
+		defer wg.Done()
+		if c := openV6Search(wsdGroup6, 3702, probes...); c != nil {
+			defer c.Close()
+			c.SetDeadline(time.Now().Add(timeout))
+			wsdCollect(ctx, c, add)
+		}
+	}()
+
+	if conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0}); err == nil {
+		conn.SetDeadline(time.Now().Add(timeout))
+		if dst, err := net.ResolveUDPAddr("udp4", wsdMulticast); err == nil {
+			for _, probe := range probes {
+				_, _ = conn.WriteTo([]byte(probe), dst)
+			}
+			wsdCollect(ctx, conn, add)
+		}
+		conn.Close()
+	}
+	wg.Wait()
+	return results
+}
+
+// wsdCollect reads WSD replies from conn until its deadline or ctx ends,
+// calling add once per unique (address, endpoint).
+func wsdCollect(ctx context.Context, conn net.PacketConn, add func(net.IP, ServiceInfo)) {
 	seen := map[string]bool{}
 	buf := make([]byte, 65536)
-
-	for {
-		if ctx.Err() != nil {
-			break
-		}
+	for ctx.Err() == nil {
 		n, addr, err := conn.ReadFrom(buf)
 		if err != nil {
-			break
+			return
 		}
 		ip := addrToIP(addr)
 		if ip == nil {
@@ -178,56 +193,37 @@ func discoverWSD(ctx context.Context, timeout time.Duration) map[string][]Servic
 		for _, sc := range dev.Scopes {
 			details = append(details, "scope:"+sc)
 		}
-
-		results[ip.String()] = append(results[ip.String()], ServiceInfo{
+		add(ip, ServiceInfo{
 			Source:  "wsd",
 			Name:    dev.FriendlyScopes(),
 			Type:    dev.Types,
 			Details: details,
 		})
 	}
-	return results
 }
 
 // ListenWSDHello joins the WSD multicast group and listens passively for
 // Hello announcements until ctx is cancelled, calling cb for each device.
 func ListenWSDHello(ctx context.Context, cb func(ip net.IP, svc ServiceInfo)) {
-	gaddr, err := net.ResolveUDPAddr("udp4", wsdMulticast)
-	if err != nil {
-		return
-	}
-	// Bind to the WSD multicast port on all interfaces.
-	conn, err := net.ListenMulticastUDP("udp4", nil, gaddr)
-	if err != nil {
-		return
-	}
-	defer conn.Close()
-
+	var mu sync.Mutex
 	seen := map[string]bool{}
-	buf := make([]byte, 65536)
-
-	for {
-		if ctx.Err() != nil {
-			return
-		}
-		conn.SetDeadline(time.Now().Add(2 * time.Second))
-		n, addr, err := conn.ReadFrom(buf)
-		if err != nil {
-			continue
-		}
+	handle := func(addr net.Addr, data []byte) {
 		ip := addrToIP(addr)
 		if ip == nil {
-			continue
+			return
 		}
-		dev, ok := parseWSDMessage(buf[:n])
+		dev, ok := parseWSDMessage(data)
 		if !ok {
-			continue
+			return
 		}
 		key := ip.String() + dev.EndpointAddr
-		if seen[key] {
-			continue
-		}
+		mu.Lock()
+		dup := seen[key]
 		seen[key] = true
+		mu.Unlock()
+		if dup {
+			return
+		}
 
 		details := make([]string, 0, len(dev.XAddrs)+len(dev.Scopes)+1)
 		details = append(details, "endpoint:"+dev.EndpointAddr)
@@ -237,7 +233,6 @@ func ListenWSDHello(ctx context.Context, cb func(ip net.IP, svc ServiceInfo)) {
 		for _, sc := range dev.Scopes {
 			details = append(details, "scope:"+sc)
 		}
-
 		cb(ip, ServiceInfo{
 			Source:  "wsd",
 			Name:    dev.FriendlyScopes(),
@@ -245,6 +240,28 @@ func ListenWSDHello(ctx context.Context, cb func(ip net.IP, svc ServiceInfo)) {
 			Details: details,
 		})
 	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		listenV6Group(ctx, wsdGroup6, 3702, handle)
+	}()
+
+	if gaddr, err := net.ResolveUDPAddr("udp4", wsdMulticast); err == nil {
+		if conn, err := net.ListenMulticastUDP("udp4", nil, gaddr); err == nil {
+			buf := make([]byte, 65536)
+			for ctx.Err() == nil {
+				conn.SetDeadline(time.Now().Add(2 * time.Second))
+				n, addr, err := conn.ReadFrom(buf)
+				if err != nil {
+					continue
+				}
+				handle(addr, buf[:n])
+			}
+			conn.Close()
+		}
+	}
+	<-done
 }
 
 // ---------------------------------------------------------------------------
