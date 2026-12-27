@@ -96,3 +96,72 @@ func ping6(ctx context.Context, ip net.IP, zone string, timeout time.Duration) (
 		}
 	}
 }
+
+// pingAllNodes6 sends an echo request to ff02::1 (all nodes) on every
+// link-local-capable interface and calls cb once per responder for up to
+// timeout. This is the IPv6 replacement for sweeping a subnet: it finds the
+// live neighbours without enumerating the (unsweepable) 2^64 address space.
+func pingAllNodes6(ctx context.Context, timeout time.Duration, cb func(ip net.IP, iface string)) {
+	ifcs := v6LinkIfaces()
+	if len(ifcs) == 0 {
+		return
+	}
+	conn, err := icmp.ListenPacket("udp6", "::")
+	if err != nil {
+		if conn, err = icmp.ListenPacket("ip6:ipv6-icmp", "::"); err != nil {
+			return
+		}
+	}
+	defer conn.Close()
+	raw := false
+	if _, ok := conn.LocalAddr().(*net.IPAddr); ok {
+		raw = true
+	}
+
+	id := os.Getpid() & 0xffff
+	b, err := (&icmp.Message{
+		Type: ipv6.ICMPTypeEchoRequest,
+		Body: &icmp.Echo{ID: id, Seq: 1, Data: []byte("netscope")},
+	}).Marshal(nil)
+	if err != nil {
+		return
+	}
+	deadline := time.Now().Add(timeout)
+	conn.SetDeadline(deadline)
+
+	group := net.ParseIP("ff02::1")
+	for _, ifc := range ifcs {
+		var dst net.Addr = &net.UDPAddr{IP: group, Zone: ifc.Name}
+		if raw {
+			dst = &net.IPAddr{IP: group, Zone: ifc.Name}
+		}
+		_, _ = conn.WriteTo(b, dst)
+	}
+
+	seen := map[string]bool{}
+	rb := make([]byte, 1500)
+	for ctx.Err() == nil {
+		n, peer, err := conn.ReadFrom(rb)
+		if err != nil {
+			return
+		}
+		rm, err := icmp.ParseMessage(icmpv6Proto, rb[:n])
+		if err != nil || rm.Type != ipv6.ICMPTypeEchoReply {
+			continue
+		}
+		var ip net.IP
+		var zone string
+		switch a := peer.(type) {
+		case *net.IPAddr:
+			ip, zone = a.IP, a.Zone
+		case *net.UDPAddr:
+			ip, zone = a.IP, a.Zone
+		}
+		key := ip.String() + "%" + zone
+		if ip == nil || seen[key] {
+			continue
+		}
+		seen[key] = true
+		cb(ip, zone)
+	}
+}

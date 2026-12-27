@@ -59,3 +59,16 @@ func TestScanPortsIPv6Loopback(t *testing.T) {
 		t.Error("probeTCPOpen failed on ::1")
 	}
 }
+
+func TestPingAllNodes6Returns(t *testing.T) {
+	done := make(chan struct{})
+	go func() {
+		pingAllNodes6(context.Background(), 300*time.Millisecond, func(net.IP, string) {})
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("pingAllNodes6 ignored its timeout")
+	}
+}

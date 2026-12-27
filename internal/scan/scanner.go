@@ -326,7 +326,7 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 			defer cancel()
 
 			var wg sync.WaitGroup
-			wg.Add(2)
+			wg.Add(3)
 			go func() {
 				defer wg.Done()
 				defer func() { _ = recover() }()
@@ -344,6 +344,13 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 				defer wg.Done()
 				defer func() { _ = recover() }()
 				streamSSDP(bctx, s.Config.BroadcastListen, broadcastCB)
+			}()
+			go func() {
+				defer wg.Done()
+				defer func() { _ = recover() }()
+				pingAllNodes6(bctx, s.Config.BroadcastListen, func(ip net.IP, _ string) {
+					broadcastCB(ip, ServiceInfo{Source: "icmpv6", Name: "ICMPv6 echo reply"})
+				})
 			}()
 			wg.Wait()
 		}()
