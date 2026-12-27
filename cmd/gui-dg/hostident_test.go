@@ -64,3 +64,16 @@ func TestIdentityProps(t *testing.T) {
 		t.Error("unknown host returned rows")
 	}
 }
+
+func TestIdentityPropsMaybeSame(t *testing.T) {
+	db := map[string]scan.HostRecord{
+		"192.0.2.2": {IP: "192.0.2.2", ID: "h1", MaybeSame: "h2"},
+		"192.0.2.3": {IP: "192.0.2.3", ID: "h2"},
+		"192.0.2.4": {IP: "192.0.2.4", ID: "h2"},
+	}
+	got := identityProps(db, "192.0.2.2")
+	want := [2]string{"Maybe same as", "192.0.2.3, 192.0.2.4"}
+	if len(got) != 2 || got[1] != want {
+		t.Errorf("got %v, want a %v row", got, want)
+	}
+}

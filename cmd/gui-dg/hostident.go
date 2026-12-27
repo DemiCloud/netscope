@@ -106,6 +106,18 @@ func identityProps(db map[string]scan.HostRecord, ip string) [][2]string {
 	if len(r.Via) > 0 {
 		rows = append(rows, [2]string{"Linked via", strings.Join(r.Via, ", ")})
 	}
+	if r.MaybeSame != "" && r.MaybeSame != r.ID {
+		var maybe []string
+		for k, o := range db {
+			if o.ID == r.MaybeSame {
+				maybe = append(maybe, k)
+			}
+		}
+		sort.Strings(maybe)
+		if len(maybe) > 0 {
+			rows = append(rows, [2]string{"Maybe same as", strings.Join(maybe, ", ")})
+		}
+	}
 	if r.Manual {
 		rows = append(rows, [2]string{"Identity", "set by user"})
 	}
