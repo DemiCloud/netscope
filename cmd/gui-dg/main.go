@@ -505,6 +505,8 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.scanID = m.ScanID // adopt the retained scan's id
 	}
 	switch {
+	case m.HostRetired != nil:
+		w.hostRetired(m.HostRetired)
 	case m.HostRec != nil:
 		w.hostRecord(*m.HostRec, now)
 	case m.Event != nil:

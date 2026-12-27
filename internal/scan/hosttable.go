@@ -479,6 +479,61 @@ func (t *hostTable) quiet(now time.Time) []string {
 	return out
 }
 
+// retireAfter is how long an IPv6 address of a multi-address device may stay
+// silent before the sensor drops it: RFC 8981 TEMP_VALID_LIFETIME (2 days), after
+// which a rotated privacy address is never used again. IPv4 addresses are never
+// retired, they are probed and marked gone instead.
+var retireAfter = 48 * time.Hour
+
+// retireStale drops the IPv6 addresses silent for retireAfter from devices that
+// have another address, keeping each device's most recently heard one. Manual
+// addresses stay. It returns the dropped addresses and the entity of each
+// device that lost one.
+func (t *hostTable) retireStale(now time.Time) ([]string, []HostRecord) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	heard := func(ip string) time.Time {
+		if st := t.state[ip]; st != nil && !st.heard.IsZero() {
+			return st.heard
+		}
+		return t.hosts[ip].LastSeen
+	}
+	byID := map[string][]string{}
+	for ip, r := range t.hosts {
+		if r.ID != "" {
+			byID[r.ID] = append(byID[r.ID], ip)
+		}
+	}
+	cutoff := now.Add(-retireAfter)
+	var retired, ids []string
+	for id, ips := range byID {
+		if len(ips) < 2 {
+			continue
+		}
+		keep := ips[0]
+		for _, ip := range ips[1:] {
+			if h, k := heard(ip), heard(keep); h.After(k) || (h.Equal(k) && ipBefore(ip, keep)) {
+				keep = ip
+			}
+		}
+		dropped := false
+		for _, ip := range ips {
+			if ip != keep && !isIPv4(ip) && !t.hosts[ip].Manual && heard(ip).Before(cutoff) {
+				delete(t.hosts, ip)
+				delete(t.state, ip)
+				retired = append(retired, ip)
+				dropped = true
+			}
+		}
+		if dropped {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(retired)
+	sort.Strings(ids)
+	return retired, t.entitiesLocked(nil, ids...)
+}
+
 // probed records the outcome of a liveness check on ip and returns the event
 // it caused, if any.
 func (t *hostTable) probed(ip string, alive bool, now time.Time) []HostEvent {

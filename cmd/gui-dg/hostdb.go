@@ -181,6 +181,16 @@ func (w *window) hostRecord(r scan.HostRecord, now time.Time) {
 	}
 }
 
+// hostRetired forgets addresses the sensor dropped as stale. The device's
+// remaining addresses arrive as a host record right after.
+func (w *window) hostRetired(ips []string) {
+	w.reg.forget(ips...)
+	w.hostDB.drop(func(cells []string) bool { return slices.Contains(ips, cells[0]) })
+	if w.svcs != nil {
+		w.svcs.drop(func(cells []string) bool { return len(cells) > 1 && slices.Contains(ips, cells[1]) })
+	}
+}
+
 // hostsMenu is the context menu of the Hosts tab for the hosts ips.
 func (w *window) hostsMenu(ips []string) []ui.MenuItem {
 	items := w.hostsMenuBase(ips)

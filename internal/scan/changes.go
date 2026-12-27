@@ -100,7 +100,7 @@ var (
 // maintain runs change detection that needs no incoming evidence: probing
 // silent hosts, watching the interface configuration and saving the store. It
 // returns when ctx ends. emit delivers each new event to the client.
-func (e *Engine) maintain(ctx context.Context, emit func(HostEvent)) {
+func (e *Engine) maintain(ctx context.Context, emit func(HostEvent), retire func([]string, []HostRecord)) {
 	record := func(evs []HostEvent) {
 		for _, ev := range evs {
 			emit(e.events.add(ev))
@@ -133,6 +133,9 @@ func (e *Engine) maintain(ctx context.Context, emit func(HostEvent)) {
 			checkNet()
 		case <-sweep.C:
 			e.sweepQuiet(ctx, record)
+			if gone, recs := e.hosts.retireStale(time.Now()); len(gone) > 0 {
+				retire(gone, recs)
+			}
 			e.saveHistory()
 		}
 	}
@@ -203,5 +206,12 @@ func (e *Engine) watch(ctx context.Context, s *session) {
 			return
 		}
 	}
-	e.maintain(ctx, func(ev HostEvent) { _ = s.enqueue(ServiceMsg{Event: &ev}) })
+	e.maintain(ctx, func(ev HostEvent) { _ = s.enqueue(ServiceMsg{Event: &ev}) },
+		func(gone []string, recs []HostRecord) {
+			_ = s.enqueue(ServiceMsg{HostRetired: gone})
+			for _, r := range recs {
+				r := r
+				_ = s.enqueue(ServiceMsg{HostRec: &r})
+			}
+		})
 }

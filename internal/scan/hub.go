@@ -257,6 +257,10 @@ func (h *Hub) retain(m ServiceMsg) {
 			}
 		}
 		h.keep("h:"+m.HostRec.IP, m)
+	case m.HostRetired != nil:
+		for _, a := range m.HostRetired {
+			h.forget("h:" + a)
+		}
 	case m.SvcUpdate != nil:
 		h.keep("s:"+m.SvcUpdate.ID, m)
 	case m.PTRUpdate != nil:

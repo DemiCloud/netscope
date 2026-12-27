@@ -180,6 +180,10 @@ type ServiceMsg struct {
 	// HostRec is the sensor's merged record of one host, sent whenever it
 	// changes and retained for replay on attach ("hosts-db" capability).
 	HostRec *HostRecord `json:"host_rec,omitempty"`
+	// HostRetired lists addresses the sensor dropped from its host database
+	// because they went silent (see retireAfter). The device's remaining
+	// addresses follow as a HostRec; a client forgets the listed ones.
+	HostRetired []string `json:"host_retired,omitempty"`
 	// Event is one change event ("history" capability). It is sent live when
 	// the change is detected, and as the reply to a "history" command with
 	// EventsReplay set, followed by EventsDone. Event.ID is unique and

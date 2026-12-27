@@ -32,6 +32,28 @@ func TestHostsTabShowsSensorRecords(t *testing.T) {
 	}
 }
 
+func TestHostRetiredDropsPrimaryAddress(t *testing.T) {
+	w := statusTestWindow()
+	w.reg = newRegistry()
+	w.hostDB = hostDBGrid(w)
+	w.hostsTable = newGrid(nil, "").t
+	w.svcs = newGrid(nil, "")
+	now := time.Now()
+	w.hostRecord(scan.HostRecord{IP: "2001:db8::1", ID: "dev1", Addrs: []string{"2001:db8::1", "2001:db8::2"}}, now)
+	if len(w.hostDB.rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(w.hostDB.rows))
+	}
+	// The sensor retires the lowest address, then sends the device again.
+	w.hostRetired([]string{"2001:db8::1"})
+	w.hostRecord(scan.HostRecord{IP: "2001:db8::2", ID: "dev1", Addrs: []string{"2001:db8::2"}}, now)
+	if len(w.hostDB.rows) != 1 || w.hostDB.rows[0].cells[0] != "2001:db8::2" {
+		t.Fatalf("rows = %v, want one row at 2001:db8::2", w.hostDB.rows)
+	}
+	if ips := w.reg.ips(); len(ips) != 1 || ips[0] != "2001:db8::2" {
+		t.Errorf("registry lists %v", ips)
+	}
+}
+
 func TestHostsTabCollapsesAddressesOfOneDevice(t *testing.T) {
 	w := statusTestWindow()
 	w.reg = newRegistry()
