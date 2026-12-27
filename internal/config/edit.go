@@ -22,6 +22,8 @@ type ScanForm struct {
 	ThrottlePreset                                        string
 	PingFirst, BannerGrab, NetBIOS, AllPorts              bool
 	CloseSensorOnExit                                     bool
+	CheckUpdates, NotifyNewDevice                         bool
+	NotifySettle                                          string // seconds
 }
 
 // NewScanForm returns the form values for c.
@@ -38,6 +40,8 @@ func NewScanForm(c Config) ScanForm {
 		ServiceMinConfidence: strconv.Itoa(conf), ThrottlePreset: s.ThrottlePreset,
 		PingFirst: s.PingFirst, BannerGrab: s.BannerGrab, NetBIOS: s.NetBIOS, AllPorts: s.AllPorts,
 		CloseSensorOnExit: c.CloseSensorOnExit,
+		CheckUpdates:      c.Update.Check, NotifyNewDevice: c.Notify.NewDevice,
+		NotifySettle: strconv.Itoa(c.Notify.Settle),
 	}
 }
 
@@ -79,7 +83,17 @@ func (c Config) Apply(f ScanForm) (Config, error) {
 		}
 		conf = v
 	}
+	settle := DefaultNotifySettle
+	if t := strings.TrimSpace(f.NotifySettle); t != "" {
+		v, err := strconv.Atoi(t)
+		if err != nil || v < 0 || v > 3600 {
+			return c, errors.New("Notification settle must be a number of seconds from 0 to 3600")
+		}
+		settle = v
+	}
 	c.CloseSensorOnExit = f.CloseSensorOnExit
+	c.Update.Check = f.CheckUpdates
+	c.Notify.NewDevice, c.Notify.Settle = f.NotifyNewDevice, settle
 	s := c.Scan
 	s.Timeout, s.Concurrency, s.Ports = timeout, concur, ports
 	s.SNMPCommunity = strings.TrimSpace(f.SNMPCommunity)

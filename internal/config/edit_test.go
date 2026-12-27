@@ -137,3 +137,25 @@ func TestSaveToLeavesNoBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestApplyNotifyAndUpdateSettings(t *testing.T) {
+	c := Default()
+	f := NewScanForm(c)
+	if f.NotifySettle != "120" || f.NotifyNewDevice || !f.CheckUpdates {
+		t.Fatalf("form defaults: %+v", f)
+	}
+	f.NotifyNewDevice, f.CheckUpdates, f.NotifySettle = true, false, "30"
+	got, err := c.Apply(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Notify.NewDevice || got.Notify.Settle != 30 || got.Update.Check {
+		t.Fatalf("not applied: %+v %+v", got.Notify, got.Update)
+	}
+	for _, bad := range []string{"-1", "x", "99999"} {
+		f.NotifySettle = bad
+		if _, err := c.Apply(f); err == nil {
+			t.Fatalf("settle %q accepted", bad)
+		}
+	}
+}

@@ -23,6 +23,9 @@ func restartChanged(old, next config.Config) []string {
 	if old.Scan.SOCKSProxy != next.Scan.SOCKSProxy {
 		out = append(out, "SOCKS5 proxy")
 	}
+	if old.Update.Check != next.Update.Check {
+		out = append(out, "Check for updates")
+	}
 	return out
 }
 
@@ -31,9 +34,9 @@ type settingsForm struct {
 	w *window
 
 	timeout, concurrency, ports, snmp, iface ui.Field
-	bcast, target, socks, conf               ui.Field
+	bcast, target, socks, conf, settle       ui.Field
 	ping, banner, netbios, allPorts          bool
-	closeSensor                              bool
+	closeSensor, checkUpdates, notifyNew     bool
 	preset                                   int
 	err                                      string
 	focused                                  bool
@@ -65,6 +68,7 @@ func (b *settingsForm) Draw(c *ui.Canvas, r ui.Rect) {
 		{"Default target (restart)", &b.target},
 		{"SOCKS5 proxy (restart)", &b.socks},
 		{"Service min. confidence", &b.conf},
+		{"Notify settle (seconds)", &b.settle},
 	} {
 		c.Text(row.label, r.X, fy(y), 13, false, th.Muted)
 		row.f.Draw(c, r.X+lw, y, r.W-lw)
@@ -81,7 +85,10 @@ func (b *settingsForm) Draw(c *ui.Canvas, r ui.Rect) {
 	x += c.Checkbox(x, y, b.netbios, "NetBIOS", func() { b.netbios = !b.netbios }) + c.Px(16)
 	c.Checkbox(x, y, b.allPorts, "All ports", func() { b.allPorts = !b.allPorts })
 	y += pitch
-	c.Checkbox(r.X, y, b.closeSensor, "Close sensor on exit", func() { b.closeSensor = !b.closeSensor })
+	x = r.X
+	x += c.Checkbox(x, y, b.closeSensor, "Close sensor on exit", func() { b.closeSensor = !b.closeSensor }) + c.Px(16)
+	x += c.Checkbox(x, y, b.checkUpdates, "Check for updates", func() { b.checkUpdates = !b.checkUpdates }) + c.Px(16)
+	c.Checkbox(x, y, b.notifyNew, "Notify on new device", func() { b.notifyNew = !b.notifyNew })
 	y += pitch
 	c.Text("Config file: "+configPathLabel(), r.X, y, 13, false, th.Muted)
 	y += pitch
@@ -101,6 +108,7 @@ func (b *settingsForm) form() config.ScanForm {
 		ThrottlePreset: presetValues[b.preset],
 		PingFirst:      b.ping, BannerGrab: b.banner, NetBIOS: b.netbios, AllPorts: b.allPorts,
 		CloseSensorOnExit: b.closeSensor,
+		CheckUpdates:      b.checkUpdates, NotifyNewDevice: b.notifyNew, NotifySettle: b.settle.Text,
 	}
 }
 
@@ -110,6 +118,7 @@ func (b *settingsForm) load(f config.ScanForm) {
 	b.target.Text, b.socks.Text, b.conf.Text = f.DefaultTarget, f.SOCKSProxy, f.ServiceMinConfidence
 	b.ping, b.banner, b.netbios, b.allPorts = f.PingFirst, f.BannerGrab, f.NetBIOS, f.AllPorts
 	b.closeSensor = f.CloseSensorOnExit
+	b.checkUpdates, b.notifyNew, b.settle.Text = f.CheckUpdates, f.NotifyNewDevice, f.NotifySettle
 	b.preset = presetIndex(f.ThrottlePreset)
 }
 
@@ -140,7 +149,7 @@ func (w *window) applySettings(next config.Config) {
 func (w *window) openSettings() {
 	b := &settingsForm{w: w}
 	b.load(config.NewScanForm(w.cfg))
-	dlg := &ui.Dialog{Title: "Settings", Body: b, BodySize: ui.Size{W: 560, H: 20 + 13*40}}
+	dlg := &ui.Dialog{Title: "Settings", Body: b, BodySize: ui.Size{W: 560, H: 20 + 14*40}}
 	dlg.Right = []ui.DialogButton{
 		{Label: "Cancel", Cancel: true},
 		{Label: "Save", Default: true, Keep: true, Do: func() {
