@@ -390,6 +390,8 @@ func (w *window) buildPages(state config.State) {
 			w.tabs.Pages = append(w.tabs.Pages, newTopologyView(w))
 		case "hosts":
 			w.tabs.Pages = append(w.tabs.Pages, &scannerView{w: w, pv: pv})
+		case "services":
+			w.tabs.Pages = append(w.tabs.Pages, newServicesView(w, pv))
 		default:
 			if len(p.subs) > 0 {
 				w.tabs.Pages = append(w.tabs.Pages, newGroupView(w, p, state.Layouts[k+".sub"]))
