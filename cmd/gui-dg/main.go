@@ -301,7 +301,7 @@ func (w *window) buildPages(state config.State) {
 	w.neighbors = mk([]ui.Column{{Title: "Protocol", Width: 100}, {Title: "Device", Width: 200}, {Title: "Port", Width: 160},
 		{Title: "Platform / Description", Width: 280}, {Title: "Address", Width: 180}, seen},
 		neighborsPlaceholder(false), true)
-	w.neighbors.chips = map[int]string{4: ", "} // Address
+	w.neighbors.chips = map[int]string{1: "\x00", 4: ", "} // Device (one chip), Address
 	w.ndp = mk([]ui.Column{{Title: "IPv6 Address", Width: 300}, {Title: "Scope", Width: 90}, {Title: "MAC", Width: 140},
 		{Title: "IPv4 (mDNS)", Width: 160}, seen},
 		ndpPlaceholder(false), true)
@@ -332,6 +332,7 @@ func (w *window) buildPages(state config.State) {
 
 	w.hostDB = hostDBGrid(w)
 	w.hostsTable.Keep = w.keepHost
+	w.wireChipLinks()
 	for g, col := range map[*grid]int{w.hostDB: 0, w.mdns: 0, w.ssdp: 0, w.wsd: 0, w.network: 2, w.svcs: 1, w.issues: 3, w.changesG: 1} {
 		g.t.Keep = w.keepByIP(g, col)
 		w.hostCols[g.t] = col
