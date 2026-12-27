@@ -28,7 +28,7 @@ const (
 func probeSYN(ctx context.Context, ip net.IP, port int, timeout time.Duration) SYNProbeInfo {
 	ip4 := ip.To4()
 	if ip4 == nil {
-		return SYNProbeInfo{}
+		return probeSYN6(ctx, ip, port, timeout)
 	}
 
 	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_RAW, syscall.IPPROTO_TCP)

@@ -65,6 +65,31 @@ func parseSYNReply(buf []byte, target net.IP, portOK func(uint16) bool) (synRepl
 	return r, true
 }
 
+// parseSYNReply6 decodes a bare TCP segment (as a raw IPv6 socket delivers it)
+// that is a SYN-ACK whose destination port satisfies portOK. hlim is the
+// received hop limit. The caller has already matched the source address.
+func parseSYNReply6(tcp []byte, hlim uint8, portOK func(uint16) bool) (synReply, bool) {
+	if len(tcp) < 20 {
+		return synReply{}, false
+	}
+	dst := binary.BigEndian.Uint16(tcp[2:4])
+	if !portOK(dst) || tcp[13]&0x12 != 0x12 {
+		return synReply{}, false
+	}
+	r := synReply{
+		at:     time.Now(),
+		ttl:    hlim,
+		seq:    binary.BigEndian.Uint32(tcp[4:8]),
+		win:    binary.BigEndian.Uint16(tcp[14:16]),
+		dstPrt: dst,
+	}
+	if off := int(tcp[12]>>4) * 4; off >= 20 && off <= len(tcp) {
+		r.opts = parseTCPOpts(tcp[20:off])
+		r.tsval, r.hasTS = tsvalOf(tcp[20:off])
+	}
+	return r, true
+}
+
 // tsvalOf returns the TCP timestamp TSval from raw option bytes.
 func tsvalOf(opts []byte) (uint32, bool) {
 	for i := 0; i < len(opts); {
