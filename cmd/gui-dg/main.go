@@ -301,6 +301,7 @@ func (w *window) buildPages(state config.State) {
 	w.neighbors = mk([]ui.Column{{Title: "Protocol", Width: 100}, {Title: "Device", Width: 200}, {Title: "Port", Width: 160},
 		{Title: "Platform / Description", Width: 280}, {Title: "Address", Width: 180}, seen},
 		neighborsPlaceholder(false), true)
+	w.neighbors.chips = map[int]string{4: ", "} // Address
 	w.ndp = mk([]ui.Column{{Title: "IPv6 Address", Width: 300}, {Title: "Scope", Width: 90}, {Title: "MAC", Width: 140},
 		{Title: "IPv4 (mDNS)", Width: 160}, seen},
 		ndpPlaceholder(false), true)
