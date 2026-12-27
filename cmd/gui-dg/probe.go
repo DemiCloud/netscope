@@ -163,6 +163,13 @@ func (p *probeWin) Draw(c *ui.Canvas, r ui.Rect) {
 	y += c.Px(40)
 	foot := c.Px(40)
 	p.out.area.Draw(c, ui.Rect{X: r.X + pad, Y: y, W: r.W - 2*pad, H: r.H - (y - r.Y) - foot})
+	if len(p.out.lines) == 0 {
+		hint := "Select a probe, then press Run."
+		if p.selected() != nil {
+			hint = "Press Run to probe " + p.ip.Text + "."
+		}
+		c.Text(hint, r.X+2*pad, y+c.Px(8), 13, false, th.Muted)
+	}
 	c.Button("Close", r.X+r.W-pad-c.Px(70), r.Y+r.H-foot+c.Px(6), 0, p.win.Quit)
 }
 
