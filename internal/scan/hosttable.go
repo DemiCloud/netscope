@@ -4,6 +4,7 @@ import (
 	"net"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -111,6 +112,38 @@ func (t *hostTable) noteMAC(mac, ip string) {
 	t.macIPs[mac][ip] = true
 }
 
+// groupMAC reports whether mac is a broadcast or multicast address.
+func groupMAC(mac string) bool {
+	hw, err := net.ParseMAC(mac)
+	return err == nil && len(hw) > 0 && hw[0]&0x01 != 0
+}
+
+// linkDualStack joins r to any record of the other IP family seen with the
+// same MAC: an IPv4 and an IPv6 address answering from one hardware address
+// are one interface, even when the MAC is randomised (which never links two
+// addresses of the same family, where a duplicated MAC is plausible). A MAC
+// that several devices share (VRRP) never links. It reports whether r's
+// device changed.
+func (t *hostTable) linkDualStack(r *HostRecord, mac string) bool {
+	if mac == "" || sharedMAC(mac) || r.Manual {
+		return false
+	}
+	v4 := isIPv4(r.IP)
+	changed := false
+	for ip := range t.macIPs[mac] {
+		o := t.hosts[ip]
+		if o == nil || o == r || o.Manual || isIPv4(ip) == v4 || o.ID == r.ID {
+			continue
+		}
+		if r.ID == "" || o.ID == "" {
+			continue
+		}
+		t.mergeHosts(r.ID, o.ID)
+		changed = true
+	}
+	return changed
+}
+
 // unicastHost reports whether s is a usable unicast host address.
 func unicastHost(s string) bool {
 	ip := net.ParseIP(s)
@@ -121,6 +154,7 @@ func unicastHost(s string) bool {
 // hostFact is one piece of evidence about a host.
 type hostFact struct {
 	ip, source, mac, vendor, hostname, uuid string
+	mdns                                    string // lower-cased "type|instance" of an mDNS announcement
 	alive                                   bool
 	os                                      OSHint // OS guess this evidence supports
 	osConf                                  uint8
@@ -157,6 +191,9 @@ func factsOf(m *ServiceMsg) []hostFact {
 		hf := hostFact{ip: m.BcastIP, source: s.Source}
 		hf.os, hf.osConf = passiveOSGuess("", "", []ServiceInfo{*s})
 		hf.svcs = []ServiceInfo{*s}
+		if s.Source == "mdns" && s.Name != "" && s.Type != "" {
+			hf.mdns = strings.ToLower(s.Type + "|" + s.Name)
+		}
 		if v := m.WSDView; v != nil && v.EndpointUUID != "" && v.EndpointUUID != "—" {
 			hf.uuid = v.EndpointUUID
 		}
@@ -211,6 +248,9 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 			t.learnUntil = now.Add(learnWindow)
 		}
 		mac := normMAC(f.mac)
+		if groupMAC(mac) {
+			continue // a broadcast or multicast address is a group, not a host
+		}
 		r, ok := t.hosts[f.ip]
 		changed := !ok
 		if !ok {
@@ -248,6 +288,9 @@ func (t *hostTable) observeEv(m *ServiceMsg, now time.Time, cover func(int) bool
 			}
 		}
 		t.noteMAC(mac, f.ip)
+		if t.linkDualStack(r, mac) {
+			changed = true
+		}
 		set := func(dst *string, v string) {
 			if v != "" && v != "<nil>" && *dst != v {
 				*dst, changed = v, true

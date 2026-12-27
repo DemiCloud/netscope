@@ -25,9 +25,10 @@ const (
 	identMAC     identKind = "mac"      // globally administered MAC
 	identName    identKind = "name"     // DHCP client hostname: users rename, defaults collide
 	identMACRand identKind = "mac-rand" // locally administered (randomised) MAC
+	identMDNS    identKind = "mdns"     // mDNS service instance (type + name): unique on a link, answered with every address of one device
 )
 
-var identWeight = map[identKind]int{identWSD: 4, identMAC: 3, identName: 2, identMACRand: 1}
+var identWeight = map[identKind]int{identWSD: 4, identMAC: 3, identMDNS: 3, identName: 2, identMACRand: 1}
 
 // mergeScore is the combined weight of matching identifiers needed to treat
 // two records as one device.
@@ -58,6 +59,9 @@ func factIdents(f hostFact) []string {
 	}
 	if f.source == "dhcp" && f.hostname != "" {
 		out = append(out, mkIdent(identName, strings.ToLower(strings.TrimSpace(f.hostname))))
+	}
+	if f.mdns != "" {
+		out = append(out, mkIdent(identMDNS, f.mdns))
 	}
 	if f.uuid != "" {
 		out = append(out, mkIdent(identWSD, strings.ToLower(strings.TrimPrefix(strings.TrimSpace(f.uuid), "urn:uuid:"))))

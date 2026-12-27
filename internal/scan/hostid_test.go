@@ -322,6 +322,47 @@ func TestHostIPv6JoinsEntityOfItsMAC(t *testing.T) {
 	}
 }
 
+func TestHostRandomisedMACLinksAcrossFamilies(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	h.observe(ptr(arpMsg("192.0.2.9", "02:00:5e:00:53:fa")), now)
+	h.observe(ptr(ndpNA("fe80::26", "02:00:5e:00:53:fa")), now)
+	if idOf(&h, "192.0.2.9") == "" || idOf(&h, "192.0.2.9") != idOf(&h, "fe80::26") {
+		t.Errorf("randomised MAC did not join v4 and v6: %q %q", idOf(&h, "192.0.2.9"), idOf(&h, "fe80::26"))
+	}
+}
+
+func mdnsMsg(ip, name, typ string) ServiceMsg {
+	return ServiceMsg{BcastIP: ip, BcastSvc: &ServiceInfo{Source: "mdns", Name: name, Type: typ}}
+}
+
+func TestHostMDNSInstanceLinksAddresses(t *testing.T) {
+	var h hostTable
+	now := time.Now()
+	for _, m := range []ServiceMsg{
+		mdnsMsg("192.0.2.17", "Marantz CINEMA 50", "_airplay._tcp"),
+		mdnsMsg("fd00::1", "Marantz CINEMA 50", "_airplay._tcp"),
+		mdnsMsg("fe80::1", "marantz cinema 50", "_airplay._tcp"),
+		mdnsMsg("192.0.2.18", "Other", "_airplay._tcp"),
+	} {
+		h.observe(&m, now)
+	}
+	if id := idOf(&h, "192.0.2.17"); id == "" || id != idOf(&h, "fd00::1") || id != idOf(&h, "fe80::1") {
+		t.Errorf("one mDNS instance split across addresses: %q %q %q", idOf(&h, "192.0.2.17"), idOf(&h, "fd00::1"), idOf(&h, "fe80::1"))
+	}
+	if idOf(&h, "192.0.2.17") == idOf(&h, "192.0.2.18") {
+		t.Error("different instances merged")
+	}
+}
+
+func TestHostGroupMACIsNotAHost(t *testing.T) {
+	var h hostTable
+	h.observe(ptr(arpMsg("192.0.2.255", "ff:ff:ff:ff:ff:ff")), time.Now())
+	if h.hosts["192.0.2.255"] != nil {
+		t.Error("broadcast MAC produced a host record")
+	}
+}
+
 func TestHostIPv6OnlyDeviceIsListed(t *testing.T) {
 	var h hostTable
 	now := time.Now()
