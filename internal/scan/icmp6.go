@@ -27,6 +27,10 @@ func ping6(ctx context.Context, ip net.IP, zone string, timeout time.Duration) (
 		return 0, 0, false
 	}
 
+	if lat, hl, ok, handled := ping6Native(ctx, ip, zone, timeout); handled {
+		return lat, hl, ok
+	}
+
 	network := "ip6:ipv6-icmp"
 	conn, err := icmp.ListenPacket(network, "::")
 	if err != nil {

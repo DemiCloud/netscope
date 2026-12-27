@@ -39,7 +39,7 @@ func icmpTraceProbe(ctx context.Context, dst net.IP, ttl int, timeout time.Durat
 	}
 	ip4 := dst.To4()
 	if ip4 == nil {
-		return nil, 0, false, errTraceIPv4Only
+		return icmp6TraceProbe(ctx, dst, ttl, timeout)
 	}
 	h, _, _ := procIcmpCreateFile.Call()
 	if h == 0 || h == ^uintptr(0) {
