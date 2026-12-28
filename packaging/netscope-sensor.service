@@ -21,8 +21,14 @@
 #
 # Host changes: if allow_host_changes = true, also add CAP_NET_ADMIN to both
 # capability lines and make /etc/hosts writable (ReadWritePaths=/etc/hosts).
-# Dedicated user: add User=netscope (useradd -r -s /usr/sbin/nologin netscope);
-# CAP_NET_RAW stays available through AmbientCapabilities.
+# Dedicated user: add User=netscope (useradd -r -s /usr/sbin/nologin netscope),
+# set state_dir = "/var/lib/netscope" in the config, make the config readable by
+# that user, and run `sensor pair` as that user. CAP_NET_RAW stays available
+# through AmbientCapabilities.
+#
+# Portable install (config.toml beside the binary): point ExecStart there, drop
+# --config (it reads sensor.toml beside the binary) and add
+# ReadWritePaths=/opt/netscope.
 
 [Unit]
 Description=NetScope sensor daemon

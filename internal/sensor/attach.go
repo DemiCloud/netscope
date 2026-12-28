@@ -14,7 +14,7 @@ const AttachMarker = "NETSCOPE-ATTACH/1"
 // (stdin/stdout when run over SSH). It returns when either side closes.
 func Attach(socket string, in io.Reader, out io.Writer) error {
 	if socket == "" {
-		socket = DefaultSocket()
+		socket = clientSocket()
 	}
 	conn, err := net.Dial("unix", socket)
 	if err != nil {

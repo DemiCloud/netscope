@@ -15,7 +15,7 @@ import (
 // socket. It shares the sensor socket's directory and permissions.
 func StatusSocket(socket string) string {
 	if socket == "" {
-		socket = DefaultSocket()
+		socket = clientSocket()
 	}
 	return socket + ".status"
 }

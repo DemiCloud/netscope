@@ -22,6 +22,7 @@
 #   ssh root@gateway.example.com netscope sensor attach
 #
 # Optional rc.conf variables:
+#   netscope_sensor_bin="/usr/local/bin/netscope"
 #   netscope_sensor_config="/usr/local/etc/netscope/config.toml"
 #       keys: listen (e.g. "192.0.2.1:7443"), socket_group, allow_host_changes,
 #       passive, state_dir. With no file nothing listens on the network and
@@ -40,6 +41,7 @@ load_rc_config $name
 : ${netscope_sensor_enable:="NO"}
 : ${netscope_sensor_config:=""}
 : ${netscope_sensor_socket:=""}
+: ${netscope_sensor_bin:="/usr/local/bin/netscope"}
 
 pidfile="/var/run/${name}.pid"
 command="/usr/sbin/daemon"
@@ -50,6 +52,6 @@ netscope_args="sensor serve"
 
 # daemon(8) supervises: -r restarts on crash, -P writes the supervisor pid,
 # -S -T log stderr to syslog.
-command_args="-r -P ${pidfile} -S -T netscope-sensor /usr/local/bin/netscope ${netscope_args} ${netscope_sensor_flags}"
+command_args="-r -P ${pidfile} -S -T netscope-sensor ${netscope_sensor_bin} ${netscope_args} ${netscope_sensor_flags}"
 
 run_rc_command "$1"

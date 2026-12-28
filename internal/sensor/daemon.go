@@ -8,10 +8,12 @@ import (
 	"crypto/ecdsa"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	demibase "github.com/DemiCloud/DemiBase"
@@ -34,9 +36,10 @@ type Config struct {
 	// AuthorizedClients lists client pins trusted without pairing, like
 	// authorized_keys. Remove an entry to revoke it.
 	AuthorizedClients []AuthorizedClient `toml:"authorized_clients"`
-	// StateDir holds the daemon identity key, paired clients and pairing
-	// tokens. Default: /var/db/netscope (/var/lib/netscope on Linux) for
-	// root, the per-user state directory otherwise.
+	// StateDir holds the daemon identity key, paired clients, pairing tokens
+	// and, when set, downloaded data. Default: state/sensor beside a portable
+	// binary, else /var/db/netscope (/var/lib/netscope on Linux) for root and
+	// the per-user state directory otherwise.
 	StateDir string `toml:"state_dir"`
 	// Database keeps the host table and the change-event history on disk so
 	// they survive restarts. Default false: history lives in memory only.
@@ -82,8 +85,28 @@ func SystemConfigPath() string {
 	return "/usr/local/etc/netscope/config.toml"
 }
 
+// PortableConfigFile is the daemon config beside a portable binary. It is not
+// config.toml, which the GUI rewrites with its own keys.
+const PortableConfigFile = "sensor.toml"
+
+// portableDir is the binary's folder in portable mode, else "". A variable so
+// tests can fake it.
+var portableDir = func() string {
+	if d := config.Dirs(); d.Portable {
+		return d.Config
+	}
+	return ""
+}
+
+// systemInstall reports whether the daemon owns system-wide state: root, and
+// not running from a portable folder.
+func systemInstall() bool {
+	return runtime.GOOS != "windows" && os.Geteuid() == 0 && portableDir() == ""
+}
+
 // ResolveConfigPath picks the config file: an explicit path, else
-// $NETSCOPE_CONFIG, else the system path if that file exists, else "" (defaults).
+// $NETSCOPE_CONFIG, else sensor.toml beside a portable binary or the system
+// path otherwise, if that file exists, else "" (defaults).
 func ResolveConfigPath(path string) string {
 	if path != "" {
 		return path
@@ -91,10 +114,12 @@ func ResolveConfigPath(path string) string {
 	if p := os.Getenv("NETSCOPE_CONFIG"); p != "" {
 		return p
 	}
-	if p := SystemConfigPath(); p != "" {
-		if _, err := os.Stat(p); err == nil {
-			return p
-		}
+	p := SystemConfigPath()
+	if dir := portableDir(); dir != "" {
+		p = filepath.Join(dir, PortableConfigFile)
+	}
+	if _, err := os.Stat(p); err == nil {
+		return p
 	}
 	return ""
 }
@@ -152,13 +177,28 @@ func (c Config) StateDirOrDefault() string {
 	if c.StateDir != "" {
 		return c.StateDir
 	}
-	if runtime.GOOS != "windows" && os.Geteuid() == 0 {
+	if dir := portableDir(); dir != "" {
+		return filepath.Join(dir, "state", "sensor")
+	}
+	if systemInstall() {
 		if runtime.GOOS == "linux" {
 			return "/var/lib/netscope"
 		}
 		return "/var/db/netscope"
 	}
 	return filepath.Join(config.StateDir(), "sensor")
+}
+
+// DataDirOrDefault is where the daemon keeps downloaded data (the OUI
+// database): the state directory when it is configured or system-wide, else
+// the data folder the front-ends use (beside a portable binary, or per user).
+func (c Config) DataDirOrDefault() string {
+	if c.StateDir == "" && !systemInstall() {
+		if d := config.DataDir(); d != "" {
+			return d
+		}
+	}
+	return c.StateDirOrDefault()
 }
 
 // OpenStore opens the pairing store and the daemon identity key, creating the
@@ -174,12 +214,21 @@ func (c Config) OpenStore() (*Store, *ecdsa.PrivateKey, error) {
 
 func (c Config) passive() bool { return c.Passive == nil || *c.Passive }
 
+// systemSocket is the root or service daemon's socket.
+var systemSocket = "/var/run/netscope/sensor.sock"
+
 // DefaultSocket is the unix socket path used when --socket is not given:
-// /var/run/netscope/sensor.sock for root, a per-user runtime or cache
-// directory otherwise.
+// /var/run/netscope/sensor.sock for root, the service manager's runtime
+// directory when it provides one (systemd RuntimeDirectory=), a per-user
+// runtime or cache directory otherwise.
 func DefaultSocket() string {
-	if runtime.GOOS != "windows" && os.Geteuid() == 0 {
-		return "/var/run/netscope/sensor.sock"
+	if runtime.GOOS != "windows" {
+		if os.Geteuid() == 0 {
+			return systemSocket
+		}
+		if d, _, _ := strings.Cut(os.Getenv("RUNTIME_DIRECTORY"), ":"); d != "" {
+			return filepath.Join(d, "sensor.sock")
+		}
 	}
 	if d := os.Getenv("XDG_RUNTIME_DIR"); d != "" {
 		return filepath.Join(d, "netscope", "sensor.sock")
@@ -188,6 +237,23 @@ func DefaultSocket() string {
 		return filepath.Join(d, "netscope", "sensor.sock")
 	}
 	return filepath.Join(os.TempDir(), fmt.Sprintf("netscope-%d", os.Getuid()), "sensor.sock")
+}
+
+// clientSocket is where attach and status connect by default: DefaultSocket,
+// or the system sensor's socket when only that one exists.
+func clientSocket() string {
+	own := DefaultSocket()
+	if runtime.GOOS == "windows" {
+		return own
+	}
+	if _, err := os.Stat(own); err == nil {
+		return own
+	}
+	// A permission error still selects it, so the dial reports the real cause.
+	if _, err := os.Stat(systemSocket); !errors.Is(err, fs.ErrNotExist) {
+		return systemSocket
+	}
+	return own
 }
 
 // ServeOptions configures Serve.
@@ -244,7 +310,12 @@ func Serve(ctx context.Context, o ServeOptions) error {
 		}
 	}
 
+	data := o.Config.DataDirOrDefault()
+	if _, err := os.Stat(filepath.Join(data, scan.OUIFileName)); err == nil {
+		scan.ReloadVendorDB(data) // an earlier "oui-update" saved it there
+	}
 	hub := scan.NewHub(scan.EngineOptions{
+		DataDir:            data,
 		HostChangesAllowed: o.Config.AllowHostChanges,
 		AppVersion:         o.AppVersion,
 		HistoryDir:         o.Config.historyDir(),
