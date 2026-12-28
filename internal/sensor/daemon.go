@@ -281,6 +281,7 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	if logf == nil {
 		logf = func(string, ...any) {}
 	}
+	logf("starting NetScope %s sensor", o.AppVersion)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	grouped := o.Config.SocketGroup != ""
