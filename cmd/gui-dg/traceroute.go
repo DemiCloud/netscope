@@ -53,7 +53,7 @@ func (w *window) openTraceroute(svc *Service, ip string) {
 			if row < 0 || row >= len(p.rows) {
 				return nil
 			}
-			return copyCellItems(traceColumns, traceCells(p.rows[row]), p.win.SetClipboard)
+			return copyCellItems(p.table, traceColumns, traceCells(p.rows[row]), p.win.SetClipboard)
 		}
 		return p
 	})

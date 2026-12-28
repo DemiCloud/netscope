@@ -138,7 +138,7 @@ func (w *window) openWorkers(svc *Service) {
 			if row < 0 || row >= len(st.order) {
 				return nil
 			}
-			return copyCellItems([]string{"Worker", "State", "Detail"}, workerCells(st.workers[st.order[row]]), d.win.SetClipboard)
+			return copyCellItems(d.workers, []string{"Worker", "State", "Detail"}, workerCells(st.workers[st.order[row]]), d.win.SetClipboard)
 		}
 		d.queue = &ui.Table{
 			Columns: []ui.Column{{Title: "Host", Width: 200}, {Title: "State", Width: 120}},
@@ -157,7 +157,7 @@ func (w *window) openWorkers(svc *Service) {
 				return nil
 			}
 			ip := st.qorder[row]
-			return copyCellItems([]string{"Host", "State"}, []string{ip, capitalize(string(st.queue[ip]))}, d.win.SetClipboard)
+			return copyCellItems(d.queue, []string{"Host", "State"}, []string{ip, capitalize(string(st.queue[ip]))}, d.win.SetClipboard)
 		}
 		return d
 	})

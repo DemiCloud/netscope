@@ -126,7 +126,7 @@ func (g *grid) rawMenu(put func(string)) func(row int) []ui.MenuItem {
 		for i, c := range g.t.Columns {
 			titles[i] = c.Title
 		}
-		items := copyCellItems(titles, g.rows[row].cells, put)
+		items := copyCellItems(g.t, titles, g.rows[row].cells, put)
 		sel := g.t.Selected()
 		if len(sel) == 0 {
 			sel = []int{row}

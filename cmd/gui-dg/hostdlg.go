@@ -142,7 +142,7 @@ func (w *window) openServices() {
 			{Label: "Copy Service Fingerprint", Do: func() { w.app.SetClipboard(svcFingerprint(s)) }},
 			{Separator: true},
 		}
-		return append(items, copyCellItems([]string{"Service Name", "IP", "Hostname", "Source", "Version"},
+		return append(items, copyCellItems(t, []string{"Service Name", "IP", "Hostname", "Source", "Version"},
 			w.reg.svcCells(s), w.app.SetClipboard)...)
 	}
 	b = newFilterBody(t, refresh, func() {

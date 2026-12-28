@@ -685,7 +685,7 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 			w.tl.dhcp(m.DHCP, now)
 		}
 		w.dhcp.upsert(x.id, x.cells(), now)
-		w.dhcp.setRaw(x.id, x.rawText())
+		w.dhcp.setRaw(x.id, x.text())
 	case m.L2Disc != nil:
 		w.reg.addL2Disc(*m.L2Disc, now)
 		w.tl.neighbor(m.L2Disc, now)

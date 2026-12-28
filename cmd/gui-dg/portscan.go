@@ -53,7 +53,7 @@ func (w *window) openPortScan(svc *Service, ip string) {
 			if row < 0 || row >= len(p.rows) {
 				return nil
 			}
-			return copyCellItems([]string{"Port", "Service"}, portScanCells(p.rows[row]), p.win.SetClipboard)
+			return copyCellItems(p.table, []string{"Port", "Service"}, portScanCells(p.rows[row]), p.win.SetClipboard)
 		}
 		return p
 	})

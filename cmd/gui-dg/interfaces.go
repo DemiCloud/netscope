@@ -156,7 +156,7 @@ func kvTable(win *ui.App, rows [][2]string) *ui.Table {
 		if row < 0 || row >= len(rows) {
 			return nil
 		}
-		return copyCellItems([]string{"Attribute", "Value"}, rows[row][:], win.SetClipboard)
+		return copyCellItems(t, []string{"Attribute", "Value"}, rows[row][:], win.SetClipboard)
 	}
 	return t
 }

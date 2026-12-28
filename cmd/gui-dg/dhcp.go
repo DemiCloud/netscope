@@ -111,7 +111,7 @@ func (x *dhcpExchange) addresses() string {
 			out = append(out, ip)
 		}
 	}
-	return strings.Join(out, " \u2192 ")
+	return strings.Join(out, dhcpArrow)
 }
 
 // last is the newest non-empty value of field.
@@ -146,13 +146,69 @@ func dhcpMessageCells(e netinfo.DHCPEvent) []string {
 		e.ClientIP, e.RequestedIP, e.OfferedIP, e.ServerIP, fmt.Sprintf("%08x", e.XID), e.VendorClass}
 }
 
-// rawText is every message of the exchange, one tab-separated line each.
-func (x *dhcpExchange) rawText() string {
-	lines := make([]string, len(x.events))
-	for i, e := range x.events {
-		lines[i] = strings.Join(dhcpMessageCells(e), "\t")
+// title names the client of the exchange.
+func (x *dhcpExchange) title() string {
+	title := "DHCP " + x.events[0].ClientMAC
+	if h := x.cells()[dhcpColName]; h != "" {
+		title += " (" + h + ")"
 	}
-	return strings.Join(lines, "\n")
+	return title
+}
+
+// text is every message of the exchange as a table that says whose it is.
+func (x *dhcpExchange) text() string {
+	titles := make([]string, len(dhcpMessageColumns))
+	for i, c := range dhcpMessageColumns {
+		titles[i] = c.Title
+	}
+	rows := make([][]string, len(x.events))
+	for i, e := range x.events {
+		rows[i] = dhcpMessageCells(e)
+	}
+	return x.title() + "\n" + tableText(titles, rows)
+}
+
+// DHCP tab columns holding something that can be a host.
+const (
+	dhcpColMAC     = 1
+	dhcpColName    = 2
+	dhcpColAddress = 4
+	dhcpColRelay   = 5
+	dhcpColServer  = 6
+)
+
+const dhcpArrow = " \u2192 "
+
+// dhcpClientCol reports whether col describes the client itself.
+func dhcpClientCol(col int) bool {
+	return col == dhcpColMAC || col == dhcpColName || col == dhcpColAddress
+}
+
+// dhcpChips are the chips of one DHCP cell, if its values name a host. The
+// client's own cells are one device, so its MAC vouches for them.
+func dhcpChips(cells []string, col int, known func(string) bool) []string {
+	if !dhcpClientCol(col) && col != dhcpColRelay && col != dhcpColServer {
+		return nil
+	}
+	if col >= len(cells) || cells[col] == "" {
+		return nil
+	}
+	values := []string{cells[col]}
+	if col == dhcpColAddress {
+		values = strings.Split(cells[col], dhcpArrow)
+	}
+	if dhcpClientCol(col) && known(cells[dhcpColMAC]) || slices.ContainsFunc(values, known) {
+		return values
+	}
+	return nil
+}
+
+// openDHCPHost shows the host a DHCP chip names, falling back to the client
+// for its own cells: an address it has not taken yet names no host.
+func (w *window) openDHCPHost(cells []string, col int, label string) {
+	if !w.openHost(label) && dhcpClientCol(col) {
+		w.openHost(cells[dhcpColMAC])
+	}
 }
 
 // wireDHCP opens the messages of a row on double-click or from its menu.
@@ -168,12 +224,26 @@ func (w *window) wireDHCP() {
 	}
 	menu := g.rawMenu(func(s string) { w.app.SetClipboard(s) })
 	g.t.OnActivate = open
+	g.t.Chips = func(row, col int) []string {
+		if row < 0 || row >= len(g.rows) {
+			return nil
+		}
+		return dhcpChips(g.rows[row].cells, col, func(ref string) bool { return w.hostRowFor(ref) >= 0 })
+	}
+	g.t.OnChipClick = func(row, col int, label string) {
+		if row >= 0 && row < len(g.rows) {
+			w.openDHCPHost(g.rows[row].cells, col, label)
+		}
+	}
 	g.t.OnMenu = func(row int) []ui.MenuItem {
 		items := menu(row)
 		if items == nil {
 			return nil
 		}
-		return append([]ui.MenuItem{{Label: "Details...", Do: func() { open(row) }}, {Separator: true}}, items...)
+		mac := g.rows[row].cells[dhcpColMAC]
+		return append([]ui.MenuItem{{Label: "Details...", Do: func() { open(row) }},
+			{Label: "Show in Hosts", Disabled: w.hostRowFor(mac) < 0, Do: func() { w.openHost(mac) }},
+			{Separator: true}}, items...)
 	}
 }
 
@@ -190,13 +260,9 @@ func (w *window) dhcpDetails(x *dhcpExchange) {
 		if row < 0 || row >= len(x.events) {
 			return nil
 		}
-		return copyCellItems(titles, dhcpMessageCells(x.events[row]), w.app.SetClipboard)
+		return copyCellItems(t, titles, dhcpMessageCells(x.events[row]), w.app.SetClipboard)
 	}
-	title := "DHCP " + x.events[0].ClientMAC
-	if h := x.cells()[2]; h != "" {
-		title += " (" + h + ")"
-	}
-	(&ui.Dialog{Title: title, Body: &tableBody{t}, BodySize: ui.Size{W: 900, H: 360},
-		Left:  []ui.DialogButton{{Label: "Copy All", Keep: true, Do: func() { w.app.SetClipboard(x.rawText()) }}},
+	(&ui.Dialog{Title: x.title(), Body: &tableBody{t}, BodySize: ui.Size{W: 900, H: 360},
+		Left:  []ui.DialogButton{{Label: "Copy All", Keep: true, Do: func() { w.app.SetClipboard(x.text()) }}},
 		Right: []ui.DialogButton{{Label: "Close", Default: true, Cancel: true}}}).Open(w.app)
 }

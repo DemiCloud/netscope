@@ -55,8 +55,8 @@ func (w *window) hostMenu(row int) []ui.MenuItem {
 	}
 	sel := w.selectedHosts(row)
 	copyAs := ui.MenuItem{Label: "Copy as", Sub: []ui.MenuItem{
-		{Label: "TSV", Do: func() { w.app.SetClipboard(rowsTSV(nil, w.hostsTable.Rows(true))) }},
-		{Label: "CSV", Do: func() { w.app.SetClipboard(rowsCSV(nil, w.hostsTable.Rows(true))) }},
+		{Label: "TSV", Do: func() { w.app.SetClipboard(rowsTSV(shownTitles(w.hostsTable), w.hostsTable.Rows(true))) }},
+		{Label: "CSV", Do: func() { w.app.SetClipboard(rowsCSV(shownTitles(w.hostsTable), w.hostsTable.Rows(true))) }},
 		{Label: "JSON", Do: func() {
 			if b, err := hostsJSON(sel); err == nil {
 				w.app.SetClipboard(string(b))
