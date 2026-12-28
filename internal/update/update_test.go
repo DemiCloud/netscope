@@ -24,6 +24,9 @@ func TestNewer(t *testing.T) {
 		{"v1.0.0-rc1", "v1.0.0-rc2", true},
 		{"v1.0.0+a", "v1.0.0+b", false},
 		{"dev", "v1.0.0", false},
+		{"v1.0.0-3-gabc1234", "v1.0.0", false},
+		{"v1.0.0-3-gabc1234-dirty", "v1.0.1", true},
+		{"v1.0.0-rc1-3-gabc1234", "v1.0.0", true},
 		{"v1.0.0", "garbage", false},
 		{"", "v1.0.0", false},
 	}

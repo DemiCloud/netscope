@@ -1,9 +1,14 @@
 package update
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 )
+
+// describeSuffix is what `git describe --dirty` appends to a build past a tag.
+// Such a build is newer than the tag, not a pre-release of it.
+var describeSuffix = regexp.MustCompile(`(-[0-9]+-g[0-9a-f]+)?(-dirty)?$`)
 
 type semver struct {
 	nums [3]int
@@ -13,6 +18,7 @@ type semver struct {
 func parseVersion(s string) (semver, bool) {
 	var v semver
 	s = strings.TrimPrefix(strings.TrimSpace(s), "v")
+	s = describeSuffix.ReplaceAllString(s, "")
 	if i := strings.IndexByte(s, '+'); i >= 0 {
 		s = s[:i]
 	}
