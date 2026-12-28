@@ -57,7 +57,7 @@ func plural(n int, word string) string {
 func (w *window) openHardening(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.HardeningCheck]{
 		Key: "hardening", Title: "Security Check", Size: ui.Size{W: 900, H: 360},
-		Cols: []ui.Column{{Title: "Result", Width: 80}, {Title: "Check", Width: 260},
+		Cols: []ui.Column{{Title: "Result", Width: 100}, {Title: "Check", Width: 260},
 			{Title: "Detail", Width: 240}, {Title: "Remediation", Width: 420}},
 		Cells: hardeningCells, Empty: "No checks for this operating system.",
 		Less: func(col int, a, b netinfo.HardeningCheck) bool {

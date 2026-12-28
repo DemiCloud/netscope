@@ -24,9 +24,19 @@ type HardeningCheck struct {
 }
 
 // HardeningChecks reads the local host's settings and grades them. The set of
-// checks depends on the OS; an OS without checks returns nil.
+// checks depends on the OS; every OS has the listening-services check.
 func HardeningChecks() []HardeningCheck {
-	return append(platformHardening(), gradeExposure(ReadSockets()))
+	return dropPassHints(append(platformHardening(), gradeExposure(ReadSockets())))
+}
+
+// dropPassHints clears the remediation of checks that need none.
+func dropPassHints(checks []HardeningCheck) []HardeningCheck {
+	for i := range checks {
+		if checks[i].Status == HardenPass {
+			checks[i].Hint = ""
+		}
+	}
+	return checks
 }
 
 // riskyPorts are legacy or high-value remote-access services that should not

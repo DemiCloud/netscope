@@ -2,10 +2,7 @@
 
 package netinfo
 
-import (
-	"os"
-	"strings"
-)
+import "strings"
 
 // confValue returns the last "key=value" / "key = value" assignment of key in
 // ini-style text, ignoring comments and section headers; ok is false when absent.
@@ -47,9 +44,9 @@ func gradeLLMNR(text string, have bool) HardeningCheck {
 }
 
 // gradeSMB1 grades Samba's minimum protocol from smb.conf text.
-func gradeSMB1(text string, have bool) HardeningCheck {
+func gradeSMB1(text string, have bool, path string) HardeningCheck {
 	c := HardeningCheck{ID: "smb1", Title: "SMBv1 server",
-		Hint: "Set server min protocol = SMB2 in /etc/samba/smb.conf"}
+		Hint: "Set server min protocol = SMB2 in " + path}
 	if !have {
 		c.Status, c.Detail = HardenPass, "Samba not installed"
 		return c
@@ -85,13 +82,20 @@ func gradeUFW(text string, have bool) HardeningCheck {
 	return c
 }
 
-func platformHardening() []HardeningCheck {
-	uf, uerr := os.ReadFile("/etc/ufw/ufw.conf")
-	rt, rerr := os.ReadFile("/etc/systemd/resolved.conf")
-	sm, serr := os.ReadFile("/etc/samba/smb.conf")
-	return []HardeningCheck{
-		gradeLLMNR(string(rt), rerr == nil),
-		gradeSMB1(string(sm), serr == nil),
-		gradeUFW(string(uf), uerr == nil),
+// gradePacketFilter grades FreeBSD's firewalls from "pfctl -s info" output
+// (empty when unreadable) and the net.inet.ip.fw.enable sysctl (ipfw).
+func gradePacketFilter(pfInfo, ipfwEnable string) HardeningCheck {
+	c := HardeningCheck{ID: "fw-pf", Title: "Firewall (pf / ipfw)",
+		Hint: "Enable a firewall: service pf enable && service pf start"}
+	switch {
+	case strings.Contains(pfInfo, "Status: Enabled"):
+		c.Status, c.Detail = HardenPass, "pf enabled"
+	case strings.TrimSpace(ipfwEnable) == "1":
+		c.Status, c.Detail = HardenPass, "ipfw enabled"
+	case strings.Contains(pfInfo, "Status: Disabled"):
+		c.Status, c.Detail = HardenFail, "pf is disabled and ipfw is not active"
+	default:
+		c.Status, c.Detail = HardenUnknown, "pf state not readable (needs root)"
 	}
+	return c
 }

@@ -33,7 +33,7 @@ func TestGradeSMB1(t *testing.T) {
 		{"", false, HardenPass},
 	}
 	for _, c := range cases {
-		if got := gradeSMB1(c.text, c.have).Status; got != c.want {
+		if got := gradeSMB1(c.text, c.have, "smb.conf").Status; got != c.want {
 			t.Errorf("%q: %s, want %s", c.text, got, c.want)
 		}
 	}
@@ -71,5 +71,26 @@ func TestGradeUFWAndFirewallProfile(t *testing.T) {
 		if got := gradeFirewallProfile("x", "Public", c.en, c.in, c.have).Status; got != c.want {
 			t.Errorf("%+v = %v", c, got)
 		}
+	}
+}
+
+func TestGradePacketFilter(t *testing.T) {
+	cases := []struct{ pf, ipfw, want string }{
+		{"Status: Enabled for 0 days 01:00:00\n", "", HardenPass},
+		{"Status: Disabled\n", "1\n", HardenPass},
+		{"Status: Disabled\n", "", HardenFail},
+		{"", "", HardenUnknown},
+	}
+	for _, c := range cases {
+		if got := gradePacketFilter(c.pf, c.ipfw).Status; got != c.want {
+			t.Errorf("%q %q: %s, want %s", c.pf, c.ipfw, got, c.want)
+		}
+	}
+}
+
+func TestDropPassHints(t *testing.T) {
+	got := dropPassHints([]HardeningCheck{{Status: HardenPass, Hint: "x"}, {Status: HardenFail, Hint: "y"}})
+	if got[0].Hint != "" || got[1].Hint != "y" {
+		t.Fatalf("hints = %+v", got)
 	}
 }
