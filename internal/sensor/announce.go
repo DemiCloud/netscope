@@ -64,7 +64,7 @@ func configHintPath(path string) string {
 // announce logs what a client needs to connect and who may: the sensor's
 // fingerprint, the listening addresses (nil ln: none) and the trusted clients.
 func announce(logf func(string, ...any), pin, configPath string, ln net.Addr, st *Store) {
-	logf("sensor fingerprint: %q", FormatPin(pin))
+	logf("fingerprint: %q", FormatPin(pin))
 	if ln == nil {
 		logf("not listening on the network; to allow a remote client, add [[authorized_clients]] to %s and restart",
 			configHintPath(configPath))

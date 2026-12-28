@@ -335,7 +335,7 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	}
 	defer hub.Close()
 	go serveStatus(ctx, StatusSocket(o.Socket), sockMode, hub, logf)
-	logf("sensor listening on %s (host changes allowed: %v, passive: %v)",
+	logf("listening on %s (host changes allowed: %v, passive: %v)",
 		o.Socket, o.Config.AllowHostChanges, o.Config.passive())
 
 	st, key, err := o.Config.OpenStore()
