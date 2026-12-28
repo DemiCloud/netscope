@@ -147,10 +147,10 @@ func LoadConfig(path string) (Config, error) {
 		a.Pin = NormalizePin(a.Pin)
 		c.AuthorizedClients[i].Pin = a.Pin
 		if !ValidPin(a.Pin) {
-			return c, fmt.Errorf("config: authorized_clients[%d]: pin is missing or malformed", i)
+			return c, fmt.Errorf("config: authorized_clients[%d]: fingerprint is missing or malformed", i)
 		}
 		if seen[a.Pin] {
-			return c, fmt.Errorf("config: authorized_clients[%d]: duplicate pin", i)
+			return c, fmt.Errorf("config: authorized_clients[%d]: duplicate fingerprint", i)
 		}
 		seen[a.Pin] = true
 	}
@@ -164,7 +164,7 @@ func LoadConfig(path string) (Config, error) {
 // AuthorizedClient is a client trusted by its SPKI pin from the config file.
 type AuthorizedClient struct {
 	Name string `toml:"name"`
-	Pin  string `toml:"pin"`
+	Pin  string `toml:"fingerprint"`
 }
 
 // NewStore returns the pairing store for the config, including its

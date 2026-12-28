@@ -102,6 +102,19 @@ func TestLoadConfigListen(t *testing.T) {
 	}
 }
 
+func TestLoadConfigAuthorizedFingerprint(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "c.toml")
+	fp := "abababababababababababababababab"
+	cfg := "[[authorized_clients]]\nname = \"alice\"\nfingerprint = \"" + fp + "\"\n"
+	if err := os.WriteFile(p, []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := LoadConfig(p)
+	if err != nil || len(c.AuthorizedClients) != 1 || c.AuthorizedClients[0].Pin != fp {
+		t.Fatalf("authorized client: %+v %v", c, err)
+	}
+}
+
 func TestServeAttachEndToEnd(t *testing.T) {
 	dir, err := os.MkdirTemp("", "ns") // short path: unix socket limit
 	if err != nil {

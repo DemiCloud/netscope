@@ -59,7 +59,7 @@ func TestTLSSensorDefaults(t *testing.T) {
 	if err := validateSensor(nil, -1, s); err != nil {
 		t.Errorf("validate: %v", err)
 	}
-	want := "[[authorized_clients]]\nname = \"alice\"\npin = \"abcd\"\n"
+	want := "[[authorized_clients]]\nname = \"alice\"\nfingerprint = \"abcd\"\n"
 	if got := authorizedClient("alice", "abcd"); got != want {
 		t.Errorf("config entry: %q", got)
 	}

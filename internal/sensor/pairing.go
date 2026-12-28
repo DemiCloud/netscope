@@ -35,7 +35,7 @@ const (
 )
 
 // PairingURI is the one-time string printed by `sensor pair`:
-// netscope://host:port?pin=<spki-sha256-hex>&token=<128-bit-hex>.
+// netscope://host:port?fingerprint=<spki-sha256-hex>&token=<128-bit-hex>.
 type PairingURI struct {
 	Addr  string // host:port
 	Pin   string
@@ -43,7 +43,7 @@ type PairingURI struct {
 }
 
 func (u PairingURI) String() string {
-	q := url.Values{"pin": {u.Pin}, "token": {u.Token}}
+	q := url.Values{"fingerprint": {u.Pin}, "token": {u.Token}}
 	return "netscope://" + u.Addr + "?" + q.Encode()
 }
 
@@ -57,9 +57,9 @@ func ParsePairingURI(s string) (PairingURI, error) {
 	if err != nil || host == "" || port == "" {
 		return PairingURI{}, errors.New("pairing string needs host:port")
 	}
-	p := PairingURI{Addr: u.Host, Pin: NormalizePin(u.Query().Get("pin")), Token: u.Query().Get("token")}
+	p := PairingURI{Addr: u.Host, Pin: NormalizePin(u.Query().Get("fingerprint")), Token: u.Query().Get("token")}
 	if !ValidPin(p.Pin) {
-		return PairingURI{}, errors.New("pairing string has a bad pin")
+		return PairingURI{}, errors.New("pairing string has a bad fingerprint")
 	}
 	if b, err := hex.DecodeString(p.Token); err != nil || len(b) != 16 {
 		return PairingURI{}, errors.New("pairing string has a bad token")
@@ -70,7 +70,7 @@ func ParsePairingURI(s string) (PairingURI, error) {
 // Client is one paired client (identified by its SPKI pin).
 type Client struct {
 	Name  string    `json:"name"`
-	Pin   string    `json:"pin"`
+	Pin   string    `json:"fingerprint"`
 	Added time.Time `json:"added"`
 }
 
@@ -125,7 +125,7 @@ func (s *Store) IsPaired(pin string) bool {
 func (s *Store) AddClient(name, pin string) error {
 	pin = NormalizePin(pin)
 	if !ValidPin(pin) {
-		return errors.New("bad pin")
+		return errors.New("bad fingerprint")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -171,7 +171,7 @@ func (s *Store) Revoke(sel string) (Client, error) {
 		return Client{}, fmt.Errorf("no paired client matches %q", sel)
 	case 1:
 	default:
-		return Client{}, fmt.Errorf("%q matches %d clients; use a longer pin prefix", sel, len(hit))
+		return Client{}, fmt.Errorf("%q matches %d clients; use a longer fingerprint prefix", sel, len(hit))
 	}
 	c := l[hit[0]]
 	out := append(append([]Client(nil), l[:hit[0]]...), l[hit[0]+1:]...)

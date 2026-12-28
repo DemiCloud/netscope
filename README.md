@@ -85,7 +85,7 @@ config on the remote host:
 ```toml
 [[authorized_clients]]
 name = "alice-laptop"
-pin = "<fingerprint>"
+fingerprint = "<fingerprint>"
 ```
 
 Run `netscope sensor serve --config <file>` there; it prints its address and fingerprint. Enter

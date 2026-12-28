@@ -72,7 +72,7 @@ func TestLoadConfigDefaultListen(t *testing.T) {
 		}
 		return c
 	}
-	client := "[[authorized_clients]]\npin = \"" + strings.Repeat("ab", 16) + "\"\n"
+	client := "[[authorized_clients]]\nfingerprint = \"" + strings.Repeat("ab", 16) + "\"\n"
 	if got := load("").Listen; got != "" {
 		t.Errorf("no clients: listen %q, want none", got)
 	}

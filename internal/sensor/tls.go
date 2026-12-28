@@ -318,7 +318,7 @@ func ProbePin(ctx context.Context, addr, socks string, key *ecdsa.PrivateKey) (s
 
 func dialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey, alpn string) (*tlsClientConn, error) {
 	if !ValidPin(ep.Pin) {
-		return nil, errors.New("sensor pin is missing or malformed")
+		return nil, errors.New("sensor fingerprint is missing or malformed")
 	}
 	cert, err := Certificate(key, "netscope-client")
 	if err != nil {
@@ -349,7 +349,7 @@ func dialTLS(ctx context.Context, ep Endpoint, key *ecdsa.PrivateKey, alpn strin
 			}
 			got := pinOf(cs.PeerCertificates[0].RawSubjectPublicKeyInfo)
 			if subtle.ConstantTimeCompare([]byte(got), []byte(ep.Pin)) != 1 {
-				return errors.New("sensor key does not match the saved pin: possible impersonation")
+				return errors.New("sensor key does not match the saved fingerprint: possible impersonation")
 			}
 			if cs.NegotiatedProtocol != alpn {
 				return errors.New("sensor does not speak " + alpn)

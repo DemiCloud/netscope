@@ -370,7 +370,7 @@ func (w *window) openAddForm() {
 
 // authorizedClient is the sensor config entry that trusts a client.
 func authorizedClient(name, pin string) string {
-	return fmt.Sprintf("[[authorized_clients]]\nname = %q\npin = %q\n", name, pin)
+	return fmt.Sprintf("[[authorized_clients]]\nname = %q\nfingerprint = %q\n", name, pin)
 }
 
 // explainRefusal says how to make the sensor trust this computer.

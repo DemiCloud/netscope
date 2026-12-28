@@ -43,7 +43,7 @@ internal/
     daemon.go         ← Config (listen, socket_group, allow_host_changes, passive, state_dir), Serve (unix socket)
     attach.go         ← `sensor attach`: stdio bridge to the daemon socket (used over SSH)
     ssh.go            ← DialSSH: system ssh client, BatchMode, marker line, host validation
-    identity.go       ← persistent ECDSA key, SPKI SHA-256 pin
+    identity.go       ← persistent ECDSA key, SPKI SHA-256 fingerprint
     pairing.go        ← Store: paired clients, one-time tokens, pairing URI (netscope://)
     tls.go            ← mutual-TLS listener and client, pairing handshake, rate limit, SOCKS5
     socket_*.go       ← per-OS socket helpers (stale-socket check, socket_group)

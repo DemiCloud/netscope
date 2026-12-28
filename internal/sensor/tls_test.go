@@ -166,7 +166,7 @@ func TestTLSWrongPinRefused(t *testing.T) {
 	f := newTLSFixture(t)
 	key, _ := clientKey(t)
 	bad := strings.Repeat("ab", 32)
-	if _, err := DialTLS(context.Background(), Endpoint{Addr: f.addr, Pin: bad}, key); err == nil || !strings.Contains(err.Error(), "pin") {
+	if _, err := DialTLS(context.Background(), Endpoint{Addr: f.addr, Pin: bad}, key); err == nil || !strings.Contains(err.Error(), "fingerprint") {
 		t.Fatalf("wrong pin accepted: %v", err)
 	}
 	// Pairing against a wrong pin must not send, and so not burn, the token.
@@ -250,7 +250,7 @@ func TestPairingURIRoundTrip(t *testing.T) {
 	if err != nil || got != u {
 		t.Fatalf("%+v %v", got, err)
 	}
-	for _, bad := range []string{"", "http://x:1", "netscope://host?pin=a&token=b", "netscope://h:1?pin=" + u.Pin + "&token=zz"} {
+	for _, bad := range []string{"", "http://x:1", "netscope://host?fingerprint=a&token=b", "netscope://h:1?fingerprint=" + u.Pin + "&token=zz"} {
 		if _, err := ParsePairingURI(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}

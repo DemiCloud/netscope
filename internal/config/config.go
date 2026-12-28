@@ -96,7 +96,7 @@ type SensorConfig struct {
 	// TLS is the host:port of the sensor's mutual-TLS listener.
 	TLS string `toml:"tls,omitempty"`
 	// Pin is the sensor's SPKI SHA-256 (hex), set when pairing.
-	Pin string `toml:"pin,omitempty"`
+	Pin string `toml:"fingerprint,omitempty"`
 	// Socks is an optional SOCKS5 proxy (host:port) to reach a TLS sensor.
 	Socks string `toml:"socks,omitempty"`
 }

@@ -25,7 +25,7 @@ Commands:
   serve        run the daemon
   attach       bridge stdin/stdout to a running daemon (for SSH)
   pair         print a one-time pairing string for TLS clients
-  fingerprint  print the daemon's identity pin
+  fingerprint  print the daemon's identity fingerprint
   clients      list paired clients, or revoke one
   install      install as a Windows service
   uninstall    remove the Windows service
@@ -38,8 +38,8 @@ var sensorSub = map[string]struct{ desc, usage string }{
 	"serve":       {"Run the sensor daemon.", "netscope sensor serve [OPTIONS]"},
 	"attach":      {"Bridge stdin/stdout to a running daemon, for use over SSH.", "netscope sensor attach [OPTIONS]"},
 	"pair":        {"Print a one-time pairing string for the TLS listener.", "netscope sensor pair [OPTIONS]"},
-	"fingerprint": {"Print the daemon's identity pin.", "netscope sensor fingerprint [OPTIONS]"},
-	"clients":     {"List paired clients, or revoke one by name or pin.", "netscope sensor clients [OPTIONS] [revoke NAME|PIN]"},
+	"fingerprint": {"Print the daemon's identity fingerprint.", "netscope sensor fingerprint [OPTIONS]"},
+	"clients":     {"List paired clients, or revoke one by name or fingerprint.", "netscope sensor clients [OPTIONS] [revoke NAME|FINGERPRINT]"},
 	"install":     {"Install the sensor as a Windows service.", "netscope sensor install [OPTIONS]"},
 	"uninstall":   {"Remove the Windows service.", "netscope sensor uninstall"},
 }
@@ -295,7 +295,7 @@ func runClients(cfgPath string, rest []string) int {
 		fmt.Printf("revoked %s (%s)\n", c.Name, c.Pin[:8])
 		return 0
 	}
-	fmt.Fprintln(os.Stderr, "usage: netscope sensor clients [OPTIONS] [revoke NAME|PIN]")
+	fmt.Fprintln(os.Stderr, "usage: netscope sensor clients [OPTIONS] [revoke NAME|FINGERPRINT]")
 	return 2
 }
 
