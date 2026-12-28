@@ -34,9 +34,9 @@ func neighborCells(e *netinfo.L2DiscEvent) []string {
 
 // neighborsPlaceholder is the Neighbors tab's empty text; has is whether the
 // active sensor offers LLDP/CDP capture.
-func neighborsPlaceholder(has bool) string {
+func neighborsPlaceholder(has, elevated bool) string {
 	if has {
-		return "No LLDP or CDP advertisements seen yet (needs administrator rights)."
+		return captureEmpty("No LLDP or CDP advertisements seen yet", elevated)
 	}
 	return "LLDP/CDP capture is not available on this sensor."
 }

@@ -116,7 +116,7 @@ func TestDialogKeyTitleAndPlaceholder(t *testing.T) {
 	if !strings.Contains(dialogTitle("ARP", b), "Lab") {
 		t.Error("title lacks host")
 	}
-	if dhcpPlaceholder(true) == dhcpPlaceholder(false) {
+	if dhcpPlaceholder(true, true) == dhcpPlaceholder(false, true) {
 		t.Error("placeholder ignores capability")
 	}
 }
@@ -186,5 +186,14 @@ func TestProtoOverlap(t *testing.T) {
 		if got := protoOverlap(c.msg); got != c.want {
 			t.Errorf("%+v: %v, want %v", c.msg, got, c.want)
 		}
+	}
+}
+
+func TestCaptureEmpty(t *testing.T) {
+	if got := dhcpPlaceholder(true, true); strings.Contains(got, "administrator") {
+		t.Errorf("elevated sensor: %q", got)
+	}
+	if got := dhcpPlaceholder(true, false); !strings.Contains(got, "administrator") {
+		t.Errorf("unprivileged sensor: %q", got)
 	}
 }

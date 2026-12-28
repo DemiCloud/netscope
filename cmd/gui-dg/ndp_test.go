@@ -67,7 +67,7 @@ func TestNDPRows(t *testing.T) {
 	if len(rows) != 2 || rows[0].ID != "fe80::1" || rows[0].Cells[1] != "link-local" || rows[0].Cells[2] != ndpMAC {
 		t.Errorf("rows = %+v", rows)
 	}
-	if ndpPlaceholder(true) == ndpPlaceholder(false) {
+	if ndpPlaceholder(true, true) == ndpPlaceholder(false, true) {
 		t.Error("placeholders equal")
 	}
 }

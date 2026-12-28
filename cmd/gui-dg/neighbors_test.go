@@ -35,7 +35,7 @@ func TestNeighborCells(t *testing.T) {
 	if neighborID(&a) == neighborID(&b) {
 		t.Error("protocol must be part of the row identity")
 	}
-	if neighborsPlaceholder(true) == neighborsPlaceholder(false) {
+	if neighborsPlaceholder(true, true) == neighborsPlaceholder(false, true) {
 		t.Error("placeholder ignores capability")
 	}
 }

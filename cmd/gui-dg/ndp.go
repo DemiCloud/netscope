@@ -64,9 +64,9 @@ func isEUI64(ip, mac string) bool {
 
 // ndpPlaceholder is the NDP tab's empty text; has is whether the active
 // sensor offers NDP capture.
-func ndpPlaceholder(has bool) string {
+func ndpPlaceholder(has, elevated bool) string {
 	if has {
-		return "No IPv6 neighbor discovery seen yet (needs administrator rights)."
+		return captureEmpty("No IPv6 neighbor discovery seen yet", elevated)
 	}
 	return "NDP capture is not available on this sensor."
 }

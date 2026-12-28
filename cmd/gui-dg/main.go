@@ -297,14 +297,14 @@ func (w *window) buildPages(state config.State) {
 	w.dhcp = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Type", Width: 90}, {Title: "Client MAC", Width: 140},
 		{Title: "Hostname", Width: 160}, {Title: "Client IP", Width: 120}, {Title: "Requested IP", Width: 120},
 		{Title: "Offered IP", Width: 120}, {Title: "Server IP", Width: 120}},
-		dhcpPlaceholder(false), false)
+		dhcpPlaceholder(false, false), false)
 	w.neighbors = mk([]ui.Column{{Title: "Protocol", Width: 100}, {Title: "Device", Width: 200}, {Title: "Port", Width: 160},
 		{Title: "Platform / Description", Width: 280}, {Title: "Address", Width: 180}, seen},
-		neighborsPlaceholder(false), true)
+		neighborsPlaceholder(false, false), true)
 	w.neighbors.chips = map[int]string{1: "\x00", 4: ", "} // Device (one chip), Address
 	w.ndp = mk([]ui.Column{{Title: "IPv6 Address", Width: 300}, {Title: "Scope", Width: 90}, {Title: "MAC", Width: 140},
 		{Title: "IPv4 (mDNS)", Width: 160}, seen},
-		ndpPlaceholder(false), true)
+		ndpPlaceholder(false, false), true)
 	w.network = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Source", Width: 90}, {Title: "IP", Width: 120},
 		{Title: "Name", Width: 220}, {Title: "Details", Width: 320}, {Title: "Seen", Width: 60}},
 		"No network events yet.", false)
@@ -415,11 +415,20 @@ func (w *window) buildPages(state config.State) {
 	}
 }
 
+// captureEmpty is a capture tab's empty text; elevated is whether the sensor,
+// not this GUI, has the rights capture needs.
+func captureEmpty(what string, elevated bool) string {
+	if elevated {
+		return what + "."
+	}
+	return what + " (the sensor needs administrator rights)."
+}
+
 // dhcpPlaceholder is the DHCP tab's empty text; has is whether the active
 // sensor offers DHCP capture.
-func dhcpPlaceholder(has bool) string {
+func dhcpPlaceholder(has, elevated bool) string {
 	if has {
-		return "No DHCP traffic captured (needs administrator rights)."
+		return captureEmpty("No DHCP traffic captured yet", elevated)
 	}
 	return "DHCP capture is not available on this sensor."
 }
@@ -532,9 +541,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 			w.status = n.Note()
 		}
 		w.menu.Menus = w.menus() // capability-gated items
-		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"))
-		w.neighbors.t.Placeholder = neighborsPlaceholder(w.svc.Has("l2disc"))
-		w.ndp.t.Placeholder = ndpPlaceholder(w.svc.Has("ndp"))
+		w.dhcp.t.Placeholder = dhcpPlaceholder(w.svc.Has("dhcp"), w.svc.Elevated())
+		w.neighbors.t.Placeholder = neighborsPlaceholder(w.svc.Has("l2disc"), w.svc.Elevated())
+		w.ndp.t.Placeholder = ndpPlaceholder(w.svc.Has("ndp"), w.svc.Elevated())
 		daemon := w.svc.IsDaemon() // a daemon runs its own passive listeners
 		if !daemon && w.cfg.Scan.BroadcastListen != "" && !w.proxyOn {
 			w.svc.Send(scan.ServiceCmd{Cmd: "bcast-start", BcastListen: w.cfg.Scan.BroadcastListen})
