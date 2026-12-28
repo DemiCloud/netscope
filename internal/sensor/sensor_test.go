@@ -113,7 +113,7 @@ func TestServeAttachEndToEnd(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- Serve(ctx, ServeOptions{Socket: sock, Config: Config{Passive: &off}})
+		done <- Serve(ctx, ServeOptions{Socket: sock, Config: Config{Passive: &off, StateDir: t.TempDir()}})
 	}()
 	t.Cleanup(func() { cancel(); <-done })
 	// The socket appears at bind time and is chmodded just after, inside a

@@ -14,6 +14,8 @@
 # on the network and host-changing commands are refused):
 #   listen             = "192.0.2.10:7443"  # mutual-TLS listener; pair with
 #                                           # `netscope sensor pair --config ... --host 192.0.2.10`
+#   [[authorized_clients]]                  # name, pin: trusted GUIs; listens on :7443
+#                                           # if listen is unset (put these tables last)
 #   socket_group       = "netscope"         # group allowed to use the unix socket
 #   allow_host_changes = false              # ARP/DNS/route/hosts modification by clients
 #   passive            = true               # keep broadcast/ARP/DHCP capture while detached

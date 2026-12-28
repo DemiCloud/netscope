@@ -2,8 +2,10 @@ package guidg
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
+	"fmt"
+	"net"
+	"os"
 	"strings"
 	"time"
 
@@ -113,6 +115,11 @@ func (w *window) onDown(s *Service, err error) {
 	case errors.As(err, &de):
 		w.status = "sensor detached: " + de.Reason
 		return
+	case errors.Is(err, sensor.ErrRefused):
+		// Retrying cannot help and trips the sensor's failure limit.
+		w.status = "sensor does not trust this computer"
+		w.explainRefusal(s.Label)
+		return
 	case err != nil:
 		w.status = "sensor offline: " + err.Error()
 	default:
@@ -152,8 +159,9 @@ func (w *window) sensorPickerMenu() []ui.MenuItem {
 		remove = append(remove, ui.MenuItem{Label: s.Name, Do: func() { w.removeSensor(i) }})
 	}
 	items = append(items, ui.MenuItem{Separator: true},
+		ui.MenuItem{Label: "Add Sensor...", Do: w.openAddForm},
 		ui.MenuItem{Label: "Add SSH Sensor...", Do: func() { w.openSensorForm(-1) }},
-		ui.MenuItem{Label: "Pair TLS Sensor...", Do: w.openPairForm},
+		ui.MenuItem{Label: "Pair with One-Time String...", Do: w.openPairForm},
 		ui.MenuItem{Label: "Copy Client Fingerprint", Do: w.copyClientFingerprint})
 	if len(edit) > 0 {
 		items = append(items, ui.MenuItem{Label: "Edit Sensor", Sub: edit}, ui.MenuItem{Label: "Remove Sensor", Sub: remove})
@@ -195,6 +203,7 @@ type sensorForm struct {
 	name, ssh, command, socket ui.Field
 	tls, pin, socks            ui.Field
 	isTLS                      bool
+	mine                       string // this computer's fingerprint, shown when adding by address
 	err                        string
 	focused                    bool
 }
@@ -203,10 +212,20 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 	th := c.Theme()
 	lh := c.LineHeight(13, false)
 	if !b.focused {
-		c.App().Focus(&b.name)
+		if b.isTLS {
+			c.App().Focus(&b.tls)
+		} else {
+			c.App().Focus(&b.name)
+		}
 		b.focused = true
 	}
 	y := r.Y
+	if b.mine != "" {
+		c.Text("This computer's fingerprint (the sensor's config must list it):", r.X, y, 13, false, th.Muted)
+		y += lh + c.Px(2)
+		c.Text(b.mine, r.X, y, 13, false, th.Text)
+		y += lh + c.Px(10)
+	}
 	type row struct {
 		label string
 		f     *ui.Field
@@ -219,9 +238,9 @@ func (b *sensorForm) Draw(c *ui.Canvas, r ui.Rect) {
 	}
 	if b.isTLS {
 		rows = []row{
-			{"Name", &b.name},
-			{"TLS address (host:port)", &b.tls},
+			{"Address (IP or host, port " + sensor.DefaultPort + " if none)", &b.tls},
 			{"Sensor fingerprint (leave empty to check it on first connect)", &b.pin},
+			{"Name (optional)", &b.name},
 			{"SOCKS5 proxy (optional host:port)", &b.socks},
 		}
 	}
@@ -243,8 +262,7 @@ func (b *sensorForm) save() bool {
 		RemoteCommand: strings.TrimSpace(b.command.Text), RemoteSocket: strings.TrimSpace(b.socket.Text),
 	}
 	if b.isTLS {
-		s = config.SensorConfig{Name: strings.TrimSpace(b.name.Text), TLS: strings.TrimSpace(b.tls.Text),
-			Pin: sensor.NormalizePin(b.pin.Text), Socks: strings.TrimSpace(b.socks.Text)}
+		s = tlsSensor(b.name.Text, b.tls.Text, b.pin.Text, b.socks.Text)
 	}
 	if b.isTLS && s.Pin == "" {
 		return b.trustOnFirstUse(s)
@@ -290,27 +308,84 @@ func (b *sensorForm) trustOnFirstUse(s config.SensorConfig) bool {
 				sensor.FormatPin(pin)+"\n\nCompare it with `netscope sensor fingerprint` on the sensor. "+
 				"Trust it only if they match.", "Trust", func() {
 				b.store(s)
-				w.app.Toast("Trusted " + s.Name)
 			})
 		})
 	}()
 	return true
 }
 
-// store saves s as a new sensor or over the one being edited.
+// tlsSensor builds a saved sensor from typed fields: the port and the name
+// may be left out.
+func tlsSensor(name, addr, pin, socks string) config.SensorConfig {
+	s := config.SensorConfig{Name: strings.TrimSpace(name), TLS: sensor.WithDefaultPort(addr),
+		Pin: sensor.NormalizePin(pin), Socks: strings.TrimSpace(socks)}
+	if s.Name == "" {
+		s.Name, _, _ = net.SplitHostPort(s.TLS)
+	}
+	return s
+}
+
+// store saves s as a new sensor or over the one being edited, and connects to
+// it when it is new or in use.
 func (b *sensorForm) store(s config.SensorConfig) {
 	w := b.w
 	list := append([]config.SensorConfig(nil), w.cfg.Sensors...)
-	if b.idx < 0 {
-		list = append(list, s)
+	i, connect := b.idx, true
+	if i < 0 {
+		i, list = len(list), append(list, s)
 	} else {
-		list[b.idx] = s
+		connect = w.svc != w.local && w.svc.Label == list[i].Name
+		list[i] = s
 	}
 	w.cfg.Sensors = list
 	if err := w.saveSensors(); err != nil {
 		w.app.Toast("Save failed: " + err.Error())
 	}
 	w.menu.Menus = w.menus()
+	if connect {
+		w.selectSensor(i)
+	}
+}
+
+// openAddForm adds a sensor reached by address and fingerprint.
+func (w *window) openAddForm() {
+	pin, err := clientFingerprint()
+	if err != nil {
+		w.app.Toast("Client fingerprint: " + err.Error())
+		return
+	}
+	b := &sensorForm{w: w, idx: -1, isTLS: true, mine: pin}
+	dlg := &ui.Dialog{Title: "Add Sensor", Body: b, BodySize: ui.Size{W: 520, H: 320}}
+	dlg.Left = []ui.DialogButton{{Label: "Copy My Fingerprint", Keep: true, Do: w.copyClientFingerprint}}
+	dlg.Right = []ui.DialogButton{
+		{Label: "Cancel", Cancel: true},
+		{Label: "Connect", Default: true, Keep: true, Do: func() {
+			if b.save() {
+				dlg.Close()
+			}
+		}},
+	}
+	dlg.Open(w.app)
+}
+
+// authorizedClient is the sensor config entry that trusts a client.
+func authorizedClient(name, pin string) string {
+	return fmt.Sprintf("[[authorized_clients]]\nname = %q\npin = %q\n", name, pin)
+}
+
+// explainRefusal says how to make the sensor trust this computer.
+func (w *window) explainRefusal(label string) {
+	pin, err := clientFingerprint()
+	if err != nil {
+		w.app.Toast("Client fingerprint: " + err.Error())
+		return
+	}
+	name, _ := os.Hostname()
+	entry := authorizedClient(name, pin)
+	w.app.Confirm("Sensor does not trust this computer",
+		label+" refused the connection. Add this to the sensor's config file, restart the sensor, "+
+			"then select it again from the sensor menu:\n\n"+entry,
+		"Copy", func() { w.app.SetClipboard(entry) })
 }
 
 func (w *window) openSensorForm(idx int) {
@@ -412,7 +487,7 @@ func (b *pairForm) pair() bool {
 				w.app.Toast("Save failed: " + err.Error())
 			}
 			w.menu.Menus = w.menus()
-			w.app.Toast("Paired with " + name)
+			w.selectSensor(len(w.cfg.Sensors) - 1)
 		})
 	}()
 	return true
@@ -432,20 +507,31 @@ func (w *window) openPairForm() {
 	dlg.Open(w.app)
 }
 
+// clientFingerprint is this GUI's TLS client pin, creating the key on first use.
+func clientFingerprint() (string, error) {
+	path, err := clientKeyPath()
+	if err != nil {
+		return "", err
+	}
+	key, err := sensor.LoadOrCreateKey(path)
+	if err != nil {
+		return "", err
+	}
+	pin, err := sensor.SPKIPin(&key.PublicKey)
+	if err != nil {
+		return "", err
+	}
+	return sensor.FormatPin(pin), nil
+}
+
 // copyClientFingerprint puts this GUI's TLS client pin on the clipboard, for a
 // sensor's authorized_clients list.
 func (w *window) copyClientFingerprint() {
-	path, err := clientKeyPath()
-	if err == nil {
-		var key *ecdsa.PrivateKey
-		if key, err = sensor.LoadOrCreateKey(path); err == nil {
-			var pin string
-			if pin, err = sensor.SPKIPin(&key.PublicKey); err == nil {
-				w.app.SetClipboard(sensor.FormatPin(pin))
-				w.app.Toast("Client fingerprint copied")
-				return
-			}
-		}
+	pin, err := clientFingerprint()
+	if err != nil {
+		w.app.Toast("Client fingerprint: " + err.Error())
+		return
 	}
-	w.app.Toast("Client fingerprint: " + err.Error())
+	w.app.SetClipboard(pin)
+	w.app.Toast("Client fingerprint copied")
 }

@@ -50,6 +50,21 @@ func TestSensorStatusVia(t *testing.T) {
 	}
 }
 
+func TestTLSSensorDefaults(t *testing.T) {
+	pin := strings.Repeat("ab", 16)
+	s := tlsSensor(" ", "192.0.2.10", pin, "")
+	if s.TLS != "192.0.2.10:7443" || s.Name != "192.0.2.10" {
+		t.Errorf("defaults: %+v", s)
+	}
+	if err := validateSensor(nil, -1, s); err != nil {
+		t.Errorf("validate: %v", err)
+	}
+	want := "[[authorized_clients]]\nname = \"alice\"\npin = \"abcd\"\n"
+	if got := authorizedClient("alice", "abcd"); got != want {
+		t.Errorf("config entry: %q", got)
+	}
+}
+
 func TestValidateTLSSensor(t *testing.T) {
 	pin := strings.Repeat("ab", 16)
 	ok := config.SensorConfig{Name: "fw", TLS: "192.0.2.1:4000", Pin: pin, Socks: "127.0.0.1:1080"}

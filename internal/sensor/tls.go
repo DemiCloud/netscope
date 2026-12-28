@@ -60,10 +60,12 @@ func ServeTLS(ctx context.Context, ln net.Listener, key *ecdsa.PrivateKey, store
 			case PairALPN:
 				return nil
 			case SessionALPN:
-				if store.IsPaired(pinOf(cs.PeerCertificates[0].RawSubjectPublicKeyInfo)) {
+				pin := pinOf(cs.PeerCertificates[0].RawSubjectPublicKeyInfo)
+				if store.IsPaired(pin) {
 					return nil
 				}
-				return errors.New("client is not paired")
+				// Logged here only: the peer gets a bare TLS alert.
+				return errors.New("client is not paired (its fingerprint is " + FormatPin(pin) + ")")
 			}
 			return errors.New("unsupported protocol")
 		},
@@ -258,6 +260,10 @@ func (s *tlsServer) watchRevocations(ctx context.Context) {
 // Client
 // ---------------------------------------------------------------------------
 
+// ErrRefused is wrapped by the session error when the sensor does not trust
+// this client; retrying cannot succeed until its config changes.
+var ErrRefused = errors.New("sensor refused this client")
+
 // Endpoint identifies a TLS sensor to dial.
 type Endpoint struct {
 	Addr  string // host:port
@@ -389,7 +395,7 @@ func (c *tlsClientConn) Err() error {
 	}
 	var oe *net.OpError
 	if errors.As(c.err, &oe) && oe.Op == "remote error" {
-		return fmt.Errorf("sensor refused this client (not paired, or revoked): %w", c.err)
+		return fmt.Errorf("%w (not paired, or revoked): %w", ErrRefused, c.err)
 	}
 	return c.err
 }

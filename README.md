@@ -79,13 +79,17 @@ On Linux, grant raw-socket access without running as root with
 
 ## Remote sensors
 
-```bash
-netscope sensor serve                     # on the remote host
-netscope sensor pair --host 192.0.2.10    # prints a one-time pairing string
+In the GUI, `Tools > Sensor > Add Sensor...` shows this computer's fingerprint. Add it to the
+config on the remote host:
+
+```toml
+[[authorized_clients]]
+name = "alice-laptop"
+pin = "<fingerprint>"
 ```
 
-Paste the string into the GUI's Pair TLS Sensor dialog, or connect over SSH with no
-open port. Details and the security model: [Remote Sensors](https://github.com/DemiCloud/netscope/wiki/Remote-Sensors).
+Run `netscope sensor serve --config <file>` there; it prints its address and fingerprint. Enter
+both in the dialog. Or connect over SSH with no open port. Details and the security model: [Remote Sensors](https://github.com/DemiCloud/netscope/wiki/Remote-Sensors).
 
 ## Platform support
 

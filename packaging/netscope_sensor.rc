@@ -25,7 +25,8 @@
 #   netscope_sensor_bin="/usr/local/bin/netscope"
 #   netscope_sensor_config="/usr/local/etc/netscope/config.toml"
 #       keys: listen (e.g. "192.0.2.1:7443"), socket_group, allow_host_changes,
-#       passive, state_dir. With no file nothing listens on the network and
+#       passive, state_dir, [[authorized_clients]] (name, pin; listens on :7443
+#       if listen is unset). With no file nothing listens on the network and
 #       host-changing commands are refused.
 #   netscope_sensor_socket="/var/run/netscope/sensor.sock"
 #   netscope_sensor_flags=""

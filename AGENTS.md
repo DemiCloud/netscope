@@ -70,7 +70,7 @@ make test && make lint   # lint = vet + gofmt check; CI runs the same
 - Keep layers separate; put logic in the lowest appropriate layer:
   - All network I/O, scanning, enrichment and capture lives in `internal/scan/`, reached from front-ends only through the sensor service (`scan.ServiceCmd`/`scan.ServiceMsg`), on every platform: a local child subprocess, or a long-lived daemon (`netscope sensor serve`, `internal/sensor/`) reached over SSH or mutual TLS. No front-end opens sockets or probes directly.
   - One exception: the GUI's opt-out update check (`cmd/gui-dg/update.go`) and `netscope update` fetch GitHub releases through `internal/update/`. They never touch the inspected network, and the GUI skips the check in Proxy Mode.
-  - The daemon opens no network listener unless `listen` is configured, never writes to a client-supplied path, and enforces host-change policy itself (`allow_host_changes`), not only in the GUI.
+  - The daemon opens no network listener unless `listen` or `authorized_clients` is configured, never writes to a client-supplied path, and enforces host-change policy itself (`allow_host_changes`), not only in the GUI.
   - Gate front-end features on the sensor's handshake capabilities, never on the GUI's own GOOS.
   - OS system queries and passive capture go in `internal/netinfo/`, not `internal/scan/`.
   - `internal/scan/` is the single source of truth for wire protocol types; never duplicate them in a front-end.

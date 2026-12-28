@@ -30,8 +30,9 @@ type Config struct {
 	// Passive keeps broadcast, ARP and DHCP capture running while no client
 	// is attached. Default true.
 	Passive *bool `toml:"passive"`
-	// Listen is the host:port of the mutual-TLS listener. Empty (the default)
-	// means no network listener is opened.
+	// Listen is the host:port of the mutual-TLS listener. When unset, it is
+	// DefaultPort on all interfaces if AuthorizedClients is not empty, else no
+	// network listener is opened.
 	Listen string `toml:"listen"`
 	// AuthorizedClients lists client pins trusted without pairing, like
 	// authorized_keys. Remove an entry to revoke it.
@@ -153,6 +154,10 @@ func LoadConfig(path string) (Config, error) {
 		}
 		seen[a.Pin] = true
 	}
+	// Trusting a remote client is the request to be reachable by it.
+	if c.Listen == "" && len(c.AuthorizedClients) > 0 {
+		c.Listen = ":" + DefaultPort
+	}
 	return c, nil
 }
 
@@ -260,6 +265,7 @@ func clientSocket() string {
 type ServeOptions struct {
 	Socket     string
 	Config     Config
+	ConfigPath string // as given to LoadConfig; only named in messages
 	AppVersion string
 	Logf       func(format string, args ...any)
 }
@@ -331,8 +337,13 @@ func Serve(ctx context.Context, o ServeOptions) error {
 	logf("sensor listening on %s (host changes allowed: %v, passive: %v)",
 		o.Socket, o.Config.AllowHostChanges, o.Config.passive())
 
-	if o.Config.Listen != "" {
-		st, key, err := o.Config.OpenStore()
+	st, key, err := o.Config.OpenStore()
+	if o.Config.Listen == "" {
+		if err == nil { // the identity is only needed once a listener is on
+			pin, _ := SPKIPin(&key.PublicKey)
+			announce(logf, pin, o.ConfigPath, nil, st)
+		}
+	} else {
 		if err != nil {
 			ln.Close()
 			return err
@@ -343,7 +354,8 @@ func Serve(ctx context.Context, o ServeOptions) error {
 			return err
 		}
 		pin, _ := SPKIPin(&key.PublicKey)
-		logf("mutual TLS listening on %s (sensor pin %s, state %s)", tln.Addr(), FormatPin(pin), st.Dir)
+		logf("mutual TLS listening on %s (state %s)", tln.Addr(), st.Dir)
+		announce(logf, pin, o.ConfigPath, tln.Addr(), st)
 		go func() {
 			if err := ServeTLS(ctx, tln, key, st, hub, logf); err != nil {
 				logf("tls listener stopped: %v", err)

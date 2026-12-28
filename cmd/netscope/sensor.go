@@ -100,6 +100,7 @@ func runSensor(args []string) int {
 		defer stop()
 		serve := func(ctx context.Context) error {
 			return sensor.Serve(ctx, sensor.ServeOptions{
+				ConfigPath: *cfgPath,
 				Socket:     *socket,
 				Config:     cfg,
 				AppVersion: version,
