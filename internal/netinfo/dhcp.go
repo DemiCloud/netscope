@@ -6,6 +6,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -103,7 +104,11 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 		return DHCPEvent{}, false
 	}
 
-	payload := udp[udpHeaderLen:]
+	return parseDHCPPayload(udp[udpHeaderLen:])
+}
+
+// parseDHCPPayload decodes the UDP payload of a DHCP message.
+func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 	if len(payload) < dhcpMinLen {
 		return DHCPEvent{}, false
 	}
@@ -221,6 +226,40 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 		ParamReq:    paramReq,
 		VendorClass: vendorClass,
 	}, true
+}
+
+// dhcpDedup drops the second copy of a message seen by two capture paths.
+// Retransmissions are seconds apart (RFC 2131 4.1), so they pass.
+type dhcpDedup struct {
+	mu   sync.Mutex
+	seen map[dhcpKey]time.Time
+}
+
+type dhcpKey struct {
+	xid uint32
+	typ DHCPMsgType
+	mac string
+}
+
+const dhcpDupWindow = time.Second
+
+func (d *dhcpDedup) first(ev DHCPEvent) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.seen == nil {
+		d.seen = map[dhcpKey]time.Time{}
+	}
+	for k, at := range d.seen {
+		if ev.Time.Sub(at) >= dhcpDupWindow {
+			delete(d.seen, k)
+		}
+	}
+	k := dhcpKey{ev.XID, ev.Type, ev.ClientMAC}
+	if _, dup := d.seen[k]; dup {
+		return false
+	}
+	d.seen[k] = ev.Time
+	return true
 }
 
 func isDHCPPort(src, dst uint16) bool {

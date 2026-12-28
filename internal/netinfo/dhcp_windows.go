@@ -57,6 +57,41 @@ func ListenDHCP(ctx context.Context, out chan<- DHCPEvent) error {
 		return fmt.Errorf("dhcp SIO_RCVALL: %w", err)
 	}
 
+	// Windows Firewall can drop an inbound broadcast before a raw socket sees
+	// it when no socket owns the port. Owning the server port lets the
+	// program's allow rule apply to client messages. Best effort: a DHCP
+	// server on this machine already holds the port.
+	dedup := &dhcpDedup{}
+	emit := func(evt DHCPEvent) bool {
+		if !dedup.first(evt) {
+			return true
+		}
+		select {
+		case out <- evt:
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	if uc, err := net.ListenUDP("udp4", &net.UDPAddr{Port: dhcpBootpPort}); err == nil {
+		context.AfterFunc(ctx, func() { uc.Close() })
+		go func() {
+			buf := make([]byte, 65535)
+			for {
+				n, _, err := uc.ReadFromUDP(buf)
+				if err != nil {
+					if ctx.Err() != nil {
+						return
+					}
+					continue
+				}
+				if evt, ok := parseDHCPPayload(buf[:n]); ok && !emit(evt) {
+					return
+				}
+			}
+		}()
+	}
+
 	go func() {
 		defer syscall.Closesocket(s)
 		buf := make([]byte, 65535)
@@ -71,12 +106,8 @@ func ListenDHCP(ctx context.Context, out chan<- DHCPEvent) error {
 				}
 				continue
 			}
-			if evt, ok := parseDHCPPacket(buf[:n]); ok {
-				select {
-				case out <- evt:
-				case <-ctx.Done():
-					return
-				}
+			if evt, ok := parseDHCPPacket(buf[:n]); ok && !emit(evt) {
+				return
 			}
 		}
 	}()
