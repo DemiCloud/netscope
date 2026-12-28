@@ -185,6 +185,24 @@ func (s *session) observe(msg *ServiceMsg) error {
 	return nil
 }
 
+// confirmLease moves a DHCP client to its new address in the host table once it
+// answers there, and tells the client what changed.
+func (s *session) confirmLease(ctx context.Context, d netinfo.DHCPEvent) {
+	s.e.confirmLease(ctx, d,
+		func(m *ServiceMsg) { _ = s.observe(m) },
+		func(ev HostEvent) {
+			ev = s.e.events.add(ev)
+			_ = s.enqueue(ServiceMsg{Event: &ev})
+		},
+		func(gone []string, recs []HostRecord) {
+			_ = s.enqueue(ServiceMsg{HostRetired: gone})
+			for _, r := range recs {
+				r := r
+				_ = s.enqueue(ServiceMsg{HostRec: &r})
+			}
+		})
+}
+
 // observeNeighborsV6 feeds the OS IPv6 neighbour cache to the host table. The
 // bindings are host evidence only; they are not forwarded as ARP rows.
 func (s *session) observeNeighborsV6() error {
@@ -707,6 +725,7 @@ func (s *session) run() error {
 					if werr := safeSend(ServiceMsg{DHCP: &e}); werr != nil {
 						return
 					}
+					go s.confirmLease(ctx, e)
 				}
 			}()
 

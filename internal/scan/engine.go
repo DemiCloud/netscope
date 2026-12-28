@@ -83,7 +83,8 @@ type Engine struct {
 	wsdViews         map[string]*WSDView
 	discoveryViewsMu sync.Mutex
 
-	hosts hostTable
+	hosts  hostTable
+	leases leaseChecker
 
 	// events is the change log; netBase is the interface baseline that
 	// configuration changes are measured against.

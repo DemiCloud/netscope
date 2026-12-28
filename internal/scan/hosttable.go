@@ -213,7 +213,16 @@ func factsOf(m *ServiceMsg) []hostFact {
 		}
 	}
 	if d := m.DHCP; d != nil {
-		for _, ip := range []string{d.ClientIP, d.OfferedIP} {
+		// An offer is only a proposal and a release gives the address up; see
+		// lease.go for how a requested address is confirmed.
+		var ips []string
+		if d.Type != netinfo.DHCPRelease {
+			ips = append(ips, d.ClientIP)
+		}
+		if d.Type == netinfo.DHCPAck {
+			ips = append(ips, d.OfferedIP)
+		}
+		for _, ip := range ips {
 			hf := hostFact{ip: ip, source: "dhcp", mac: d.ClientMAC, hostname: d.Hostname}
 			if d.VendorClass != "" {
 				hf.os, hf.osConf = passiveOSGuess("", d.VendorClass, nil)
