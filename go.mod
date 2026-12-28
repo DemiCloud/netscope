@@ -25,7 +25,7 @@ require (
 
 require (
 	github.com/DemiCloud/DemiBase v0.6.0
-	github.com/DemiCloud/DemiGlass v0.0.0
+	github.com/DemiCloud/DemiGlass v0.45.1
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
 	github.com/josharian/native v1.0.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
@@ -43,5 +43,3 @@ require (
 // `go mod tidy` can be run with a stable network connection.
 // Remove this replace block after running: go mod tidy
 replace golang.org/x/sync => golang.org/x/sync v0.10.0
-
-replace github.com/DemiCloud/DemiGlass => ../DemiGlass
