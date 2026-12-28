@@ -150,7 +150,7 @@
 
 ## Self-update
 
-- [ ] **Install updates from `netscope update`** — download, verify and replace the binary; needs a release signing key and testing on each OS first (an earlier version is in git history)
+- [ ] **Install updates from `netscope update`** — download, verify and replace the binary; needs a release signing key and testing on each OS first (the earlier version was removed in 3e11ba0)
 
 ## Cross-platform netinfo verification
 
