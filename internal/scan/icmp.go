@@ -67,7 +67,7 @@ func ping(ctx context.Context, ip net.IP, timeout time.Duration) (time.Duration,
 	// For the raw ip4:icmp socket, enable TTL reading via IPv4 control messages.
 	var p4 *ipv4.PacketConn
 	if network == "ip4:icmp" {
-		p4 = ipv4.NewPacketConn(conn)
+		p4 = conn.IPv4PacketConn()
 		_ = p4.SetControlMessage(ipv4.FlagTTL, true)
 	}
 
