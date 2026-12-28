@@ -80,7 +80,7 @@ func announce(logf func(string, ...any), pin, configPath string, ln net.Addr, st
 	}
 	all := append(append([]Client(nil), st.Authorized...), paired...)
 	for _, c := range all {
-		logf("trusts %s %q", c.Name, FormatPin(c.Pin))
+		logf("trusts %q (%q)", c.Name, FormatPin(c.Pin))
 	}
 	if len(all) == 0 {
 		logf("trusts no clients; add [[authorized_clients]] to %s and restart", configHintPath(configPath))
