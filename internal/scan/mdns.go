@@ -22,6 +22,7 @@ var mdnsServiceTypes = []string{
 	"_raop._tcp",        // AirPlay audio
 	"_printer._tcp",     // printers
 	"_ipp._tcp",         // IPP printers
+	"_ipps._tcp",        // IPP printers over TLS
 	"_smb._tcp",         // Samba shares
 	"_afp._tcp",         // Apple Filing Protocol (NAS, macOS)
 	"_nfs._tcp",         // NFS shares
@@ -134,14 +135,9 @@ func browseMDNS(ctx context.Context, serviceType string, cb func(net.IP, Service
 					continue
 				}
 				seen[key] = true
-				// Clean the instance name: "prefix@Human Name" → "Human Name".
-				instanceName := entry.Instance
-				if at := strings.LastIndex(instanceName, "@"); at >= 0 {
-					instanceName = strings.TrimSpace(instanceName[at+1:])
-				}
 				cb(ip, ServiceInfo{
 					Source:  "mdns",
-					Name:    instanceName,
+					Name:    cleanInstanceName(entry.Instance),
 					Type:    entry.Service,
 					Port:    entry.Port,
 					Details: entry.Text,
@@ -151,6 +147,17 @@ func browseMDNS(ctx context.Context, serviceType string, cb func(net.IP, Service
 			return
 		}
 	}
+}
+
+// cleanInstanceName drops the hardware ID that AirPlay audio puts before the
+// name ("0200005E0053@Living Room"). Any other "@" is part of the name, as in
+// CUPS queues ("Laser @ print").
+func cleanInstanceName(instance string) string {
+	id, name, ok := strings.Cut(instance, "@")
+	if !ok || len(id) < 12 || strings.Trim(id, "0123456789abcdefABCDEF") != "" {
+		return instance
+	}
+	return strings.TrimSpace(name)
 }
 
 // ProbeListenerSupport tests whether multicast UDP listening is available on

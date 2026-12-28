@@ -53,6 +53,7 @@ var svcTypeWellKnownPort = map[string]int{
 	"_smb._tcp":         445,
 	"_afp._tcp":         548,
 	"_ipp._tcp":         631,
+	"_ipps._tcp":        631,
 	"_printer._tcp":     631,
 	"_daap._tcp":        3689,
 	"_xmpp-client._tcp": 5222,

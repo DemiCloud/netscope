@@ -93,6 +93,7 @@ var mdnsPrettyTypes = map[string]string{
 	"_raop._tcp":        "AirPlay Audio",
 	"_printer._tcp":     "Printer",
 	"_ipp._tcp":         "IPP Printer",
+	"_ipps._tcp":        "IPP Printer (TLS)",
 	"_smb._tcp":         "SMB Share",
 	"_afp._tcp":         "AFP Share",
 	"_nfs._tcp":         "NFS Share",
