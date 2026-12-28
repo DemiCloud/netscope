@@ -160,6 +160,7 @@ var knownCmds = map[string]bool{
 	"wake": true, "netbios": true, "proxy-test": true, "oui-update": true,
 	"resolve": true, "shutdown": true, "traceroute": true, "traceroute-stop": true,
 	"host-merge": true, "host-move": true, "host-clear-override": true,
+	"history": true, "snapshot-save": true, "snapshot-list": true, "snapshot-delete": true, "snapshot-diff": true,
 }
 
 // authorize is the single policy check applied at command dispatch. It
