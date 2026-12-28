@@ -354,7 +354,7 @@ func Serve(ctx context.Context, o ServeOptions) error {
 			return err
 		}
 		pin, _ := SPKIPin(&key.PublicKey)
-		logf("mutual TLS listening on %s (state %s)", tln.Addr(), st.Dir)
+		logf("mutual TLS enabled (state %s)", st.Dir)
 		announce(logf, pin, o.ConfigPath, tln.Addr(), st)
 		go func() {
 			if err := ServeTLS(ctx, tln, key, st, hub, logf); err != nil {

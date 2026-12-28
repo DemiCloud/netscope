@@ -39,6 +39,14 @@ func TestDialable(t *testing.T) {
 	}
 }
 
+func TestNormalizePinQuoted(t *testing.T) {
+	for _, in := range []string{`"ABAB cdcd"`, "'abab cdcd'", "`abab:cdcd`"} {
+		if got := NormalizePin(in); got != "ababcdcd" {
+			t.Errorf("NormalizePin(%q) = %q", in, got)
+		}
+	}
+}
+
 func TestAnnounce(t *testing.T) {
 	var lines []string
 	logf := func(f string, a ...any) { lines = append(lines, fmt.Sprintf(f, a...)) }
@@ -46,7 +54,7 @@ func TestAnnounce(t *testing.T) {
 	st := &Store{Dir: t.TempDir(), Authorized: []Client{{Name: "alice", Pin: strings.Repeat("cd", 16)}}}
 	announce(logf, pin, "", &net.TCPAddr{IP: net.ParseIP("192.0.2.10"), Port: 7443}, st)
 	all := strings.Join(lines, "\n")
-	for _, want := range []string{FormatPin(pin), "listening on 192.0.2.10:7443", "trusts alice " + FormatPin(st.Authorized[0].Pin)} {
+	for _, want := range []string{`"` + FormatPin(pin) + `"`, "listening on 192.0.2.10:7443", `trusts alice "` + FormatPin(st.Authorized[0].Pin) + `"`} {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing %q in:\n%s", want, all)
 		}

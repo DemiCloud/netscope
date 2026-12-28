@@ -108,12 +108,12 @@ func ValidPin(s string) bool {
 	return err == nil
 }
 
-// NormalizePin lowercases s and drops spaces, dashes and colons, so a pin may
-// be written in groups ("ab12 cd34 ...") and still compare equal.
+// NormalizePin lowercases s and drops spaces, dashes, colons and quotes, so a
+// pin may be written in groups ("ab12 cd34 ...") or pasted with its quotes.
 func NormalizePin(s string) string {
 	return strings.Map(func(r rune) rune {
 		switch r {
-		case ' ', '-', ':', '\t', '\n', '\r':
+		case ' ', '-', ':', '\t', '\n', '\r', '"', '\'', '`':
 			return -1
 		}
 		return unicode.ToLower(r)
