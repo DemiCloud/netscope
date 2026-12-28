@@ -5,10 +5,19 @@ package netinfo
 import (
 	"fmt"
 	"net"
+	"syscall"
 )
 
-// ReadARPTableFull returns the kernel neighbour table (IPv4).
-func ReadARPTableFull() []ARPResult { return arpEntries(readBSDRoutes()) }
+// ReadARPTableFull returns the kernel neighbour table (IPv4). FreeBSD keeps it
+// apart from the routing table, so it needs its own dump (NET_RT_FLAGS with
+// RTF_LLINFO, as arp(8) does).
+func ReadARPTableFull() []ARPResult {
+	rs := fetchBSDRoutes(syscall.NET_RT_FLAGS, bsdRTFLLInfo)
+	for i := range rs {
+		rs[i].Flags |= bsdRTFLLInfo // everything in this dump is a neighbour
+	}
+	return arpEntries(rs)
+}
 
 // DeleteARPEntry removes the neighbour entry for an IPv4 address (`arp -d`).
 // Requires root.

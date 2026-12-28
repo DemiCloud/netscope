@@ -25,8 +25,12 @@ var (
 	arpCache map[string]net.HardwareAddr
 )
 
-// LookupARPCache returns the cached MAC for ip, or nil. The table is dumped
-// at most once every two seconds, since scans call this once per host.
+// readARPSnapshot is replaced in tests.
+var readARPSnapshot = ReadARPTable
+
+// LookupARPCache returns the cached MAC for ip, or nil. Scans call this once
+// per host, so the table dump is reused: for two seconds on a hit, but only
+// briefly on a miss, because a host that has just answered is newly added.
 func LookupARPCache(ip net.IP) net.HardwareAddr {
 	ip4 := ip.To4()
 	if ip4 == nil {
@@ -34,8 +38,9 @@ func LookupARPCache(ip net.IP) net.HardwareAddr {
 	}
 	arpMu.Lock()
 	defer arpMu.Unlock()
-	if arpCache == nil || time.Since(arpAt) > 2*time.Second {
-		arpCache = ReadARPTable()
+	age := time.Since(arpAt)
+	if arpCache == nil || age > 2*time.Second || (arpCache[ip4.String()] == nil && age > 100*time.Millisecond) {
+		arpCache = readARPSnapshot()
 		arpAt = time.Now()
 	}
 	return arpCache[ip4.String()]

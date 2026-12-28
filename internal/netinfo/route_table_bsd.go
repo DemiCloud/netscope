@@ -10,10 +10,12 @@ import (
 )
 
 // readBSDRoutes dumps the IPv4 routing table (sysctl net.route NET_RT_DUMP).
-// Neighbour (ARP) entries appear in the same dump with RTF_LLINFO set and a
-// link-layer gateway. Read-only.
-func readBSDRoutes() []bsdRoute {
-	rib, err := route.FetchRIB(syscall.AF_INET, route.RIBTypeRoute, 0)
+// Read-only.
+func readBSDRoutes() []bsdRoute { return fetchBSDRoutes(route.RIBTypeRoute, 0) }
+
+// fetchBSDRoutes runs one IPv4 net.route sysctl and decodes its route messages.
+func fetchBSDRoutes(typ route.RIBType, arg int) []bsdRoute {
+	rib, err := route.FetchRIB(syscall.AF_INET, typ, arg)
 	if err != nil {
 		return nil
 	}
