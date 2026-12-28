@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -104,6 +105,25 @@ func (w *window) selectSensor(idx int) {
 		w.requestInterfaces()
 	}
 	w.menu.Menus = w.menus()
+}
+
+// sensorIndex is the position of the saved sensor called name, or -1.
+func sensorIndex(list []config.SensorConfig, name string) int {
+	return slices.IndexFunc(list, func(s config.SensorConfig) bool { return s.Name == name })
+}
+
+// restoreSensor reconnects to the sensor in use when the GUI last closed, if
+// it is still saved. A target given on the command line is kept.
+func (w *window) restoreSensor(name, target string) {
+	i := sensorIndex(w.cfg.Sensors, name)
+	if i < 0 {
+		return
+	}
+	w.selectSensor(i)
+	if target != "" {
+		w.target.Set(target)
+		w.autoTarget = false
+	}
 }
 
 // onDown handles a drop of the active sensor's connection.

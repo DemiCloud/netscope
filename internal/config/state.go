@@ -36,6 +36,8 @@ type State struct {
 	Layouts map[string]string `json:"layouts,omitempty"`
 	// Theme is the GUI colour scheme: "system" (or empty), "light" or "dark".
 	Theme string `json:"theme,omitempty"`
+	// Sensor is the name of the saved sensor in use ("" = This Computer).
+	Sensor string `json:"sensor,omitempty"`
 }
 
 // WindowState captures main window geometry and show state.

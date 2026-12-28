@@ -243,6 +243,7 @@ func Run(version, target string) {
 		if err := w.local.Start(); err != nil {
 			w.status = "service start failed: " + err.Error()
 		}
+		w.restoreSensor(state.Sensor, target)
 	})
 	w.app.Post(w.app.Show)
 	if cfg.Update.Check && !w.proxyOn { // proxy mode means no direct traffic, so skip the GitHub call
@@ -459,6 +460,10 @@ func (w *window) saveState(dir string, state config.State, ws *ui.WindowState) {
 	}
 	state.ActiveProfile = w.activeProfile
 	state.Theme = w.theme
+	state.Sensor = ""
+	if w.svc != w.local {
+		state.Sensor = w.svc.Label
+	}
 	if len(w.pages) > 0 {
 		state.ActiveView = w.pages[w.tabs.Selected].key
 	}

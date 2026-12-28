@@ -82,3 +82,12 @@ func TestValidateTLSSensor(t *testing.T) {
 		}
 	}
 }
+
+func TestSensorIndex(t *testing.T) {
+	list := []config.SensorConfig{{Name: "attic"}, {Name: "lab"}}
+	for name, want := range map[string]int{"lab": 1, "attic": 0, "gone": -1, "": -1} {
+		if got := sensorIndex(list, name); got != want {
+			t.Errorf("sensorIndex(%q) = %d, want %d", name, got, want)
+		}
+	}
+}
