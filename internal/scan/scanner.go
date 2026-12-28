@@ -20,11 +20,28 @@ type Scanner struct {
 	Config Config
 	// Stats accumulates probe counters during the scan; safe to read after
 	// the result channel is closed.
-	Stats ScanStats
+	Stats     ScanStats
+	panicOnce sync.Once
+}
+
+// salvage records a probe that panicked and returns what is still known about
+// its host, so that a bug in one probe cannot silently remove the host.
+func (s *Scanner) salvage(v any, r Result, macMap map[string]net.HardwareAddr) Result {
+	atomic.AddInt64(&s.Stats.Panics, 1)
+	s.panicOnce.Do(func() { s.Stats.PanicMsg = fmt.Sprintf("%s: %v", r.IP, v) })
+	if mac, ok := macMap[r.IP.String()]; ok {
+		r.Alive, r.MAC, r.Vendor = true, mac, lookupVendor(mac)
+	}
+	r.Partial = false
+	return r
 }
 
 // ScanStats tracks diagnostic counters for a single scan run.
 type ScanStats struct {
+	// Panics counts host probes that crashed; PanicMsg describes the first.
+	// Read PanicMsg only after the result channel has closed.
+	Panics          int64  `json:",omitempty"`
+	PanicMsg        string `json:",omitempty"`
 	PacketsSent     int64
 	RepliesReceived int64
 	Timeouts        int64
@@ -455,9 +472,17 @@ func (s *Scanner) runScan(ctx context.Context, hosts []net.IP, out chan<- Result
 		go func(ip net.IP) {
 			defer scanWG.Done()
 			defer func() { <-sem }()
-			defer func() { _ = recover() }()
+			r := Result{IP: ip, Interface: ifName}
+			defer func() {
+				if v := recover(); v != nil {
+					select {
+					case out <- s.salvage(v, r, macMap):
+					case <-ctx.Done():
+					}
+				}
+			}()
 
-			r := s.liveCheck(ctx, ip, macMap, dial)
+			r = s.liveCheck(ctx, ip, macMap, dial)
 			r.Interface = ifName
 
 			if !r.Alive {

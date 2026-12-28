@@ -606,6 +606,9 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 				rows = append(rows, i.cells())
 			}
 			w.issues.reset(rows)
+			if m.Stats.Panics > 0 {
+				w.status = fmt.Sprintf("scan complete with errors: %d probes crashed (%s)", m.Stats.Panics, m.Stats.PanicMsg)
+			}
 		}
 	case m.Result != nil:
 		if m.ScanID != w.scanID {

@@ -172,7 +172,8 @@ func runCLI() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
-	ch, err := scan.NewScanner(scanCfg).Scan(ctx, target)
+	scanner := scan.NewScanner(scanCfg)
+	ch, err := scanner.Scan(ctx, target)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
@@ -210,6 +211,9 @@ func runCLI() {
 	if *format == "text" {
 		fmt.Fprintf(os.Stderr, "\r%s\r", strings.Repeat(" ", 60))
 		fmt.Fprintf(os.Stderr, "%sDone.%s %d/%d hosts alive.\n", colBold, colReset, found, total)
+	}
+	if n := scanner.Stats.Panics; n > 0 {
+		fmt.Fprintf(os.Stderr, "warning: %d probes crashed, results are incomplete (%s)\n", n, scanner.Stats.PanicMsg)
 	}
 
 	switch *format {
