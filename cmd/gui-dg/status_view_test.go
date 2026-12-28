@@ -108,7 +108,7 @@ func TestDashCardsSplitLocalAndRemote(t *testing.T) {
 	w.hostIfs = []netinfo.InterfaceEntry{
 		{Name: "eth0", Type: "ethernet", State: "up", Addrs4: []string{"10.1.2.7/24"}, Gateway4: "10.1.2.1"},
 	}
-	if got := titles(); got != "Sensor,Sensor Network,This Computer,Passive Listeners" {
+	if got := titles(); got != "Sensor,Sensor Network,Local Network,Passive Listeners" {
 		t.Errorf("remote: %s", got)
 	}
 	host := cardText(w.hostCard())

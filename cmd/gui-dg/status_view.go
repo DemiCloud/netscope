@@ -168,7 +168,7 @@ func (w *window) networkCard() dashCard {
 // hostCard describes this computer's own network, read from the OS. It is
 // shown only when the sensor is remote, where it differs from the sensor's.
 func (w *window) hostCard() dashCard {
-	c := w.ifCard("This Computer", w.hostIfs, netinfo.SubnetsFromInterfaces(w.hostIfs))
+	c := w.ifCard("Local Network", w.hostIfs, netinfo.SubnetsFromInterfaces(w.hostIfs))
 	c.actions = append(c.actions, dashAction{label: "Refresh", do: w.refreshHostIfs})
 	return c
 }
