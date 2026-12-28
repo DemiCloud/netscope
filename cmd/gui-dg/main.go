@@ -114,6 +114,7 @@ type window struct {
 	hostsTable     *ui.Table
 	mdns, ssdp     *grid
 	wsd, dhcp      *grid
+	dhcpLog        dhcpLog
 	neighbors      *grid
 	ndp            *grid
 	network, svcs  *grid
@@ -295,10 +296,10 @@ func (w *window) buildPages(state config.State) {
 	for _, g := range []*grid{w.mdns, w.ssdp, w.wsd} {
 		g.t.OnMenu = g.rawMenu(func(s string) { w.app.SetClipboard(s) })
 	}
-	w.dhcp = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Type", Width: 90}, {Title: "Client MAC", Width: 140},
-		{Title: "Hostname", Width: 160}, {Title: "Client IP", Width: 120}, {Title: "Requested IP", Width: 120},
-		{Title: "Offered IP", Width: 120}, {Title: "Server IP", Width: 120}},
+	w.dhcp = mk([]ui.Column{{Title: "Time", Width: 80}, {Title: "Client MAC", Width: 140}, {Title: "Hostname", Width: 160},
+		{Title: "Result", Width: 180}, {Title: "Address", Width: 220}, {Title: "Relay", Width: 120}, {Title: "Server", Width: 120}},
 		dhcpPlaceholder(false, false), false)
+	w.wireDHCP()
 	w.neighbors = mk([]ui.Column{{Title: "Protocol", Width: 100}, {Title: "Device", Width: 200}, {Title: "Port", Width: 160},
 		{Title: "Platform / Description", Width: 280}, {Title: "Address", Width: 180}, seen},
 		neighborsPlaceholder(false, false), true)
@@ -679,8 +680,12 @@ func (w *window) onMsg(inst *Service, m scan.ServiceMsg) {
 		w.wsd.setRaw(key, v.RawText())
 	case m.DHCP != nil:
 		w.reg.addDHCP(*m.DHCP, now)
-		w.tl.dhcp(m.DHCP, now)
-		w.dhcp.upsert("", dhcpCells(m.DHCP), now)
+		x, copied := w.dhcpLog.add(*m.DHCP)
+		if !copied {
+			w.tl.dhcp(m.DHCP, now)
+		}
+		w.dhcp.upsert(x.id, x.cells(), now)
+		w.dhcp.setRaw(x.id, x.rawText())
 	case m.L2Disc != nil:
 		w.reg.addL2Disc(*m.L2Disc, now)
 		w.tl.neighbor(m.L2Disc, now)

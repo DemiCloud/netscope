@@ -465,6 +465,9 @@ func (e *hostEntry) observations() []observation {
 		if ev.OfferedIP != "" && ev.OfferedIP != "0.0.0.0" {
 			d += "  offered=" + ev.OfferedIP
 		}
+		if ev.Relay != "" {
+			d += "  relay=" + ev.Relay
+		}
 		add("DHCP", ev.OfferedIP, "DHCP", d)
 	}
 	for _, n := range e.Neighbors {

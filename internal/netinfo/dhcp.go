@@ -74,6 +74,9 @@ type DHCPEvent struct {
 	RequestedIP string      `json:"requested_ip"`           // option 50 (Requested IP Address)
 	ParamReq    string      `json:"param_req,omitempty"`    // option 55 (Parameter Request List), comma-separated codes in client order
 	VendorClass string      `json:"vendor_class,omitempty"` // option 60 (Vendor Class Identifier), e.g. "MSFT 5.0"
+	Relay       string      `json:"relay,omitempty"`        // giaddr: the relay agent's address, on the client's subnet
+	SrcIP       string      `json:"src_ip,omitempty"`       // IP header source of the captured packet
+	DstIP       string      `json:"dst_ip,omitempty"`       // IP header destination
 }
 
 // ---------------------------------------------------------------------------
@@ -104,7 +107,12 @@ func parseDHCPPacket(pkt []byte) (DHCPEvent, bool) {
 		return DHCPEvent{}, false
 	}
 
-	return parseDHCPPayload(udp[udpHeaderLen:])
+	ev, ok := parseDHCPPayload(udp[udpHeaderLen:])
+	if ok {
+		ev.SrcIP = net.IP(pkt[12:16]).String()
+		ev.DstIP = net.IP(pkt[16:20]).String()
+	}
+	return ev, ok
 }
 
 // parseDHCPPayload decodes the UDP payload of a DHCP message.
@@ -206,6 +214,10 @@ func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 	}
 
 	zero := "0.0.0.0"
+	relay := net.IP(payload[24:28]).String()
+	if relay == zero {
+		relay = ""
+	}
 	if yiaddr == zero {
 		yiaddr = ""
 	}
@@ -225,6 +237,7 @@ func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 		RequestedIP: requestedIP,
 		ParamReq:    paramReq,
 		VendorClass: vendorClass,
+		Relay:       relay,
 	}, true
 }
 
@@ -239,6 +252,8 @@ type dhcpKey struct {
 	xid uint32
 	typ DHCPMsgType
 	mac string
+	// A relayed copy of a client's broadcast is a different message.
+	relay string
 }
 
 const dhcpDupWindow = time.Second
@@ -254,7 +269,7 @@ func (d *dhcpDedup) first(ev DHCPEvent) bool {
 			delete(d.seen, k)
 		}
 	}
-	k := dhcpKey{ev.XID, ev.Type, ev.ClientMAC}
+	k := dhcpKey{ev.XID, ev.Type, ev.ClientMAC, ev.Relay}
 	if _, dup := d.seen[k]; dup {
 		return false
 	}
@@ -262,7 +277,10 @@ func (d *dhcpDedup) first(ev DHCPEvent) bool {
 	return true
 }
 
+// isDHCPPort accepts client to server, server to client, and the leg between
+// a relay agent and a server, which uses the server port on both ends.
 func isDHCPPort(src, dst uint16) bool {
 	return (src == dhcpClientPort && dst == dhcpBootpPort) ||
+		(src == dhcpBootpPort && dst == dhcpBootpPort) ||
 		(src == dhcpBootpPort && dst == dhcpClientPort)
 }

@@ -58,6 +58,7 @@ func (w *window) resetViews() {
 	}
 	w.hosts, w.byIP = nil, map[string]int{}
 	w.reg.reset()
+	w.dhcpLog = dhcpLog{}
 	w.tl.reset()
 	w.changeLog().reset()
 	w.lastDone, w.haveLast, w.scansDone = nil, false, 0

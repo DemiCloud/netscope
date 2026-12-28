@@ -78,14 +78,19 @@ func ListenDHCP(ctx context.Context, out chan<- DHCPEvent) error {
 		go func() {
 			buf := make([]byte, 65535)
 			for {
-				n, _, err := uc.ReadFromUDP(buf)
+				n, from, err := uc.ReadFromUDP(buf)
 				if err != nil {
 					if ctx.Err() != nil {
 						return
 					}
 					continue
 				}
-				if evt, ok := parseDHCPPayload(buf[:n]); ok && !emit(evt) {
+				evt, ok := parseDHCPPayload(buf[:n])
+				if !ok {
+					continue
+				}
+				evt.SrcIP = from.IP.String()
+				if !emit(evt) {
 					return
 				}
 			}
