@@ -71,6 +71,28 @@ func TestConfirmLeaseMovesHost(t *testing.T) {
 	}
 }
 
+func TestConfirmLeaseAddsNewDevice(t *testing.T) {
+	const mac, ip = "00:00:5e:00:53:03", "192.0.2.30"
+	req := leaseRequest(ip)
+	req.ClientMAC = mac
+
+	e := leaseEngine(t, map[string]string{ip: mac})
+	_, gone := runLease(e, req)
+	r := e.hosts.hosts[ip]
+	if r == nil || r.MAC != mac || r.Hostname != "phone" {
+		t.Fatalf("new device not recorded: %+v", r)
+	}
+	if e.hosts.hosts["192.0.2.10"] == nil || len(gone) != 0 {
+		t.Errorf("another device was retired: %v", gone)
+	}
+
+	e = leaseEngine(t, nil)
+	runLease(e, req)
+	if e.hosts.hosts[ip] != nil {
+		t.Error("a device that never answered was recorded")
+	}
+}
+
 func TestConfirmLeaseKeepsAnsweringAddress(t *testing.T) {
 	e := leaseEngine(t, map[string]string{"192.0.2.10": leaseMAC, "192.0.2.20": leaseMAC})
 	evs, gone := runLease(e, leaseRequest("192.0.2.20"))
