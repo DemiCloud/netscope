@@ -1,6 +1,47 @@
 package netinfo
 
-import "strings"
+import (
+	"encoding/binary"
+	"strings"
+)
+
+// bsdIfData is the part of FreeBSD's struct if_data that the interface list
+// shows.
+type bsdIfData struct {
+	Type                              uint8
+	Baudrate, Ipackets, Ierrors       uint64
+	Opackets, Oerrors, Ibytes, Obytes uint64
+	Iqdrops                           uint64
+}
+
+// parseIfList reads the interface messages of a FreeBSD 64-bit NET_RT_IFLIST
+// dump, keyed by interface index. Go's syscall.IfData still has the layout
+// from before FreeBSD 11, which shifts every counter.
+func parseIfList(rib []byte) map[int]bsdIfData {
+	const (
+		rtmIfinfo = 0x0e
+		header    = 16  // struct if_msghdr up to ifm_data
+		used      = 104 // if_data up to the end of ifi_iqdrops
+	)
+	le := binary.LittleEndian
+	out := map[int]bsdIfData{}
+	for len(rib) >= 4 {
+		n := int(le.Uint16(rib))
+		if n < 4 || n > len(rib) {
+			break
+		}
+		if rib[3] == rtmIfinfo && n >= header+used {
+			d := rib[header:n]
+			u := func(off int) uint64 { return le.Uint64(d[off:]) }
+			out[int(le.Uint16(rib[12:]))] = bsdIfData{
+				Type: d[0], Baudrate: u(16), Ipackets: u(24), Ierrors: u(32),
+				Opackets: u(40), Oerrors: u(48), Ibytes: u(64), Obytes: u(72), Iqdrops: u(96),
+			}
+		}
+		rib = rib[n:]
+	}
+	return out
+}
 
 // bsdIfKind maps an IANA ifType, as BSD kernels report it, to an interface
 // category, or "" for a type that says nothing useful.

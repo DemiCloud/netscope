@@ -8,16 +8,8 @@ import (
 // enrichInterfaceEntries adds the kernel's interface type, speed and counters,
 // and the system resolver settings.
 func enrichInterfaceEntries(entries []InterfaceEntry) {
-	data := map[int]syscall.IfData{}
-	if rib, err := syscall.RouteRIB(syscall.NET_RT_IFLIST, 0); err == nil {
-		if msgs, err := syscall.ParseRoutingMessage(rib); err == nil {
-			for _, m := range msgs {
-				if im, ok := m.(*syscall.InterfaceMessage); ok {
-					data[int(im.Header.Index)] = im.Header.Data
-				}
-			}
-		}
-	}
+	rib, _ := syscall.RouteRIB(syscall.NET_RT_IFLIST, 0)
+	data := parseIfList(rib)
 	body, _ := os.ReadFile("/etc/resolv.conf")
 	servers, domain := parseResolvConf(string(body))
 
