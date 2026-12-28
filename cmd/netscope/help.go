@@ -20,7 +20,7 @@ Commands:
   scan    scan a target and print the results
   sensor  run or reach a sensor daemon
   status  show a running sensor's status
-  update  update to the latest release
+  update  check for a newer release
   help    show help for a command
 
 Run 'netscope help COMMAND' for a command's options.

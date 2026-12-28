@@ -2,8 +2,6 @@ package guidg
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
@@ -12,8 +10,8 @@ import (
 )
 
 // checkUpdate asks GitHub for the latest release once and, if it is newer than
-// this GUI, shows a notice. It only reports; `netscope update` installs. It
-// runs in the front-end because it must work with no sensor connected and
+// this GUI, shows a notice. It only reports, and runs in
+// the front-end because it must work with no sensor connected and
 // probes nothing on the network under inspection.
 func (w *window) checkUpdate() {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -36,21 +34,8 @@ func (w *window) updateItems() []ui.MenuItem {
 	}
 	return []ui.MenuItem{
 		{Label: "Update Available: " + w.newRel, Do: func() {
-			w.app.Toast(updateHint(w.newRel))
+			w.app.Toast("Download " + w.newRel + " from github.com/DemiCloud/netscope/releases")
 		}},
 		{Separator: true},
 	}
-}
-
-// updateHint says how to install tag: `netscope update`, or the package
-// manager that owns this binary.
-func updateHint(tag string) string {
-	if exe, err := os.Executable(); err == nil {
-		if exe, err = filepath.EvalSymlinks(exe); err == nil {
-			if m := update.ManagedBy(exe); m != "" {
-				return "Update " + tag + " with " + m
-			}
-		}
-	}
-	return "Run 'netscope update' to install " + tag
 }

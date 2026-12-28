@@ -148,6 +148,10 @@
 - [x] **Weak / self-signed cert detection** — flag services presenting self-signed, expired, or short-key certificates as a security finding; surface as a warning badge in the Services tab; no active TLS handshake initiation — only parse responses already received during banner probing (done: `tls_flags` observation plus an Issues-list warning)
 - [x] **Certificate reuse detection** — within a session, identify when the same certificate (same serial or same public key) is served from multiple IPs; surface in a Scan Report advisory; helps detect load balancers, misconfigured appliances, or shared credential abuse (done: `tls_shared_with` observation on every service sharing a certificate)
 
+## Self-update
+
+- [ ] **Install updates from `netscope update`** — download, verify and replace the binary; needs a release signing key and testing on each OS first (an earlier version is in git history)
+
 ## Cross-platform netinfo verification
 
 - [x] **Linux and macOS netinfo parity** — ARP read/delete/flush, DHCP capture, DNS flush, event log (Linux journal), routes, sockets and Unix sensor elevation implemented in `internal/netinfo`; capability lists only advertise what exists
