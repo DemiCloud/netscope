@@ -48,7 +48,7 @@ func dhcpTestNote(rows []netinfo.DHCPEvent) string {
 
 func (w *window) openDHCPTest(svc *Service) {
 	openSnapshot(w, svc, SnapshotSpec[netinfo.DHCPEvent]{
-		Key: "dhcptest", Title: "Test DHCP", Size: ui.Size{W: 900, H: 300},
+		Key: "dhcptest", Title: "Test DHCP", Size: ui.Size{W: 1040, H: 300},
 		Cols: []ui.Column{{Title: "Server", Width: 130}, {Title: "Offered", Width: 130},
 			{Title: "Mask", Width: 120}, {Title: "Router", Width: 130}, {Title: "DNS", Width: 200},
 			{Title: "Lease", Width: 80}, {Title: "Relay", Width: 120}, {Title: "Interface", Width: 100}},

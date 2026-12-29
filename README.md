@@ -13,11 +13,27 @@ binary, with a graphical, terminal or command-line front-end.
 - **Discovery:** ARP, ICMP and TCP liveness checks find hosts; mDNS, SSDP, WS-Discovery, NetBIOS and SNMP add names and details.
 - **Fingerprinting:** banners, certificates, open ports, MAC vendor and TCP stack behaviour are combined into a device class and OS guess.
 - **Passive listening:** DHCP, LLDP/CDP and NDP traffic is captured with an elevated sensor.
+- **DHCP testing:** an elevated sensor can ask which DHCP servers answer, without taking a lease.
 - **Change history:** new and vanished devices, IP/MAC changes and service changes are logged.
 - **Sensors:** the GUI only displays; a local, SSH or mutual-TLS sensor does the network work, so you can inspect a remote LAN from your desktop.
 - **Output:** live Status, Hosts, Timeline and Topology views, plus JSON, CSV and text export.
 
-More screenshots: [Topology](docs/img/gui-topology.png), [Timeline](docs/img/gui-timeline.png).
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Every host seen, with vendor, class and history](docs/img/gui-hostdb.png)<br>*Every host seen, with vendor, class and history* | ![Topology around the gateway](docs/img/gui-topology.png)<br>*Topology around the gateway* |
+| ![Services across the network](docs/img/gui-services.png)<br>*Services across the network* | ![Timeline of what changed and when](docs/img/gui-timeline.png)<br>*Timeline of what changed and when* |
+| ![DHCP exchanges, one row each](docs/img/gui-dhcp.png)<br>*DHCP exchanges, one row each* | ![Test DHCP: who answers a new client, rogue servers included](docs/img/gui-dhcptest.png)<br>*Test DHCP: who answers a new client, rogue servers included* |
+
+![Security Check](docs/img/gui-security.png)<br>*Security Check of the sensor's own settings*
+
+### In a terminal
+
+| | |
+| --- | --- |
+| ![Hosts](docs/img/tui-hostdb.png)<br>*Hosts* | ![Topology](docs/img/tui-topology.png)<br>*Topology* |
+| ![Services](docs/img/tui-services.png)<br>*Services* | ![Timeline](docs/img/tui-timeline.png)<br>*Timeline* |
 
 ## Install
 

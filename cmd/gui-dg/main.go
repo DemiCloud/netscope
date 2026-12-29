@@ -77,8 +77,10 @@ type window struct {
 	svc     *Service // the active sensor: scans, results and the status bar follow it
 	local   *Service // This Computer; the same object as svc unless a remote sensor is selected
 	version string
-	cfg     config.Config
-	newRel  string // newer release tag found by the startup check
+	// newWindow replaces app.NewWindow for dialogs; nil outside screenshot tests.
+	newWindow func(ui.Config) (*ui.App, error)
+	cfg       config.Config
+	newRel    string // newer release tag found by the startup check
 
 	menu   ui.MenuBar
 	title  ui.TitleBar // the menu row doubles as the window's title bar

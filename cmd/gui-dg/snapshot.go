@@ -124,7 +124,11 @@ func openSnapshot[T any](w *window, svc *Service, spec SnapshotSpec[T]) {
 	}
 	d.size = size
 
-	win, err := w.app.NewWindow(ui.Config{
+	newWindow := w.app.NewWindow
+	if w.newWindow != nil {
+		newWindow = w.newWindow
+	}
+	win, err := newWindow(ui.Config{
 		Title: dialogTitle(spec.Title, svc), Size: size, Root: d,
 		OnClose:  d.onClose,
 		OnShow:   func() { d.win.Focus(&d.filter) },
