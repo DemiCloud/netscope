@@ -25,7 +25,7 @@ require (
 
 require (
 	github.com/DemiCloud/DemiBase v0.6.0
-	github.com/DemiCloud/DemiGlass v0.45.2
+	github.com/DemiCloud/DemiGlass v0.45.3
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
 	github.com/josharian/native v1.0.0 // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
