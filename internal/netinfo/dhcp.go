@@ -61,7 +61,7 @@ func (t DHCPMsgType) String() string {
 	}
 }
 
-// DHCPEvent describes one DHCP packet observed passively on the wire.
+// DHCPEvent describes one DHCP packet seen on the wire.
 type DHCPEvent struct {
 	Time        time.Time   `json:"time"`
 	Type        DHCPMsgType `json:"type"`
@@ -77,6 +77,11 @@ type DHCPEvent struct {
 	Relay       string      `json:"relay,omitempty"`        // giaddr: the relay agent's address, on the client's subnet
 	SrcIP       string      `json:"src_ip,omitempty"`       // IP header source of the captured packet
 	DstIP       string      `json:"dst_ip,omitempty"`       // IP header destination
+	SubnetMask  string      `json:"subnet_mask,omitempty"`  // option 1
+	Routers     []string    `json:"routers,omitempty"`      // option 3
+	DNS         []string    `json:"dns,omitempty"`          // option 6
+	LeaseSecs   uint32      `json:"lease_secs,omitempty"`   // option 51; 0xffffffff is for ever
+	Iface       string      `json:"iface,omitempty"`        // interface a DHCP test heard the offer on
 }
 
 // ---------------------------------------------------------------------------
@@ -163,6 +168,10 @@ func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 		requestedIP string
 		paramReq    string
 		vendorClass string
+		mask        string
+		routers     []string
+		dns         []string
+		leaseSecs   uint32
 	)
 	opts := payload[240:]
 	for i := 0; i < len(opts); {
@@ -190,6 +199,18 @@ func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 		case 54: // Server Identifier
 			if length == 4 {
 				serverID = net.IP(val).String()
+			}
+		case 1: // Subnet Mask
+			if length == 4 {
+				mask = net.IP(val).String()
+			}
+		case 3: // Router
+			routers = ipv4List(val)
+		case 6: // Domain Name Server
+			dns = ipv4List(val)
+		case 51: // IP Address Lease Time
+			if length == 4 {
+				leaseSecs = binary.BigEndian.Uint32(val)
 			}
 		case 12: // Host Name
 			hostname = string(val)
@@ -238,7 +259,20 @@ func parseDHCPPayload(payload []byte) (DHCPEvent, bool) {
 		ParamReq:    paramReq,
 		VendorClass: vendorClass,
 		Relay:       relay,
+		SubnetMask:  mask,
+		Routers:     routers,
+		DNS:         dns,
+		LeaseSecs:   leaseSecs,
 	}, true
+}
+
+// ipv4List decodes an option holding IPv4 addresses.
+func ipv4List(val []byte) []string {
+	var out []string
+	for ; len(val) >= 4; val = val[4:] {
+		out = append(out, net.IP(val[:4]).String())
+	}
+	return out
 }
 
 // dhcpDedup drops the second copy of a message seen by two capture paths.

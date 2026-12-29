@@ -58,7 +58,7 @@ type PortScanEntry struct {
 // ServiceCmd is sent by the GUI to the service.
 type ServiceCmd struct {
 	// Cmd is one of: "scan", "stop", "probe", "port-scan", "port-scan-stop",
-	// "dhcp-start", "dhcp-stop", "l2disc-start", "l2disc-stop", "ndp-start", "ndp-stop",
+	// "dhcp-start", "dhcp-stop", "dhcp-test", "l2disc-start", "l2disc-stop", "ndp-start", "ndp-stop",
 	// "bcast-start", "bcast-stop", "arp-start", "arp-stop",
 	// "arp-snapshot", "arp-delete", "arp-clear", "arp-ping",
 	// "dns-snapshot", "dns-delete", "dns-clear",
@@ -245,6 +245,10 @@ type ServiceMsg struct {
 	IfEntry *netinfo.InterfaceEntry `json:"if_entry,omitempty"`
 	// IfSnapDone signals the end of an "if-snapshot" stream.
 	IfSnapDone bool `json:"if_snap_done,omitempty"`
+	// DHCPServer is one server's offer from a "dhcp-test" stream.
+	DHCPServer *netinfo.DHCPEvent `json:"dhcp_server,omitempty"`
+	// DHCPTestDone signals the end of a "dhcp-test" stream.
+	DHCPTestDone bool `json:"dhcp_test_done,omitempty"`
 	// HardeningEntry carries one local security check from a "hardening-snapshot" stream.
 	HardeningEntry *netinfo.HardeningCheck `json:"hardening_entry,omitempty"`
 	// HardeningSnapDone signals the end of a "hardening-snapshot" stream.

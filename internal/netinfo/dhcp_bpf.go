@@ -38,35 +38,41 @@ func ListenDHCP(ctx context.Context, out chan<- DHCPEvent) error {
 		return fmt.Errorf("dhcp listen: %w", lastErr)
 	}
 	for _, c := range conns {
-		go func(c *BPFConn) {
-			defer c.Close()
-			for ctx.Err() == nil {
-				fr, err := c.ReadFrame()
-				if err != nil {
-					return
-				}
-				if fr == nil {
-					continue
-				}
-				if ev, ok := dhcpFromEthernet(fr); ok {
-					select {
-					case out <- ev:
-					case <-ctx.Done():
-						return
-					}
-				}
-			}
-		}(c)
+		go readDHCPBPF(ctx, c, out)
 	}
 	return nil
 }
 
-func hasIPv4(ifc net.Interface) bool {
-	addrs, _ := ifc.Addrs()
-	for _, a := range addrs {
-		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
-			return true
+// openDHCPProbe sends on one interface and streams what it receives to out
+// until ctx is cancelled.
+func openDHCPProbe(ctx context.Context, ifc net.Interface, out chan<- DHCPEvent) (func([]byte) error, error) {
+	c, err := OpenBPF(ifc.Name, dhcpFilter(), false)
+	if err != nil {
+		return nil, err
+	}
+	go readDHCPBPF(ctx, c, out)
+	return func(payload []byte) error {
+		return c.WriteFrame(dhcpBroadcastFrame(ifc.HardwareAddr, payload))
+	}, nil
+}
+
+// readDHCPBPF streams decoded messages until ctx is done, then closes c.
+func readDHCPBPF(ctx context.Context, c *BPFConn, out chan<- DHCPEvent) {
+	defer c.Close()
+	for ctx.Err() == nil {
+		fr, err := c.ReadFrame()
+		if err != nil {
+			return
+		}
+		if fr == nil {
+			continue
+		}
+		if ev, ok := dhcpFromEthernet(fr); ok {
+			select {
+			case out <- ev:
+			case <-ctx.Done():
+				return
+			}
 		}
 	}
-	return false
 }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -735,6 +736,21 @@ func (s *session) run() error {
 				dhcpCancel = nil
 				_ = safeSend(ServiceMsg{WorkerStatus: &WorkerStatus{Name: "DHCP Capture", Running: false}})
 			}
+
+		case "dhcp-test":
+			// Runs in a goroutine: offers are collected for a few seconds.
+			go func() {
+				var err error = errors.New("requires elevation")
+				if netinfo.IsElevated() {
+					err = netinfo.TestDHCP(context.Background(), func(ev netinfo.DHCPEvent) {
+						_ = safeSend(ServiceMsg{DHCPServer: &ev})
+					})
+				}
+				if err != nil {
+					_ = safeSend(ServiceMsg{Err: "dhcp-test: " + strings.TrimPrefix(err.Error(), "dhcp test: ")})
+				}
+				_ = safeSend(ServiceMsg{DHCPTestDone: true})
+			}()
 
 		case "l2disc-start":
 			if l2Cancel != nil {

@@ -48,7 +48,7 @@
 
 ## DHCP
 
-- [ ] **Test DHCP** — the sensor broadcasts a DISCOVER and lists every server that answers (server ID, offered address, mask, router, DNS, lease time, relay); it never sends a REQUEST, so no lease is taken; finds rogue DHCP servers; capability-gated
+- [x] **Test DHCP** — the sensor broadcasts a DISCOVER and lists every server that answers (server ID, offered address, mask, router, DNS, lease time, relay); it never sends a REQUEST, so no lease is taken; finds rogue DHCP servers; capability-gated
 
 ## Routing Diagnostics
 
