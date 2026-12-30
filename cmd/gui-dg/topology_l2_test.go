@@ -70,3 +70,32 @@ func TestLiveNeighbors(t *testing.T) {
 		t.Fatalf("liveNeighbors = %v", got)
 	}
 }
+
+// A switch that floods CDP lets devices behind it be heard too.
+func TestTopologyFloodedNeighbors(t *testing.T) {
+	ifs := []netinfo.InterfaceEntry{{State: "up", Type: "ethernet", Addrs4: []string{"192.0.2.10/24"}, Gateway4: "192.0.2.1"}}
+	ad := func(proto, name string, addrs ...string) netinfo.L2DiscEvent {
+		return netinfo.L2DiscEvent{Protocol: proto, Device: name, Capabilities: []string{"Bridge"}, Addresses: addrs}
+	}
+	nodes, edges, root := topologyGraph(nil, []netinfo.L2DiscEvent{
+		ad("CDP", "near"), ad("LLDP", "near"), ad("CDP", "far"), ad("CDP", "router", "192.0.2.1"),
+	}, ifs)
+	if root != "l2:near" {
+		t.Errorf("root = %q, want the directly connected switch", root)
+	}
+	labels := map[string]string{}
+	for _, n := range nodes {
+		labels[n.ID] = n.Label
+	}
+	if labels["l2:far"] != "far (heard)" || labels["192.0.2.1"] != "router (heard)" || labels[lanNode] != "" {
+		t.Errorf("labels = %v", labels)
+	}
+	for _, e := range edges {
+		if e.From == "l2:far" || e.To == "l2:far" {
+			t.Errorf("heard-only device has a link: %+v", e)
+		}
+	}
+	if len(edges) != 2 { // gateway to switch, sensor to switch
+		t.Errorf("edges = %+v", edges)
+	}
+}

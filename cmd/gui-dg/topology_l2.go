@@ -11,10 +11,11 @@ import (
 	"github.com/demicloud/netscope/internal/scan"
 )
 
-// An LLDP or CDP advertisement is link-local (bridges do not forward it), so
-// its sender is taken to be on the other end of one of the sensor's cables.
-// That link is drawn solid. What else hangs off that device is not known, so
-// links that assume it are dashed.
+// Hearing an LLDP or CDP advertisement does not prove its sender is on the
+// other end of the sensor's cable: many switches flood CDP, and some LLDP. A
+// device is taken to be directly connected only when it is the sole one heard
+// over LLDP or, with no LLDP at all, the sole one heard. Others get no link of
+// their own. Link kinds differ by colour, as terminal lines carry no texture.
 
 // sensorNode stands for the sensor's machine when no host is one of its
 // addresses.
@@ -22,6 +23,7 @@ const sensorNode = "sensor"
 
 var (
 	linkColor    = ui.RGBA{R: 0x3c, G: 0xb3, B: 0x71, A: 255}
+	assumedColor = ui.RGBA{R: 0xc9, G: 0xa2, B: 0x27, A: 255}
 	networkColor = classColors[scan.ClassNetwork]
 )
 
@@ -43,13 +45,14 @@ func liveNeighbors(all []l2Seen, now time.Time) []netinfo.L2DiscEvent {
 	return out
 }
 
-// l2Link is one device directly connected to the sensor.
+// l2Link is one device heard over LLDP or CDP.
 type l2Link struct {
 	id            string // the matching host's node ID, else "l2:<name>"
 	name          string
 	ports         []string
 	bridges, ap   bool
 	phone, router bool
+	lldp, direct  bool
 }
 
 // directLinks merges the advertisements into one link per device.
@@ -69,6 +72,7 @@ func directLinks(hosts []scan.Result, events []netinfo.L2DiscEvent, ifs []netinf
 			links = append(links, l2Link{id: id, name: ev.Device})
 		}
 		l := &links[i]
+		l.lldp = l.lldp || ev.Protocol == "LLDP"
 		if ev.PortID != "" && !slices.Contains(l.ports, ev.PortID) {
 			l.ports = append(l.ports, ev.PortID)
 		}
@@ -86,6 +90,39 @@ func directLinks(hosts []scan.Result, events []netinfo.L2DiscEvent, ifs []netinf
 		}
 	}
 	return links
+}
+
+// markDirect picks the neighbor on the sensor's cable, when there is no doubt.
+func markDirect(links []l2Link, self string) {
+	var lldp, all []int
+	for i, l := range links {
+		if l.id == self {
+			continue
+		}
+		all = append(all, i)
+		if l.lldp {
+			lldp = append(lldp, i)
+		}
+	}
+	if len(lldp) > 0 {
+		all = lldp
+	}
+	if len(all) == 1 {
+		links[all[0]].direct = true
+	}
+}
+
+// gatewayNeighbor stands in for a default gateway that no scan has found but
+// that advertises the gateway's address.
+func gatewayNeighbor(events []netinfo.L2DiscEvent, ifs []netinfo.InterfaceEntry) (scan.Result, bool) {
+	for _, ev := range events {
+		for _, a := range ev.Addresses {
+			if ip := net.ParseIP(a); ip != nil && slices.ContainsFunc(ifs, func(e netinfo.InterfaceEntry) bool { return e.State == "up" && e.Gateway4 == a }) {
+				return scan.Result{IP: ip, Hostname: ev.Device, Alive: true, IsGateway: true}, true
+			}
+		}
+	}
+	return scan.Result{}, false
 }
 
 // matchHost finds the node of the advertising device by management address,
@@ -166,6 +203,7 @@ func addLinks(nodes []ui.GraphNode, edges []ui.GraphEdge, root string, hosts []s
 		nodes = append(nodes, ui.GraphNode{ID: self, Label: "Sensor", Glyph: "S", Color: unknownColor})
 	}
 
+	markDirect(links, self)
 	for _, l := range links {
 		if l.id == self {
 			continue
@@ -189,16 +227,19 @@ func addLinks(nodes []ui.GraphNode, edges []ui.GraphEdge, root string, hosts []s
 				n.Glyph, n.Color, n.Dashed = "S", networkColor, false
 			}
 		}
-		if len(l.ports) > 0 {
+		switch {
+		case !l.direct:
+			n.Label = shortName(n.Label) + " (heard)"
+		case len(l.ports) > 0:
 			n.Label = shortName(n.Label) + " [" + strings.Join(l.ports, ", ") + "]"
 		}
 	}
 
 	// Hosts hang off a switch only when there is no doubt which one: a single
-	// bridging neighbor that is neither a phone nor the gateway itself.
+	// bridging direct neighbor that is neither a phone nor the gateway itself.
 	var hubs []string
 	for _, l := range links {
-		if l.bridges && !l.phone && l.id != self {
+		if l.direct && l.bridges && !l.phone {
 			hubs = append(hubs, l.id)
 		}
 	}
@@ -208,18 +249,18 @@ func addLinks(nodes []ui.GraphNode, edges []ui.GraphEdge, root string, hosts []s
 		center = hub
 		for i := range edges {
 			if ip := net.ParseIP(edges[i].To); ip != nil && lan.Contains(ip) && edges[i].To != hub && edges[i].To != self {
-				edges[i] = ui.GraphEdge{From: hub, To: edges[i].To, Dashed: true}
+				edges[i] = ui.GraphEdge{From: hub, To: edges[i].To, Color: assumedColor, Dashed: true}
 			}
 		}
 		// The hub and the sensor reach the gateway through each other.
 		edges = slices.DeleteFunc(edges, func(e ui.GraphEdge) bool { return e.To == hub || e.To == self })
 		if self != root {
-			edges = append(edges, ui.GraphEdge{From: root, To: hub, Dashed: true})
+			edges = append(edges, ui.GraphEdge{From: root, To: hub, Color: assumedColor, Dashed: true})
 		}
 	}
 
 	for _, l := range links {
-		if l.id == self {
+		if !l.direct {
 			continue
 		}
 		edges = slices.DeleteFunc(edges, func(e ui.GraphEdge) bool {

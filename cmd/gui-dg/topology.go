@@ -3,6 +3,7 @@ package guidg
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -66,6 +67,12 @@ func topologyGraph(hosts []scan.Result, neighbors []netinfo.L2DiscEvent, ifs []n
 		}
 	}
 	if root == "" {
+		if gw, ok := gatewayNeighbor(neighbors, ifs); ok {
+			hosts = append(slices.DeleteFunc(hosts, func(r scan.Result) bool { return r.IP.Equal(gw.IP) }), gw)
+			root = gw.IP.String()
+		}
+	}
+	if root == "" {
 		root = lanNode
 		nodes = append(nodes, ui.GraphNode{ID: lanNode, Label: "LAN", Glyph: "LAN", Size: 34, Color: unknownColor})
 	}
@@ -122,7 +129,7 @@ func linkSig(neighbors []netinfo.L2DiscEvent, ifs []netinfo.InterfaceEntry) stri
 	}
 	if len(neighbors) > 0 {
 		for _, e := range ifs {
-			fmt.Fprintf(&b, "%s|%v;", e.State, e.Addrs4)
+			fmt.Fprintf(&b, "%s|%v|%s;", e.State, e.Addrs4, e.Gateway4)
 		}
 	}
 	return b.String()
