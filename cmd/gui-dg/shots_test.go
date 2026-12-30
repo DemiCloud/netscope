@@ -54,6 +54,9 @@ func demoWindow() *window {
 		w.tl.hostSeen(r, at)
 		w.hostRecord(scan.HostRecord{IP: r.IP.String(), Hostname: r.Hostname, Vendor: r.Vendor, MAC: r.MAC.String(), Alive: true, Sources: []string{"scan", "arp"}, FirstSeen: at, LastSeen: at}, at)
 	}
+	ad := netinfo.L2DiscEvent{Protocol: "LLDP", SrcMAC: "00:00:5e:00:53:fe", Device: "switch.example.com", PortID: "Gi1/0/5", Capabilities: []string{"Bridge"}, TTL: 3600}
+	w.reg.addL2Disc(ad, time.Now())
+	w.neighbors.upsert(neighborID(&ad), neighborCells(&ad), time.Now())
 	for _, s := range []scan.Service{
 		{IP: "192.0.2.1", Port: 443, Name: "https", Version: "nginx"},
 		{IP: "192.0.2.1", Port: 53, Proto: "udp", Name: "dns"},

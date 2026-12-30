@@ -22,7 +22,7 @@ binary, with a graphical, terminal or command-line front-end.
 
 | | |
 | --- | --- |
-| ![Every host seen, with vendor, class and history](docs/img/gui-hostdb.png)<br>*Every host seen, with vendor, class and history* | ![Topology around the gateway](docs/img/gui-topology.png)<br>*Topology around the gateway* |
+| ![Every host seen, with vendor, class and history](docs/img/gui-hostdb.png)<br>*Every host seen, with vendor, class and history* | ![Topology, with an LLDP-discovered switch](docs/img/gui-topology.png)<br>*Topology, with an LLDP-discovered switch* |
 | ![Services across the network](docs/img/gui-services.png)<br>*Services across the network* | ![Timeline of what changed and when](docs/img/gui-timeline.png)<br>*Timeline of what changed and when* |
 | ![DHCP exchanges, one row each](docs/img/gui-dhcp.png)<br>*DHCP exchanges, one row each* | ![Test DHCP: who answers a new client, rogue servers included](docs/img/gui-dhcptest.png)<br>*Test DHCP: who answers a new client, rogue servers included* |
 

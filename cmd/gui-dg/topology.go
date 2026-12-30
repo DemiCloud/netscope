@@ -2,9 +2,12 @@ package guidg
 
 import (
 	"fmt"
+	"net"
 	"strings"
+	"time"
 
 	"github.com/DemiCloud/DemiGlass/ui"
+	"github.com/demicloud/netscope/internal/netinfo"
 	"github.com/demicloud/netscope/internal/scan"
 )
 
@@ -52,8 +55,9 @@ func liveHosts(hosts []scan.Result) []scan.Result {
 
 // topologyGraph turns scan results into a star map: the default gateway in
 // the centre (or a "LAN" hub when none was found) and every other host linked
-// to it. A host whose class is only inferred has a dashed outline.
-func topologyGraph(hosts []scan.Result) (nodes []ui.GraphNode, edges []ui.GraphEdge, root string) {
+// to it. A host whose class is only inferred has a dashed outline. Devices
+// heard over LLDP or CDP are then placed next to the sensor (addLinks).
+func topologyGraph(hosts []scan.Result, neighbors []netinfo.L2DiscEvent, ifs []netinfo.InterfaceEntry) (nodes []ui.GraphNode, edges []ui.GraphEdge, root string) {
 	hosts = liveHosts(hosts)
 	for _, r := range hosts {
 		if r.IsGateway {
@@ -88,7 +92,7 @@ func topologyGraph(hosts []scan.Result) (nodes []ui.GraphNode, edges []ui.GraphE
 			edges = append(edges, ui.GraphEdge{From: root, To: id})
 		}
 	}
-	return nodes, edges, root
+	return addLinks(nodes, edges, root, hosts, neighbors, ifs)
 }
 
 // hostLabel is the name under a node: the hostname, else the IP.
@@ -110,6 +114,20 @@ func hostSig(hosts []scan.Result) string {
 	return b.String()
 }
 
+// linkSig is hostSig for what the neighbors add to the map.
+func linkSig(neighbors []netinfo.L2DiscEvent, ifs []netinfo.InterfaceEntry) string {
+	var b strings.Builder
+	for _, n := range neighbors {
+		fmt.Fprintf(&b, "%s|%s|%s|%v|%v;", n.Device, n.SrcMAC, n.PortID, n.Capabilities, n.Addresses)
+	}
+	if len(neighbors) > 0 {
+		for _, e := range ifs {
+			fmt.Fprintf(&b, "%s|%v;", e.State, e.Addrs4)
+		}
+	}
+	return b.String()
+}
+
 // topologyView is the Topology tab: a map of every host the sensor knows.
 type topologyView struct {
 	w   *window
@@ -121,7 +139,7 @@ func newTopologyView(w *window) *topologyView {
 	v := &topologyView{w: w}
 	v.g.Layout = ui.GraphRadial
 	v.g.OnActivate = func(id string) {
-		if id != lanNode {
+		if net.ParseIP(id) != nil {
 			w.hostDetailsIP(id)
 		}
 	}
@@ -148,9 +166,11 @@ func newTopologyView(w *window) *topologyView {
 
 func (v *topologyView) Draw(c *ui.Canvas, r ui.Rect) {
 	hosts := v.w.reg.allHosts()
-	if s := hostSig(hosts); s != v.sig {
+	neighbors := liveNeighbors(v.w.reg.l2, time.Now())
+	s := hostSig(hosts) + linkSig(neighbors, v.w.ifs)
+	if s != v.sig {
 		v.sig = s
-		nodes, edges, root := topologyGraph(hosts)
+		nodes, edges, root := topologyGraph(hosts, neighbors, v.w.ifs)
 		v.g.Root = root
 		v.g.SetGraph(nodes, edges)
 	}

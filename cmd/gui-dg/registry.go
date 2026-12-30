@@ -37,6 +37,7 @@ type registry struct {
 	svcAt map[string]int             // service ID to index in svcs
 	v6    *netinfo.V6Table           // MAC-keyed IPv6 and mDNS address evidence
 	db    map[string]scan.HostRecord // the sensor's host database, when it keeps one
+	l2    []l2Seen                   // latest LLDP/CDP advertisement per protocol and sender
 }
 
 func newRegistry() *registry {
@@ -105,6 +106,14 @@ func (g *registry) addDHCP(ev netinfo.DHCPEvent, now time.Time) {
 // addL2Disc files an LLDP/CDP advertisement under each management address
 // it carries, keeping only the latest per protocol and port.
 func (g *registry) addL2Disc(ev netinfo.L2DiscEvent, now time.Time) {
+	i := slices.IndexFunc(g.l2, func(n l2Seen) bool {
+		return n.ev.Protocol == ev.Protocol && n.ev.SrcMAC == ev.SrcMAC
+	})
+	if i < 0 {
+		g.l2 = append(g.l2, l2Seen{ev, now})
+	} else {
+		g.l2[i] = l2Seen{ev, now}
+	}
 	for _, a := range ev.Addresses {
 		if net.ParseIP(a) == nil {
 			continue

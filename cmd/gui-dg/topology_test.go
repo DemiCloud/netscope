@@ -13,7 +13,7 @@ func TestTopologyGraph(t *testing.T) {
 		Device: scan.DeviceIdentity{Class: scan.IdentField{Value: scan.ClassRouter, Provenance: scan.Inferred}}}
 	pr := scan.Result{IP: net.ParseIP("192.0.2.9"), Hostname: "printer1", Alive: true,
 		Device: scan.DeviceIdentity{Class: scan.IdentField{Value: scan.ClassPrinter, Provenance: scan.Confirmed}}}
-	nodes, edges, root := topologyGraph([]scan.Result{pr, gw})
+	nodes, edges, root := topologyGraph([]scan.Result{pr, gw}, nil, nil)
 	if root != "192.0.2.1" || len(nodes) != 2 || len(edges) != 1 {
 		t.Fatalf("root %q nodes %d edges %d", root, len(nodes), len(edges))
 	}
@@ -32,7 +32,7 @@ func TestTopologyGraph(t *testing.T) {
 			}
 		}
 	}
-	nodes, _, root = topologyGraph([]scan.Result{pr})
+	nodes, _, root = topologyGraph([]scan.Result{pr}, nil, nil)
 	if root != lanNode || len(nodes) != 2 {
 		t.Fatalf("no gateway: root %q nodes %d", root, len(nodes))
 	}
@@ -41,7 +41,7 @@ func TestTopologyGraph(t *testing.T) {
 func TestTopologyOmitsHostsWithoutLife(t *testing.T) {
 	up := scan.Result{IP: net.ParseIP("192.0.2.9"), Alive: true}
 	down := scan.Result{IP: net.ParseIP("192.0.2.254")}
-	nodes, edges, _ := topologyGraph([]scan.Result{down, up})
+	nodes, edges, _ := topologyGraph([]scan.Result{down, up}, nil, nil)
 	if len(nodes) != 2 || len(edges) != 1 { // LAN hub + the live host
 		t.Fatalf("nodes %d edges %d", len(nodes), len(edges))
 	}
@@ -58,7 +58,7 @@ func TestTopologyIncludesUnscannedHosts(t *testing.T) {
 	g.setRecord(scan.HostRecord{IP: "192.0.2.1", Sources: []string{"scan"}}, now)
 	g.setResult(scan.Result{IP: net.ParseIP("192.0.2.1"), Alive: true, IsGateway: true}, now)
 	hosts := g.allHosts()
-	nodes, edges, root := topologyGraph(hosts)
+	nodes, edges, root := topologyGraph(hosts, nil, nil)
 	if root != "192.0.2.1" || len(nodes) != 2 || len(edges) != 1 {
 		t.Fatalf("root %q nodes %d edges %d", root, len(nodes), len(edges))
 	}
