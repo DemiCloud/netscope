@@ -1,5 +1,9 @@
 # NetScope
 
+[![check](https://github.com/DemiCloud/netscope/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/DemiCloud/netscope/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/DemiCloud/netscope)](https://github.com/DemiCloud/netscope/releases/latest)
+[![license](https://img.shields.io/github/license/DemiCloud/netscope)](LICENSE)
+
 A lightweight network discovery and visibility platform for LAN environments. NetScope combines
 active probing, passive listening, device fingerprinting and change detection in a single
 binary, with a graphical, terminal or command-line front-end.
@@ -41,7 +45,7 @@ Download a binary from the [latest release](https://github.com/DemiCloud/netscop
 (Linux x86-64 and ARM64, macOS Intel and Apple silicon, Windows x86-64, FreeBSD x86-64). Each release includes SHA-256
 checksums and a CycloneDX SBOM per binary.
 
-To build from source you need Go 1.25 or newer:
+To build from source you need Go 1.26 or newer:
 
 ```bash
 git clone https://github.com/DemiCloud/netscope.git
