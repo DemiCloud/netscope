@@ -7,6 +7,6 @@ permissions:
   contents: read
 jobs:
   check:
-    uses: DemiCloud/DemiBase/.github/workflows/go-check.yml@v0.10.0
+    uses: DemiCloud/DemiBase/.github/workflows/go-check.yml@v0.14.2
     with:
       sizecheck-args: ./cmd/netscope
