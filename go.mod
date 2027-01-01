@@ -24,7 +24,7 @@ require (
 )
 
 require (
-	github.com/DemiCloud/DemiBase v0.6.0
+	github.com/DemiCloud/DemiBase v0.14.2
 	github.com/DemiCloud/DemiGlass v0.58.1
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
 	github.com/josharian/native v1.0.0 // indirect
