@@ -6,7 +6,7 @@ require (
 	github.com/gosnmp/gosnmp v1.43.2
 	github.com/grandcat/zeroconf v1.0.0
 	github.com/mdlayher/arp v0.0.0-20220512170110-6706a2966875
-	github.com/spf13/pflag v1.0.5
+	github.com/spf13/pflag v1.1.0
 	golang.org/x/net v0.52.0
 	golang.org/x/sys v0.51.0
 )
